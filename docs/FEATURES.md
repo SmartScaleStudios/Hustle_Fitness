@@ -1,5 +1,10 @@
 # Features and implementation roadmap
 
+## Implemented in v0.5.0
+
+- Custom workout routine creation, editing, deletion, and starting saved routines.
+- Goal categories, descriptions, current/target values, units, deadlines, progress check-ins, editing, deletion, and status filters.
+
 ## Implemented in v0.4.0 (initial HTML/CSS/JS foundation)
 
 1. Mobile-first responsive PWA shell and primary navigation.

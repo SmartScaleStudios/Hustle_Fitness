@@ -5,7 +5,7 @@
  * without rewriting the screens that consume the store.
  */
 const STORAGE_KEY = "hustle-fitness:data:v1";
-const emptyState = () => ({ version: 1, settings: { unit: "lb" }, activeWorkout: null, workouts: [], foods: [], goals: [] });
+const emptyState = () => ({ version: 1, settings: { unit: "lb" }, activeWorkout: null, workouts: [], routines: [], foods: [], goals: [] });
 
 function normalizeState(value) {
   const base = emptyState();
@@ -16,6 +16,7 @@ function normalizeState(value) {
     workouts: Array.isArray(value.workouts) ? value.workouts : [],
     foods: Array.isArray(value.foods) ? value.foods : [],
     goals: Array.isArray(value.goals) ? value.goals : [],
+    routines: Array.isArray(value.routines) ? value.routines : [],
     activeWorkout: value.activeWorkout && typeof value.activeWorkout === "object" ? value.activeWorkout : null
   };
 }

@@ -11,3 +11,10 @@
 - Added architecture, data model, feature roadmap, deployment, and approved workout reference documentation.
 
 This is a development foundation, not a production release.
+
+## 0.5.0 — Custom workout builder and goal management
+
+- Added saved custom workout routines with name, focus/category, description, exercise list, planned sets, reps, and starting weight.
+- Added routine start, edit, and delete actions.
+- Added goal categories, descriptions, starting progress, target, measurement unit, deadline, completion state, filters, edit, and progress check-ins.
+- Reworked routine and goal layouts for desktop and mobile.

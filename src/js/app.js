@@ -8,6 +8,8 @@ let currentRoute = "home";
 let elapsedInterval = null;
 let toastTimer = null;
 let dialogSubmit = null;
+let editingRoutineId = null;
+let goalFilter = "all";
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
@@ -58,6 +60,8 @@ function renderHome() {
 function renderWorkoutLanding() {
   const active = store.state.activeWorkout;
   $("#active-resume").innerHTML = active ? `<div class="list-row"><div><strong>Workout in progress</strong><small>${escapeHTML(active.name)} · ${totalCompletedSets(active)}/${totalSets(active)} sets complete</small></div><button class="button button-primary button-small" data-action="resume-workout">Continue →</button></div>` : "";
+  const routines = store.state.routines || [];
+  $("#routine-list").innerHTML = routines.length ? routines.map(routine => `<article class="routine-card routine-saved"><div><span class="tag">${escapeHTML(routine.category || "CUSTOM")}</span><h3>${escapeHTML(routine.name)}</h3><p class="muted">${routine.exercises.length} exercises · ${routine.exercises.reduce((n,e)=>n+Number(e.sets||0),0)} planned sets</p><small class="muted">${routine.exercises.map(e=>escapeHTML(e.name)).join(" · ")}</small></div><div class="routine-actions"><button class="button button-primary button-small" data-action="start-routine" data-id="${routine.id}">Start workout</button><button class="link-button" data-action="edit-routine" data-id="${routine.id}">Edit</button><button class="link-button" data-action="delete-routine" data-id="${routine.id}">Delete</button></div></article>`).join("") : empty("You haven't created a custom workout yet. Build your first routine and it will be saved here.");
   const history = store.state.workouts.slice().sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt)).slice(0,6);
   $("#history-list").innerHTML = history.length ? history.map(workoutRow).join("") : empty("No completed workouts yet. Start your first session.");
 }
@@ -98,10 +102,24 @@ function renderProgress() {
 }
 function renderGoals() {
   const goals=store.state.goals;
-  $("#goal-list").innerHTML=goals.length?goals.map(g=>{
+  const active=goals.filter(g=>Number(g.current)<Number(g.target));
+  const completed=goals.length-active.length;
+  $("#goal-overview").innerHTML = `<article class="goal-stat-card"><span class="metric-label">TOTAL GOALS</span><strong>${goals.length}</strong></article><article class="goal-stat-card"><span class="metric-label">IN PROGRESS</span><strong>${active.length}</strong></article><article class="goal-stat-card"><span class="metric-label">COMPLETED</span><strong>${completed}</strong></article>`;
+  const visible=goals.filter(g=>goalFilter==="all" || (goalFilter==="active" ? Number(g.current)<Number(g.target) : Number(g.current)>=Number(g.target)));
+  $("#goal-count").textContent=`${visible.length} shown`;
+  $$(".filter-chip").forEach(b=>b.classList.toggle("active",b.dataset.goalFilter===goalFilter));
+  $("#goal-list").innerHTML=visible.length?visible.map(g=>{
     const pct=Math.min(100,Math.max(0,Number(g.current)/Math.max(1,Number(g.target))*100));
-    return `<article class="list-row goal-row"><div class="goal-row-top"><div><strong>${escapeHTML(g.name)}</strong><small>${fmt(g.current)} / ${fmt(g.target)} ${escapeHTML(g.unit)}</small></div><span class="tag">${Math.round(pct)}%</span></div><div class="progress-track"><span style="width:${pct}%"></span></div><button class="link-button" data-action="update-goal" data-id="${g.id}">Update progress</button> <button class="link-button" data-action="delete-goal" data-id="${g.id}">Delete</button></article>`;
-  }).join(""):empty("No goals yet. Create a target that matters to you.");
+    const done=pct>=100;
+    const deadline=g.deadline?`Due ${new Date(`${g.deadline}T12:00:00`).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}`:"No deadline";
+    return `<article class="goal-card ${done?"goal-complete":""}">
+      <div class="goal-card-top"><span class="goal-category">${escapeHTML(g.category||"Personal")}</span><span class="goal-status">${done?"✓ COMPLETED":"IN PROGRESS"}</span></div>
+      <h3>${escapeHTML(g.name)}</h3><p class="goal-description">${escapeHTML(g.description||"Keep working toward this target.")}</p>
+      <div class="goal-progress-label"><strong>${fmt(g.current)} <small>/ ${fmt(g.target)} ${escapeHTML(g.unit)}</small></strong><b>${Math.round(pct)}%</b></div>
+      <div class="progress-track"><span style="width:${pct}%"></span></div>
+      <div class="goal-card-footer"><span>${deadline}</span><div><button class="link-button" data-action="update-goal" data-id="${g.id}">Update progress</button><button class="link-button" data-action="edit-goal" data-id="${g.id}">Edit</button><button class="link-button" data-action="delete-goal" data-id="${g.id}">Delete</button></div></div>
+    </article>`;
+  }).join(""):empty(goalFilter==="completed"?"No completed goals yet. Keep going.":"No goals in this view. Create a goal to give your training direction.");
 }
 function render() {
   if(currentRoute==="home") renderHome();
@@ -113,18 +131,48 @@ function render() {
   if(currentRoute==="profile") $("#unit-setting").value=store.state.settings.unit;
 }
 
-function startWorkout(starter=false) {
+function startWorkout(starter=false, routine=null) {
   if(store.state.activeWorkout){navigate("active");return;}
-  store.update(s=>{s.activeWorkout=createWorkout(starter?"Strength foundation":"Freestyle workout",starter?starterExercises:[]);});
+  const source=routine ? routine.exercises : (starter?starterExercises:[]);
+  const workout=createWorkout(routine?.name || (starter?"Strength foundation":"Freestyle workout"),source);
+  store.update(s=>{s.activeWorkout=workout;});
   navigate("active"); showToast("Workout started. Your changes save automatically.");
 }
+function routineExerciseText(routine) {
+  return routine.exercises.map(ex=>`${ex.name} | ${ex.muscle||"General"} | ${ex.sets||3} | ${ex.reps||10} | ${ex.weight||0}`).join("\n");
+}
+function createRoutine(routine=null) {
+  editingRoutineId=routine?.id||null;
+  openForm(routine?"EDIT SAVED WORKOUT":"WORKOUT BUILDER",routine?"Edit custom workout":"Create custom workout",routine?"Save changes":"Save workout",[
+    {name:"name",label:"Workout name",required:true,placeholder:"e.g. Upper body strength"},
+    {name:"category",label:"Workout focus",type:"select",options:["Full Body","Upper Body","Lower Body","Push","Pull","Legs","Core","Conditioning","Custom"].map(x=>({value:x,label:x}))},
+    {name:"description",label:"Description (optional)",placeholder:"What is this workout designed to train?"},
+    {name:"exercises",label:"Exercises — one per line",placeholder:"Bench Press | Chest | 4 | 8 | 135"}
+  ],values=>{
+    const parsed=values.exercises.split("\n").map(line=>line.trim()).filter(Boolean).map(line=>{
+      const [name,muscle="General",sets="3",reps="10",weight="0"]=line.split("|").map(x=>x.trim());
+      return {name,muscle,sets:Math.max(1,Math.min(30,Number(sets)||3)),reps:Math.max(1,Number(reps)||10),weight:Math.max(0,Number(weight)||0)};
+    });
+    if(!values.name.trim()){showToast("Give your workout a name.");return false;}
+    if(!parsed.length||parsed.some(ex=>!ex.name)){showToast("Add at least one valid exercise.");return false;}
+    const record={id:editingRoutineId||crypto.randomUUID(),name:values.name.trim(),category:values.category,description:values.description.trim(),exercises:parsed,updatedAt:new Date().toISOString()};
+    store.update(s=>{const index=s.routines.findIndex(r=>r.id===editingRoutineId);if(index>=0)s.routines[index]=record;else s.routines.unshift(record);});
+    renderWorkoutLanding();showToast(editingRoutineId?"Workout updated.":"Custom workout saved.");editingRoutineId=null;return true;
+  });
+  const fields=$("#dialog-fields");
+  const name=fields.querySelector('[name="name"]'),cat=fields.querySelector('[name="category"]'),desc=fields.querySelector('[name="description"]'),exercise=fields.querySelector('[name="exercises"]');
+  if(routine){name.value=routine.name;cat.value=routine.category||"Custom";desc.value=routine.description||"";}
+  exercise.outerHTML=`<textarea class="field-input routine-exercise-editor" name="exercises" rows="7" required placeholder="Bench Press | Chest | 4 | 8 | 135&#10;Lat Pulldown | Back | 3 | 10 | 100">${routine?escapeHTML(routineExerciseText(routine)):""}</textarea>`;
+  const hint=document.createElement("p");hint.className="fine-print";hint.textContent="Format: Exercise name | Muscle group | Sets | Reps | Starting weight. One exercise per line.";fields.append(hint);
+}
 function addExercise() {
-  openForm("ADD EXERCISE","Exercise library","Add to workout",[
+  openForm("ADD EXERCISE","Add an exercise","Add to workout",[
     {name:"name",label:"Exercise name",required:true,placeholder:"e.g. Dumbbell Shoulder Press"},
-    {name:"muscle",label:"Primary muscle group",placeholder:"e.g. Shoulders"}
+    {name:"muscle",label:"Primary muscle group",placeholder:"e.g. Shoulders"},
+    {name:"sets",label:"Planned sets",type:"number",min:1}
   ],values=>{
     if(!values.name.trim()) return false;
-    store.update(s=>{s.activeWorkout.exercises.push({id:crypto.randomUUID(),name:values.name.trim(),muscle:values.muscle.trim()||"General",expanded:true,sets:[{id:crypto.randomUUID(),weight:0,reps:10,completed:false}]});});
+    store.update(s=>{s.activeWorkout.exercises.push({id:crypto.randomUUID(),name:values.name.trim(),muscle:values.muscle.trim()||"General",expanded:true,sets:Array.from({length:Math.max(1,Math.min(30,+values.sets||3))},()=>({id:crypto.randomUUID(),weight:0,reps:10,completed:false}))});});
     renderActiveWorkout();showToast("Exercise added.");return true;
   });
 }
@@ -145,12 +193,22 @@ function addFood() {
     {name:"protein",label:"Protein (g)",type:"number",min:0},{name:"carbs",label:"Carbs (g)",type:"number",min:0},{name:"fat",label:"Fat (g)",type:"number",min:0}
   ],v=>{if(!v.name.trim())return false;store.update(s=>s.foods.push({id:crypto.randomUUID(),name:v.name.trim(),meal:v.meal,date:todayKey(),calories:+v.calories||0,protein:+v.protein||0,carbs:+v.carbs||0,fat:+v.fat||0}));renderNutrition();showToast("Food entry saved.");return true;});
 }
-function addGoal() {
-  openForm("GOAL TRACKING","Create a goal","Create goal",[
-    {name:"name",label:"Goal name",required:true,placeholder:"e.g. Complete 4 workouts per week"},
+function addGoal(existing=null) {
+  openForm(existing?"EDIT GOAL":"GOAL PLANNING",existing?"Update your goal":"Create a meaningful goal",existing?"Save goal":"Create goal",[
+    {name:"name",label:"Goal name",required:true,placeholder:"e.g. Bench press 225 lb"},
+    {name:"category",label:"Goal category",type:"select",options:["Strength","Workout consistency","Body composition","Nutrition","Endurance","Mobility","Personal"].map(x=>({value:x,label:x}))},
+    {name:"description",label:"Why this goal matters (optional)",placeholder:"Add a little context or motivation"},
+    {name:"current",label:"Current progress",type:"number",min:0},
     {name:"target",label:"Target value",type:"number",min:1,required:true},
-    {name:"unit",label:"Unit",placeholder:"workouts, lb, days..."}
-  ],v=>{if(!v.name.trim()||+v.target<=0)return false;store.update(s=>s.goals.push({id:crypto.randomUUID(),name:v.name.trim(),target:+v.target,current:0,unit:v.unit.trim()||"total"}));renderGoals();showToast("Goal created.");return true;});
+    {name:"unit",label:"Measurement",required:true,placeholder:"lb, workouts, miles, days..."},
+    {name:"deadline",label:"Target date",type:"date"}
+  ],v=>{
+    if(!v.name.trim()||+v.target<=0||+v.current<0){showToast("Check the goal name and target values.");return false;}
+    const record={id:existing?.id||crypto.randomUUID(),name:v.name.trim(),category:v.category,description:v.description.trim(),current:+v.current||0,target:+v.target,unit:v.unit.trim(),deadline:v.deadline||"",updatedAt:new Date().toISOString()};
+    store.update(s=>{const index=s.goals.findIndex(g=>g.id===record.id);if(index>=0)s.goals[index]=record;else s.goals.unshift(record);});
+    renderGoals();showToast(existing?"Goal updated.":"Goal created.");return true;
+  });
+  if(existing){const form=$("#dialog-fields");for(const [key,value] of Object.entries(existing)){const input=form.querySelector(`[name="${key}"]`);if(input)input.value=value??"";}}
 }
 function finishWorkout() {
   const w=store.state.activeWorkout;if(!w)return;
@@ -163,15 +221,21 @@ function finishWorkout() {
 
 document.addEventListener("click",event=>{
   const route=event.target.closest("[data-route]");if(route){navigate(route.dataset.route);return;}
+  const goalTab=event.target.closest("[data-goal-filter]");if(goalTab){goalFilter=goalTab.dataset.goalFilter;renderGoals();return;}
   const action=event.target.closest("[data-action]");if(!action)return;
   const {action:kind,id,exerciseId,setId}=action.dataset;
   if(kind==="start-workout")startWorkout(false);
   if(kind==="start-starter")startWorkout(true);
+  if(kind==="create-routine")createRoutine();
+  if(kind==="edit-routine"){const routine=store.state.routines.find(r=>r.id===id);if(routine)createRoutine(routine);}
+  if(kind==="start-routine"){const routine=store.state.routines.find(r=>r.id===id);if(routine)startWorkout(false,routine);}
+  if(kind==="delete-routine"&&confirm("Delete this saved custom workout?")){store.update(s=>s.routines=s.routines.filter(r=>r.id!==id));renderWorkoutLanding();showToast("Custom workout deleted.");}
   if(kind==="resume-workout")navigate("active");
   if(kind==="show-history")$("#history-list").scrollIntoView({behavior:"smooth",block:"center"});
   if(kind==="add-exercise")addExercise();
   if(kind==="add-food")addFood();
   if(kind==="add-goal")addGoal();
+  if(kind==="edit-goal"){const goal=store.state.goals.find(g=>g.id===id);if(goal)addGoal(goal);}
   if(kind==="finish-workout")finishWorkout();
   if(kind==="discard-workout"&&confirm("Are you sure you want to discard this workout?")){store.update(s=>s.activeWorkout=null);navigate("workouts");showToast("Workout discarded.");}
   if(kind==="toggle-exercise"){store.update(s=>s.activeWorkout.exercises.forEach(ex=>ex.expanded=ex.id===id?!ex.expanded:false));renderActiveWorkout();}
@@ -179,7 +243,7 @@ document.addEventListener("click",event=>{
   if(kind==="remove-set"){store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);ex.sets=ex.sets.filter(set=>set.id!==setId);});renderActiveWorkout();}
   if(kind==="toggle-set"){store.update(s=>{const set=s.activeWorkout.exercises.find(e=>e.id===exerciseId).sets.find(x=>x.id===setId);set.completed=!set.completed;});renderActiveWorkout();}
   if(kind==="remove-exercise"){if(confirm("Remove this exercise from the active workout?")){store.update(s=>s.activeWorkout.exercises=s.activeWorkout.exercises.filter(ex=>ex.id!==id));renderActiveWorkout();}}
-  if(kind==="update-goal"){const goal=store.state.goals.find(g=>g.id===id);const next=prompt(`Current progress for ${goal.name}:`,goal.current);if(next!==null&&Number.isFinite(+next)&&+next>=0){store.update(s=>s.goals.find(g=>g.id===id).current=+next);renderGoals();}}
+  if(kind==="update-goal"){const goal=store.state.goals.find(g=>g.id===id);openForm("GOAL CHECK-IN",`Update ${goal.name}`,"Save progress",[{name:"current",label:`Current progress (${goal.unit})`,type:"number",min:0,required:true}],v=>{if(!Number.isFinite(+v.current)||+v.current<0)return false;store.update(s=>s.goals.find(g=>g.id===id).current=+v.current);renderGoals();showToast("Goal progress updated.");return true;});$("#dialog-fields [name=current]").value=goal.current;}
   if(kind==="delete-goal"&&confirm("Delete this goal?")){store.update(s=>s.goals=s.goals.filter(g=>g.id!==id));renderGoals();}
   if(kind==="reset-data"&&confirm("This permanently clears all locally saved Hustle Fitness data on this browser. Continue?")){store.reset();navigate("home");showToast("Local data reset.");}
 });

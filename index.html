@@ -50,8 +50,10 @@
 
       <section class="view" id="view-workouts" data-view="workouts">
         <div class="page-heading"><p class="eyebrow">TRAIN WITH PURPOSE</p><h1>Workouts</h1><p class="muted">Build consistency. Measure performance.</p></div>
-        <div class="action-row"><button class="button button-primary" data-action="start-workout">＋ Start freestyle workout</button><button class="button button-secondary" data-action="show-history">Workout history</button></div>
+        <div class="action-row"><button class="button button-primary" data-action="start-workout">＋ Start freestyle workout</button><button class="button button-secondary" data-action="create-routine">＋ Create custom workout</button><button class="button button-secondary" data-action="show-history">Workout history</button></div>
         <div id="active-resume"></div>
+        <div class="section-heading"><div><p class="eyebrow">YOUR PROGRAMMING</p><h2>My custom workouts</h2></div><button class="link-button" data-action="create-routine">Create new →</button></div>
+        <div id="routine-list" class="routine-grid"></div>
         <div class="section-heading"><div><p class="eyebrow">STARTER SESSION</p><h2>Quick start</h2></div></div>
         <div class="routine-card"><div><span class="tag">FULL BODY</span><h3>Strength foundation</h3><p class="muted">Bench Press · Lat Pulldown · Goblet Squat</p></div><button class="button button-outline" data-action="start-starter">Start session →</button></div>
         <div class="section-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Workout history</h2></div></div>
@@ -87,14 +89,19 @@
 
       <section class="view" id="view-goals" data-view="goals">
         <div class="page-heading"><p class="eyebrow">STAY ACCOUNTABLE</p><h1>Goals</h1><p class="muted">Set a target. Track your consistency.</p></div>
-        <div class="section-heading"><div><p class="eyebrow">YOUR TARGETS</p><h2>Active goals</h2></div><button class="button button-primary button-small" data-action="add-goal">＋ Add goal</button></div>
-        <div id="goal-list" class="stack-list"></div>
+        <div class="goal-intro">
+          <div><p class="eyebrow">YOUR TRAINING PLAN</p><h2>Make progress measurable.</h2><p class="muted">Set a clear target, choose how you will measure it, and update it as you go.</p></div>
+          <button class="button button-primary" data-action="add-goal">＋ Create a goal</button>
+        </div>
+        <div id="goal-overview" class="goal-overview"></div>
+        <div class="goal-toolbar"><div class="goal-filters" role="group" aria-label="Filter goals"><button class="filter-chip active" data-goal-filter="all">All goals</button><button class="filter-chip" data-goal-filter="active">In progress</button><button class="filter-chip" data-goal-filter="completed">Completed</button></div><span id="goal-count" class="muted"></span></div>
+        <div id="goal-list" class="goal-grid"></div>
       </section>
 
       <section class="view" id="view-profile" data-view="profile">
         <div class="page-heading"><p class="eyebrow">YOUR ACCOUNT</p><h1>Profile</h1><p class="muted">Preferences for this device.</p></div>
         <div class="profile-card"><div class="profile-avatar">HF</div><div><h2>Hustle Fitness</h2><p class="muted">Local development profile</p></div></div>
-        <div class="settings-list"><div><span>Measurement units</span><select id="unit-setting"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></div><div><span>Data storage</span><strong>On this device</strong></div><div><span>Application version</span><strong>0.4.0</strong></div></div>
+        <div class="settings-list"><div><span>Measurement units</span><select id="unit-setting"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></div><div><span>Data storage</span><strong>On this device</strong></div><div><span>Application version</span><strong>0.5.0</strong></div></div>
         <p class="fine-print">This build stores information locally in this browser. Accounts, secure cloud backup, and cross-device synchronization are not implemented yet.</p>
         <button class="button button-danger full-width" data-action="reset-data">Reset local app data</button>
       </section>

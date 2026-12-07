@@ -2,3 +2,41 @@
 @media(min-width:900px){.app-shell{padding-bottom:0}main{padding-bottom:70px}.bottom-nav{position:sticky;bottom:0;justify-content:center}.view{padding-bottom:30px}}
 @media(max-width:650px){.topbar{height:62px}.save-status{display:none}main{padding-top:23px}.welcome-row{align-items:flex-start}.date-chip{font-size:9px;padding:6px 8px}.hero-panel{align-items:flex-start}.hero-stat{min-width:70px}.stat-value{font-size:40px}.stat-label{font-size:8px}.metric-grid{gap:8px}.metric-card{padding:13px 11px}.metric-card strong{font-size:25px}.metric-label{font-size:8px}.metric-foot{font-size:9px}.quick-grid{grid-template-columns:repeat(2,1fr)}.quick-card{padding:15px}.routine-card{align-items:flex-start;flex-direction:column}.routine-card .button{width:100%}.nutrition-summary{align-items:flex-start;flex-direction:column}.macro-grid{width:100%;justify-content:space-between}.active-title{align-items:flex-start}.set-header,.set-row{grid-template-columns:25px 1fr 1fr 34px 24px;gap:5px}.set-input{padding:8px 5px;font-size:12px}.bottom-nav{gap:0;justify-content:space-around}.nav-item{min-width:0;flex:1}.nav-item small{font-size:8px}.action-row .button{flex:1}.active-footer .button{flex:1}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Custom routine builder and goal-management components (v0.5.0). */
+.routine-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.routine-saved{align-items:flex-start;min-width:0}
+.routine-saved h3{margin:12px 0 4px}
+.routine-saved p{font-size:12px;margin-bottom:8px}
+.routine-saved small{display:block;line-height:1.6}
+.routine-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:15px}
+.routine-exercise-editor{resize:vertical;line-height:1.6;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px}
+.goal-intro{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px;margin-bottom:20px;border:1px solid #43292d;border-radius:18px;background:radial-gradient(circle at 85% 0,rgba(229,57,69,.15),transparent 42%),var(--surface)}
+.goal-intro h2{font-size:26px}
+.goal-intro p:last-child{margin-bottom:0;max-width:540px}
+.goal-overview{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:25px}
+.goal-stat-card{padding:16px 18px;border:1px solid var(--line);border-radius:13px;background:var(--surface)}
+.goal-stat-card strong{display:block;font-size:30px;margin-top:4px}
+.goal-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 15px}
+.goal-filters{display:flex;gap:7px;flex-wrap:wrap}
+.filter-chip{border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:8px 13px;border-radius:100px;font-size:11px;font-weight:700}
+.filter-chip.active{background:rgba(229,57,69,.13);border-color:rgba(229,57,69,.5);color:#ff9ca3}
+.goal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.goal-card{padding:19px;background:var(--surface);border:1px solid var(--line);border-radius:15px;min-width:0}
+.goal-card.goal-complete{border-color:rgba(105,194,140,.35)}
+.goal-card-top,.goal-progress-label,.goal-card-footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.goal-category{font-size:10px;color:#f0a1a7;letter-spacing:.8px;font-weight:800;text-transform:uppercase}
+.goal-status{font-size:9px;letter-spacing:.8px;color:var(--muted);font-weight:800}
+.goal-complete .goal-status{color:var(--green)}
+.goal-card h3{margin:13px 0 4px}
+.goal-description{font-size:12px;color:var(--muted);min-height:34px;margin-bottom:18px}
+.goal-progress-label strong{font-size:21px}
+.goal-progress-label small{font-size:12px;color:var(--muted);font-weight:500}
+.goal-progress-label b{font-size:13px;color:var(--red)}
+.goal-complete .goal-progress-label b{color:var(--green)}
+.goal-card-footer{margin-top:14px;align-items:flex-start}
+.goal-card-footer>span{font-size:10px;color:var(--muted);padding-top:7px}
+.goal-card-footer>div{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.goal-card-footer .link-button{font-size:10px}
+@media(max-width:720px){.routine-grid,.goal-grid{grid-template-columns:1fr}.goal-intro{align-items:flex-start;flex-direction:column}.goal-intro .button{width:100%}}
+@media(max-width:420px){.goal-overview{gap:7px}.goal-stat-card{padding:12px}.goal-stat-card strong{font-size:24px}.goal-toolbar{align-items:flex-start;flex-direction:column}.goal-card-footer{flex-direction:column}.goal-card-footer>div{justify-content:flex-start}}
