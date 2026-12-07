@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0c0e">
+  <meta name="description" content="Hustle Fitness — simple enough for beginners, powerful enough for professionals.">
+  <title>Hustle Fitness</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./src/css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="Hustle Fitness home">
+        <span class="brand-mark">H</span><span>HUSTLE<span class="brand-light"> FITNESS</span></span>
+      </a>
+      <div class="topbar-actions">
+        <span class="save-status" id="save-status" aria-live="polite">All changes saved</span>
+        <button class="icon-button" id="install-button" hidden aria-label="Install Hustle Fitness" title="Install app">↓</button>
+        <button class="avatar-button" data-route="profile" aria-label="Open profile">HF</button>
+      </div>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+      <section class="view active" id="view-home" data-view="home">
+        <div class="welcome-row">
+          <div><p class="eyebrow">YOUR TRAINING, YOUR WAY</p><h1>Build your <span>strength.</span></h1><p class="muted">Simple enough for beginners. Powerful enough for professionals.</p></div>
+          <div class="date-chip" id="today-label"></div>
+        </div>
+        <div class="hero-panel">
+          <div><p class="eyebrow">TODAY'S FOCUS</p><h2>Show up. Put in the work.</h2><p class="muted">Small, consistent efforts build lasting progress.</p><button class="button button-primary" data-action="start-workout">Start a workout <span>→</span></button></div>
+          <div class="hero-stat"><span class="stat-value" id="week-workouts">0</span><span class="stat-label">WORKOUTS THIS WEEK</span></div>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">OVERVIEW</p><h2>Your dashboard</h2></div></div>
+        <div class="metric-grid">
+          <article class="metric-card"><span class="metric-label">WORKOUTS</span><strong id="total-workouts">0</strong><span class="metric-foot">Completed sessions</span></article>
+          <article class="metric-card"><span class="metric-label">TRAINING VOLUME</span><strong id="total-volume">0</strong><span class="metric-foot">Weight × reps</span></article>
+          <article class="metric-card"><span class="metric-label">ACTIVE GOALS</span><strong id="active-goals">0</strong><span class="metric-foot">Goals in progress</span></article>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">PICK UP WHERE YOU LEFT OFF</p><h2>Quick access</h2></div></div>
+        <div class="quick-grid">
+          <button class="quick-card" data-route="workouts"><span class="quick-icon">↗</span><strong>Workouts</strong><small>Train and track</small></button>
+          <button class="quick-card" data-route="nutrition"><span class="quick-icon">◒</span><strong>Nutrition</strong><small>Log your food</small></button>
+          <button class="quick-card" data-route="progress"><span class="quick-icon">⌁</span><strong>Progress</strong><small>Review performance</small></button>
+          <button class="quick-card" data-route="goals"><span class="quick-icon">◎</span><strong>Goals</strong><small>Stay on target</small></button>
+        </div>
+      </section>
+
+      <section class="view" id="view-workouts" data-view="workouts">
+        <div class="page-heading"><p class="eyebrow">TRAIN WITH PURPOSE</p><h1>Workouts</h1><p class="muted">Build consistency. Measure performance.</p></div>
+        <div class="action-row"><button class="button button-primary" data-action="start-workout">＋ Start freestyle workout</button><button class="button button-secondary" data-action="show-history">Workout history</button></div>
+        <div id="active-resume"></div>
+        <div class="section-heading"><div><p class="eyebrow">STARTER SESSION</p><h2>Quick start</h2></div></div>
+        <div class="routine-card"><div><span class="tag">FULL BODY</span><h3>Strength foundation</h3><p class="muted">Bench Press · Lat Pulldown · Goblet Squat</p></div><button class="button button-outline" data-action="start-starter">Start session →</button></div>
+        <div class="section-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Workout history</h2></div></div>
+        <div id="history-list" class="stack-list"></div>
+      </section>
+
+      <section class="view" id="view-active" data-view="active">
+        <div class="active-header"><button class="text-button" data-route="workouts">← Workouts</button><span class="tag" id="session-state">IN PROGRESS</span></div>
+        <div class="active-title"><div><p class="eyebrow">ACTIVE SESSION</p><h1 id="session-name">Freestyle workout</h1><p class="muted" id="session-meta">0 exercises · 0 sets complete</p></div><div class="timer-block"><strong id="elapsed-time">00:00</strong><span>ELAPSED</span></div></div>
+        <div id="exercise-list" class="exercise-list"></div>
+        <button class="button button-secondary full-width" data-action="add-exercise">＋ Add exercise</button>
+        <div class="active-footer"><button class="button button-danger" data-action="discard-workout">Discard</button><button class="button button-primary" data-action="finish-workout">Finish workout</button></div>
+      </section>
+
+      <section class="view" id="view-nutrition" data-view="nutrition">
+        <div class="page-heading"><p class="eyebrow">FUEL YOUR TRAINING</p><h1>Nutrition</h1><p class="muted">A simple daily food log and macro overview.</p></div>
+        <div class="nutrition-summary">
+          <div class="calorie-total"><span class="eyebrow">CALORIES LOGGED</span><strong id="calories-total">0</strong><span class="muted">kcal today</span></div>
+          <div class="macro-grid"><div><strong id="protein-total">0g</strong><span>Protein</span></div><div><strong id="carbs-total">0g</strong><span>Carbs</span></div><div><strong id="fat-total">0g</strong><span>Fat</span></div></div>
+        </div>
+        <div class="section-heading"><div><p class="eyebrow">FOOD JOURNAL</p><h2>Today's meals</h2></div><button class="button button-primary button-small" data-action="add-food">＋ Add food</button></div>
+        <div id="food-list" class="stack-list"></div>
+        <p class="fine-print">Nutrition values are entered by you in this development build. A verified food database and barcode scanning are planned for a later stage.</p>
+      </section>
+
+      <section class="view" id="view-progress" data-view="progress">
+        <div class="page-heading"><p class="eyebrow">MEASURE WHAT MATTERS</p><h1>Progress</h1><p class="muted">A clear view of your recorded training activity.</p></div>
+        <div class="metric-grid"><article class="metric-card"><span class="metric-label">SESSIONS</span><strong id="progress-sessions">0</strong><span class="metric-foot">All time</span></article><article class="metric-card"><span class="metric-label">COMPLETED SETS</span><strong id="progress-sets">0</strong><span class="metric-foot">All time</span></article><article class="metric-card"><span class="metric-label">VOLUME</span><strong id="progress-volume">0</strong><span class="metric-foot">Weight × reps</span></article></div>
+        <div class="section-heading"><div><p class="eyebrow">RECENT PERFORMANCE</p><h2>Training history</h2></div></div>
+        <div id="progress-history" class="stack-list"></div>
+        <p class="fine-print">Detailed exercise charts, comparisons, and all six approved personal-record categories are scheduled for the workout analytics phase.</p>
+      </section>
+
+      <section class="view" id="view-goals" data-view="goals">
+        <div class="page-heading"><p class="eyebrow">STAY ACCOUNTABLE</p><h1>Goals</h1><p class="muted">Set a target. Track your consistency.</p></div>
+        <div class="section-heading"><div><p class="eyebrow">YOUR TARGETS</p><h2>Active goals</h2></div><button class="button button-primary button-small" data-action="add-goal">＋ Add goal</button></div>
+        <div id="goal-list" class="stack-list"></div>
+      </section>
+
+      <section class="view" id="view-profile" data-view="profile">
+        <div class="page-heading"><p class="eyebrow">YOUR ACCOUNT</p><h1>Profile</h1><p class="muted">Preferences for this device.</p></div>
+        <div class="profile-card"><div class="profile-avatar">HF</div><div><h2>Hustle Fitness</h2><p class="muted">Local development profile</p></div></div>
+        <div class="settings-list"><div><span>Measurement units</span><select id="unit-setting"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></div><div><span>Data storage</span><strong>On this device</strong></div><div><span>Application version</span><strong>0.4.0</strong></div></div>
+        <p class="fine-print">This build stores information locally in this browser. Accounts, secure cloud backup, and cross-device synchronization are not implemented yet.</p>
+        <button class="button button-danger full-width" data-action="reset-data">Reset local app data</button>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-route="home"><span>⌂</span><small>Home</small></button>
+      <button class="nav-item" data-route="workouts"><span>↗</span><small>Workouts</small></button>
+      <button class="nav-item" data-route="nutrition"><span>◒</span><small>Nutrition</small></button>
+      <button class="nav-item" data-route="progress"><span>⌁</span><small>Progress</small></button>
+      <button class="nav-item" data-route="goals"><span>◎</span><small>Goals</small></button>
+    </nav>
+  </div>
+
+  <dialog id="entry-dialog" class="app-dialog">
+    <form method="dialog" id="entry-form">
+      <div class="dialog-heading"><div><p class="eyebrow" id="dialog-eyebrow">NEW ENTRY</p><h2 id="dialog-title">Add item</h2></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+      <div id="dialog-fields" class="dialog-fields"></div>
+      <div class="dialog-actions"><button class="button button-secondary" type="button" id="dialog-cancel">Cancel</button><button class="button button-primary" id="dialog-submit" value="default">Save</button></div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./src/js/app.js"></script>
+</body>
+</html>

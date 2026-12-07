@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Hustle Fitness",
+  "short_name": "Hustle",
+  "description": "Simple enough for beginners. Powerful enough for professionals.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0c0e",
+  "theme_color": "#0b0c0e",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

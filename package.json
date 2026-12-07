@@ -1,0 +1,21 @@
+{
+  "name": "hustle-fitness",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "description": "Hustle Fitness mobile-first PWA and future Capacitor native application.",
+  "scripts": {
+    "start": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/ios": "^6.2.0"
+  }
+}

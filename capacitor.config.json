@@ -1,0 +1,6 @@
+{
+  "appId": "com.hustlefitness.app",
+  "appName": "Hustle Fitness",
+  "webDir": "dist",
+  "bundledWebRuntime": false
+}
