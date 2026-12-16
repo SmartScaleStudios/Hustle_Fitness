@@ -43,3 +43,23 @@
 
 /* App update feedback stays visible after the check completes. */
 .update-card{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:18px 0;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}.update-card p{margin-bottom:0}.update-card #update-status{margin-top:8px;font-size:13px}.update-card #update-status[data-state="success"]{color:var(--green)}.update-card #update-status[data-state="error"]{color:#ff858d}.update-card #update-status[data-state="loading"]{color:#f0b4b8}.update-card button:disabled{opacity:.65;cursor:wait}@media(max-width:620px){.update-card{align-items:stretch;flex-direction:column}.update-card button{width:100%}}
+
+/* Exercise library */
+.library-toolbar{display:grid;gap:12px;margin-bottom:18px}
+.library-search{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0 14px;color:var(--muted)}
+.library-search span{font-size:23px}
+.library-search input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--text);padding:14px 0;font:inherit}
+.library-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.library-filters select{min-width:0;background:var(--surface-2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px}
+.library-count{font-size:12px;margin:0}
+.library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.library-card{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.library-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.library-type{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.library-card h3{margin:14px 0 5px}
+.library-card p{font-size:12px;min-height:18px}
+.library-card-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;flex-wrap:wrap}
+.readonly-field{min-height:42px}
+#dialog-fields input[readonly]{color:var(--text);opacity:.9}
+#dialog-fields label:has(input[name=instructions]) input{height:auto;padding-top:12px;padding-bottom:12px}
+@media(max-width:650px){.library-grid{grid-template-columns:1fr}.library-filters{grid-template-columns:1fr}.library-card{padding:14px}}

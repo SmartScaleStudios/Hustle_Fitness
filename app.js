@@ -1,4 +1,5 @@
 import { AppStore } from "./store.js";
+import { exerciseLibrary } from "./exercise-library.js";
 import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout } from "./workouts.js";
 
 const store = new AppStore();
@@ -10,6 +11,8 @@ let toastTimer = null;
 let dialogSubmit = null;
 let editingRoutineId = null;
 let goalFilter = "all";
+let libraryContext = "active";
+let libraryReturnRoute = "active";
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
@@ -25,7 +28,7 @@ document.addEventListener("hustle:saved", () => setSaveStatus("All changes saved
 document.addEventListener("hustle:save-error", () => setSaveStatus("Save failed", true));
 
 function navigate(route) {
-  const valid = ["home","workouts","active","nutrition","progress","goals","profile"];
+  const valid = ["home","workouts","active","library","nutrition","progress","goals","profile"];
   if (!valid.includes(route)) route = "home";
   currentRoute = route;
   $$(".view").forEach(view => view.classList.toggle("active", view.dataset.view === route));
@@ -86,6 +89,82 @@ function renderActiveWorkout() {
     </article>`).join("");
   renderElapsed();
 }
+function renderExerciseLibrary() {
+  const search = ($("#library-search")?.value || "").trim().toLowerCase();
+  const muscle = $("#library-muscle")?.value || "all";
+  const equipment = $("#library-equipment")?.value || "all";
+  const type = $("#library-type")?.value || "all";
+  const filtered = exerciseLibrary.filter(ex => {
+    const text = `${ex.name} ${ex.muscle} ${ex.equipment} ${ex.type} ${ex.secondary}`.toLowerCase();
+    return (!search || text.includes(search)) && (muscle === "all" || ex.muscle === muscle) &&
+      (equipment === "all" || ex.equipment === equipment) && (type === "all" || ex.type === type);
+  });
+  $("#library-count").textContent = `${filtered.length} exercises`;
+  $("#library-list").innerHTML = filtered.length ? filtered.map(ex => `
+    <article class="library-card">
+      <div class="library-card-top"><span class="tag">${escapeHTML(ex.muscle)}</span><span class="library-type">${escapeHTML(ex.type)}</span></div>
+      <h3>${escapeHTML(ex.name)}</h3><p class="muted">${escapeHTML(ex.equipment)} · ${escapeHTML(ex.secondary)}</p>
+      <div class="library-card-actions"><button class="link-button" data-action="exercise-details" data-id="${ex.id}">View instructions</button><button class="button button-primary button-small" data-action="select-library-exercise" data-id="${ex.id}">＋ Add</button></div>
+    </article>`).join("") : empty("No exercises match those filters. Try a different search.");
+}
+function initializeLibraryFilters() {
+  const filters = [
+    ["library-muscle", [...new Set(exerciseLibrary.map(ex => ex.muscle))].sort()],
+    ["library-equipment", [...new Set(exerciseLibrary.map(ex => ex.equipment))].sort()],
+    ["library-type", [...new Set(exerciseLibrary.map(ex => ex.type))].sort()]
+  ];
+  filters.forEach(([id, values]) => {
+    const select = $("#"+id);
+    select.innerHTML = `<option value="all">All ${id === "library-muscle" ? "muscle groups" : id === "library-equipment" ? "equipment" : "types"}</option>` +
+      values.map(value => `<option value="${escapeHTML(value)}">${escapeHTML(value)}</option>`).join("");
+  });
+}
+function openExerciseLibrary(context = "active") {
+  libraryContext = context;
+  libraryReturnRoute = context === "routine" ? "workouts" : "active";
+  if (context === "active" && !store.state.activeWorkout) {
+    showToast("Start a workout before adding exercises."); return;
+  }
+  navigate("library");
+}
+function addLibraryExercise(exercise) {
+  if (libraryContext === "routine") {
+    const textarea = $("#dialog-fields [name=exercises]");
+    if (textarea) {
+      const line = `${exercise.name} | ${exercise.muscle} | 3 | 10 | 0`;
+      textarea.value = textarea.value.trim() ? `${textarea.value.trim()}\\n${line}` : line;
+      navigate("workouts");
+      $("#entry-dialog").showModal();
+      showToast(`${exercise.name} added to your workout draft.`);
+    } else {
+      navigate("workouts");
+      showToast("Open a workout draft first, then add an exercise.");
+    }
+    return;
+  }
+  store.update(state => state.activeWorkout.exercises.push({
+    id: crypto.randomUUID(), name: exercise.name, muscle: exercise.muscle, expanded: true,
+    sets: Array.from({length:3}, () => ({id:crypto.randomUUID(),weight:0,reps:10,completed:false}))
+  }));
+  navigate("active");
+  showToast(`${exercise.name} added to your workout.`);
+}
+function showExerciseDetails(exercise) {
+  openForm("EXERCISE DETAILS", exercise.name, "Done", [
+    {name:"muscle",label:"Primary muscle group"},
+    {name:"equipment",label:"Equipment"},
+    {name:"type",label:"Exercise type"},
+    {name:"instructions",label:"How to perform"}
+  ], () => true);
+  const fields = $("#dialog-fields");
+  fields.querySelector('[name=muscle]').value = exercise.muscle;
+  fields.querySelector('[name=equipment]').value = exercise.equipment;
+  fields.querySelector('[name=type]').value = exercise.type;
+  fields.querySelector('[name=instructions]').value = exercise.instructions;
+  fields.querySelectorAll("input").forEach(input => input.readOnly = true);
+  fields.querySelectorAll("input").forEach(input => input.classList.add("readonly-field"));
+}
+
 function renderNutrition() {
   const foods = store.state.foods.filter(f=>f.date===todayKey());
   const totals = foods.reduce((a,f)=>({calories:a.calories+Number(f.calories||0),protein:a.protein+Number(f.protein||0),carbs:a.carbs+Number(f.carbs||0),fat:a.fat+Number(f.fat||0)}),{calories:0,protein:0,carbs:0,fat:0});
@@ -125,6 +204,7 @@ function render() {
   if(currentRoute==="home") renderHome();
   if(currentRoute==="workouts") renderWorkoutLanding();
   if(currentRoute==="active") renderActiveWorkout();
+  if(currentRoute==="library") renderExerciseLibrary();
   if(currentRoute==="nutrition") renderNutrition();
   if(currentRoute==="progress") renderProgress();
   if(currentRoute==="goals") renderGoals();
@@ -163,6 +243,7 @@ function createRoutine(routine=null) {
   const name=fields.querySelector('[name="name"]'),cat=fields.querySelector('[name="category"]'),desc=fields.querySelector('[name="description"]'),exercise=fields.querySelector('[name="exercises"]');
   if(routine){name.value=routine.name;cat.value=routine.category||"Custom";desc.value=routine.description||"";}
   exercise.outerHTML=`<textarea class="field-input routine-exercise-editor" name="exercises" rows="7" required placeholder="Bench Press | Chest | 4 | 8 | 135&#10;Lat Pulldown | Back | 3 | 10 | 100">${routine?escapeHTML(routineExerciseText(routine)):""}</textarea>`;
+  const browse=document.createElement("button");browse.type="button";browse.className="button button-secondary full-width";browse.textContent="＋ Choose from exercise library";browse.addEventListener("click",()=>{libraryContext="routine";libraryReturnRoute="workouts";$("#entry-dialog").close();navigate("library");});fields.append(browse);
   const hint=document.createElement("p");hint.className="fine-print";hint.textContent="Format: Exercise name | Muscle group | Sets | Reps | Starting weight. One exercise per line.";fields.append(hint);
 }
 function addExercise() {
@@ -232,7 +313,9 @@ document.addEventListener("click",event=>{
   if(kind==="delete-routine"&&confirm("Delete this saved custom workout?")){store.update(s=>s.routines=s.routines.filter(r=>r.id!==id));renderWorkoutLanding();showToast("Custom workout deleted.");}
   if(kind==="resume-workout")navigate("active");
   if(kind==="show-history")$("#history-list").scrollIntoView({behavior:"smooth",block:"center"});
-  if(kind==="add-exercise")addExercise();
+  if(kind==="add-exercise")openExerciseLibrary("active");
+  if(kind==="exercise-details"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise)showExerciseDetails(exercise);}
+  if(kind==="select-library-exercise"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise)addLibraryExercise(exercise);}
   if(kind==="add-food")addFood();
   if(kind==="add-goal")addGoal();
   if(kind==="edit-goal"){const goal=store.state.goals.find(g=>g.id===id);if(goal)addGoal(goal);}
@@ -395,6 +478,11 @@ refreshAppButton?.addEventListener("click", async () => {
 let installPrompt=null;
 window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;$("#install-button").hidden=false;});
 $("#install-button").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("#install-button").hidden=true;});
+initializeLibraryFilters();
+["library-search","library-muscle","library-equipment","library-type"].forEach(id => {
+  const control = $("#"+id);
+  control.addEventListener(id === "library-search" ? "input" : "change", renderExerciseLibrary);
+});
 navigate(location.hash.slice(1)||"home");
 
 $("#dialog-cancel").addEventListener("click",()=>$("#entry-dialog").close());

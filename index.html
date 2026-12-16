@@ -50,7 +50,7 @@
 
       <section class="view" id="view-workouts" data-view="workouts">
         <div class="page-heading"><p class="eyebrow">TRAIN WITH PURPOSE</p><h1>Workouts</h1><p class="muted">Build consistency. Measure performance.</p></div>
-        <div class="action-row"><button class="button button-primary" data-action="start-workout">＋ Start freestyle workout</button><button class="button button-secondary" data-action="create-routine">＋ Create custom workout</button><button class="button button-secondary" data-action="show-history">Workout history</button></div>
+        <div class="action-row"><button class="button button-primary" data-action="start-workout">＋ Start freestyle workout</button><button class="button button-secondary" data-action="create-routine">＋ Create custom workout</button><button class="button button-secondary" data-route="library">Exercise library</button><button class="button button-secondary" data-action="show-history">Workout history</button></div>
         <div id="active-resume"></div>
         <div class="section-heading"><div><p class="eyebrow">YOUR PROGRAMMING</p><h2>My custom workouts</h2></div><button class="link-button" data-action="create-routine">Create new →</button></div>
         <div id="routine-list" class="routine-grid"></div>
@@ -66,6 +66,20 @@
         <div id="exercise-list" class="exercise-list"></div>
         <button class="button button-secondary full-width" data-action="add-exercise">＋ Add exercise</button>
         <div class="active-footer"><button class="button button-danger" data-action="discard-workout">Discard</button><button class="button button-primary" data-action="finish-workout">Finish workout</button></div>
+      </section>
+
+      <section class="view" id="view-library" data-view="library">
+        <div class="page-heading"><button class="text-button" data-route="workouts">← Back to workouts</button><p class="eyebrow">MOVEMENT DATABASE</p><h1>Exercise library</h1><p class="muted">Find a movement, learn the setup, and add it to your training.</p></div>
+        <div class="library-toolbar">
+          <label class="library-search"><span>⌕</span><input id="library-search" type="search" placeholder="Search exercises..." autocomplete="off" aria-label="Search exercises"></label>
+          <div class="library-filters">
+            <select id="library-muscle" aria-label="Filter by muscle group"><option value="all">All muscle groups</option></select>
+            <select id="library-equipment" aria-label="Filter by equipment"><option value="all">All equipment</option></select>
+            <select id="library-type" aria-label="Filter by exercise type"><option value="all">All types</option></select>
+          </div>
+          <p class="muted library-count" id="library-count" aria-live="polite"></p>
+        </div>
+        <div id="library-list" class="library-grid"></div>
       </section>
 
       <section class="view" id="view-nutrition" data-view="nutrition">
@@ -101,7 +115,7 @@
       <section class="view" id="view-profile" data-view="profile">
         <div class="page-heading"><p class="eyebrow">APP PREFERENCES</p><h1>Settings</h1><p class="muted">Manage your app preferences and keep Hustle Fitness up to date.</p></div>
         <div class="profile-card"><div class="profile-avatar">HF</div><div><h2>Hustle Fitness</h2><p class="muted">Local development profile</p></div></div>
-        <div class="settings-list"><div><span>Measurement units</span><select id="unit-setting"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></div><div><span>Data storage</span><strong>On this device</strong></div><div><span>Application version</span><strong>0.7.0</strong></div></div>
+        <div class="settings-list"><div><span>Exercise library</span><button class="link-button" data-route="library">Browse exercises →</button></div><div><span>Measurement units</span><select id="unit-setting"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></div><div><span>Data storage</span><strong>On this device</strong></div><div><span>Application version</span><strong>0.8.0</strong></div></div>
         <section class="update-card" aria-labelledby="update-heading"><div><p class="eyebrow">APP MAINTENANCE</p><h2 id="update-heading">App updates</h2><p class="muted" id="update-status" aria-live="polite">Hustle Fitness checks for updates automatically.</p></div><button class="button button-primary" id="refresh-app-button" type="button">Check for updates</button></section>
         <p class="fine-print">This build stores information locally in this browser. Accounts, secure cloud backup, and cross-device synchronization are not implemented yet.</p>
         <button class="button button-danger full-width" data-action="reset-data">Reset local app data</button>

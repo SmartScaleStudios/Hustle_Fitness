@@ -27,3 +27,12 @@
 ## Delivery rule
 
 Every release must include the complete project, a version bump, updated service-worker cache version, and verification of the deployment output. Do not mark a feature complete until it has been implemented and tested.
+
+
+## Exercise Library (v0.8.0)
+- Built-in catalog of 36 movements.
+- Live text search across exercise name, primary/secondary muscles, equipment, and type.
+- Filters for primary muscle group, equipment, and exercise type.
+- Exercise details include coaching instructions and muscle/equipment metadata.
+- Select an exercise into an active workout or into a custom workout draft.
+- Catalog is bundled locally; no external API or account is required.

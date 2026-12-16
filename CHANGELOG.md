@@ -1,14 +1,12 @@
 # Changelog
 
-## 0.7.0 — Simplified, root-served PWA and deployment
+## 0.8.0 — Exercise Library
+- Added a built-in catalog of 36 exercises across major muscle groups, equipment types, and training styles.
+- Added live search and filters for muscle group, equipment, and exercise type.
+- Added exercise detail views with primary/secondary muscles, equipment, and step-by-step instructions.
+- Added exercise selection from the library into active workouts and custom workout drafts.
+- Preserved existing local workout, nutrition, goal, and routine data.
+- Updated the service-worker cache version and production build file list.
 
-- Flattened the web runtime to the repository root so GitHub Pages can serve `service-worker.js` at the correct address without a Vite `public/` copy step.
-- Replaced the Vite build with a dependency-free Node build script that copies the static app to `dist/`.
-- Added a real `package-lock.json` so `npm ci` and GitHub Actions npm caching do not fail before the build.
-- Kept the existing local-storage key to preserve browser data across this update.
-- Improved update detection and update-button status handling.
-- Updated app version, manifest, cache version, and deployment documentation.
-
-## 0.6.2 and earlier
-
-See the previous release notes preserved in the project history.
+## 0.7.0
+- Established the working PWA deployment and automatic update baseline.
