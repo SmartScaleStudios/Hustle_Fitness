@@ -12,7 +12,8 @@ const publicFiles = [
 // Build a clean, root-relative site artifact. No bundler or third-party packages are needed.
 await rm(outputDirectory, { recursive: true, force: true });
 await mkdir(outputDirectory, { recursive: true });
+await cp(path.join(projectRoot, "data"), path.join(outputDirectory, "data"), { recursive: true });
 for (const file of publicFiles) {
   await cp(path.join(projectRoot, file), path.join(outputDirectory, file));
 }
-console.log(`Hustle Fitness built successfully: ${publicFiles.length} files copied to dist/.`);
+console.log(`Hustle Fitness built successfully: ${publicFiles.length} files and exercise data copied to dist/.`);

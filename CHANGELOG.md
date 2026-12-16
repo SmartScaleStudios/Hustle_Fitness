@@ -1,12 +1,10 @@
 # Changelog
 
-## 0.8.0 — Exercise Library
-- Added a built-in catalog of 36 exercises across major muscle groups, equipment types, and training styles.
-- Added live search and filters for muscle group, equipment, and exercise type.
-- Added exercise detail views with primary/secondary muscles, equipment, and step-by-step instructions.
-- Added exercise selection from the library into active workouts and custom workout drafts.
-- Preserved existing local workout, nutrition, goal, and routine data.
-- Updated the service-worker cache version and production build file list.
-
-## 0.7.0
-- Established the working PWA deployment and automatic update baseline.
+## 0.9.0 — Exercise database foundation
+- Imported 887 metadata records from Free Exercise DB (Yuhonas), licensed under The Unlicense.
+- Normalized records into `data/exercises.json`; source images excluded pending separate rights verification.
+- Added structural completeness checks, incomplete-record inventory, duplicate detection, and category/equipment inventory.
+- Exercise Library now loads from the structured JSON catalog rather than a hand-maintained 36-item array.
+- 872 records pass structural completeness checks; this is not an expert-verified count.
+- Strict expert verification count remains zero until qualified review is completed.
+- Added `npm run validate:exercises` for repeatable validation.

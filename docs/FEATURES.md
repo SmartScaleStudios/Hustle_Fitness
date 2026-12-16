@@ -36,3 +36,4 @@ Every release must include the complete project, a version bump, updated service
 - Exercise details include coaching instructions and muscle/equipment metadata.
 - Select an exercise into an active workout or into a custom workout draft.
 - Catalog is bundled locally; no external API or account is required.
+\n\n## Exercise database (v0.9.0)\nThe library reads canonical records from `data/exercises.json`. Source records are structurally screened and quality issues are tracked separately. Structural checks do not replace expert verification; the 500 verified-exercise release gate remains closed until expert review records are added.\n
