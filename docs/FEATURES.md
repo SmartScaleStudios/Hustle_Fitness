@@ -1,0 +1,29 @@
+# Features and implementation roadmap
+
+## Implemented in this development build
+
+- Mobile-first PWA shell with Home, Workouts, Nutrition, Progress, Goals, and Settings.
+- Active workout foundation: start, starter session, exercise entry, editable sets, completion, elapsed timer, finish/discard, and local persistence.
+- Custom routines: create, edit, delete, and start saved routines.
+- Food journal with user-entered calories and macro totals.
+- Goals with categories, descriptions, current/target values, units, deadlines, progress check-ins, editing, deletion, and filters.
+- Basic workout history and summary metrics.
+- Installable PWA manifest, root-scoped service worker, offline app shell, automatic update checks, and manual update control.
+- Dependency-free GitHub Pages build output.
+
+## Not yet implemented
+
+- Full searchable exercise library with licensed demonstrations.
+- Drag-and-drop exercise reordering, swipe-to-remove, and Undo.
+- Rest timer controls and timer persistence/background behavior.
+- Workout pause/resume and complete recovery UX.
+- Historical workout editing/deletion, calendar/search/filter history, and detailed workout summaries.
+- Six personal-record categories and recalculation after edits/deletions.
+- Nutrition targets, verified food database, barcode scanning, and meal plans.
+- Advanced Progress charts and comparisons.
+- Accounts, secure backend, cloud sync, and backups.
+- Production security/privacy/accessibility audit and native-device QA.
+
+## Delivery rule
+
+Every release must include the complete project, a version bump, updated service-worker cache version, and verification of the deployment output. Do not mark a feature complete until it has been implemented and tested.

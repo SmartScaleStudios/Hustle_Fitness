@@ -1,0 +1,15 @@
+{
+  "name": "hustle-fitness",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "description": "Hustle Fitness mobile-first Progressive Web App.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/serve.mjs dist"
+  }
+}
