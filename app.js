@@ -316,6 +316,11 @@ document.addEventListener("click",event=>{
   if(kind==="add-exercise")openExerciseLibrary("active");
   if(kind==="exercise-details"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise)showExerciseDetails(exercise);}
   if(kind==="select-library-exercise"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise)addLibraryExercise(exercise);}
+  if(kind==="reset-library-filters"){
+    ["library-muscle","library-equipment","library-type"].forEach(filterId=>{$("#"+filterId).value="all";});
+    renderExerciseLibrary();
+    showToast("Filters reset to all exercises.");
+  }
   if(kind==="add-food")addFood();
   if(kind==="add-goal")addGoal();
   if(kind==="edit-goal"){const goal=store.state.goals.find(g=>g.id===id);if(goal)addGoal(goal);}

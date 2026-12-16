@@ -72,10 +72,13 @@
         <div class="page-heading"><button class="text-button" data-route="workouts">← Back to workouts</button><p class="eyebrow">MOVEMENT DATABASE</p><h1>Exercise library</h1><p class="muted">Find a movement, learn the setup, and add it to your training.</p></div>
         <div class="library-toolbar">
           <label class="library-search"><span>⌕</span><input id="library-search" type="search" placeholder="Search exercises..." autocomplete="off" aria-label="Search exercises"></label>
-          <div class="library-filters">
-            <select id="library-muscle" aria-label="Filter by muscle group"><option value="all">All muscle groups</option></select>
-            <select id="library-equipment" aria-label="Filter by equipment"><option value="all">All equipment</option></select>
-            <select id="library-type" aria-label="Filter by exercise type"><option value="all">All types</option></select>
+          <div class="library-filter-row">
+            <div class="library-filters">
+              <select id="library-muscle" aria-label="Filter by muscle group"><option value="all">All muscle groups</option></select>
+              <select id="library-equipment" aria-label="Filter by equipment"><option value="all">All equipment</option></select>
+              <select id="library-type" aria-label="Filter by exercise type"><option value="all">All types</option></select>
+            </div>
+            <button class="button button-secondary button-small library-reset" type="button" data-action="reset-library-filters">Reset filters</button>
           </div>
           <p class="muted library-count" id="library-count" aria-live="polite"></p>
         </div>
@@ -115,7 +118,7 @@
       <section class="view" id="view-profile" data-view="profile">
         <div class="page-heading"><p class="eyebrow">APP PREFERENCES</p><h1>Settings</h1><p class="muted">Manage your app preferences and keep Hustle Fitness up to date.</p></div>
         <div class="profile-card"><div class="profile-avatar">HF</div><div><h2>Hustle Fitness</h2><p class="muted">Local development profile</p></div></div>
-        <div class="settings-list"><div><span>Exercise library</span><button class="link-button" data-route="library">Browse exercises →</button></div><div><span>Measurement units</span><select id="unit-setting"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></div><div><span>Data storage</span><strong>On this device</strong></div><div><span>Application version</span><strong>0.9.0</strong></div></div>
+        <div class="settings-list"><div><span>Exercise library</span><button class="link-button" data-route="library">Browse exercises →</button></div><div><span>Measurement units</span><select id="unit-setting"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></div><div><span>Data storage</span><strong>On this device</strong></div><div><span>Application version</span><strong>0.10.0</strong></div></div>
         <section class="update-card" aria-labelledby="update-heading"><div><p class="eyebrow">APP MAINTENANCE</p><h2 id="update-heading">App updates</h2><p class="muted" id="update-status" aria-live="polite">Hustle Fitness checks for updates automatically.</p></div><button class="button button-primary" id="refresh-app-button" type="button">Check for updates</button></section>
         <p class="fine-print">This build stores information locally in this browser. Accounts, secure cloud backup, and cross-device synchronization are not implemented yet.</p>
         <button class="button button-danger full-width" data-action="reset-data">Reset local app data</button>
@@ -123,11 +126,11 @@
     </main>
 
     <nav class="bottom-nav" aria-label="Main navigation">
-      <button class="nav-item active" data-route="home"><span>⌂</span><small>Home</small></button>
-      <button class="nav-item" data-route="workouts"><span>↗</span><small>Workouts</small></button>
-      <button class="nav-item" data-route="nutrition"><span>◒</span><small>Nutrition</small></button>
-      <button class="nav-item" data-route="progress"><span>⌁</span><small>Progress</small></button>
-      <button class="nav-item" data-route="goals"><span>◎</span><small>Goals</small></button>
+      <button class="nav-item active" data-route="home" aria-label="Home"><span aria-hidden="true">⌂</span><small>Home</small></button>
+      <button class="nav-item" data-route="workouts" aria-label="Workouts"><span aria-hidden="true">↗</span><small>Workouts</small></button>
+      <button class="nav-item" data-route="nutrition" aria-label="Nutrition"><span aria-hidden="true">◒</span><small>Nutrition</small></button>
+      <button class="nav-item" data-route="progress" aria-label="Progress"><span aria-hidden="true">⌁</span><small>Progress</small></button>
+      <button class="nav-item" data-route="goals" aria-label="Goals"><span aria-hidden="true">◎</span><small>Goals</small></button>
     </nav>
   </div>
 
