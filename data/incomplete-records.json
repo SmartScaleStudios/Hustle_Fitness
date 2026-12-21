@@ -1,0 +1,112 @@
+[
+  {
+    "id": "yuhonas-Bicycling",
+    "name": "Bicycling",
+    "issues": [
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-Face_Pull",
+    "name": "Face Pull",
+    "issues": [
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-Iron_Cross",
+    "name": "Iron Cross",
+    "issues": [
+      "missing_instructions",
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-One-Arm_Kettlebell_Row",
+    "name": "One-Arm Kettlebell Row",
+    "issues": [
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-One-Arm_Kettlebell_Swings",
+    "name": "One-Arm Kettlebell Swings",
+    "issues": [
+      "missing_instructions",
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-One_Handed_Hang",
+    "name": "One Handed Hang",
+    "issues": [
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-Push_Press",
+    "name": "Push Press",
+    "issues": [
+      "missing_instructions",
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-Shoulder_Raise",
+    "name": "Shoulder Raise",
+    "issues": [
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-Shoulder_Stretch",
+    "name": "Shoulder Stretch",
+    "issues": [
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-Side_Bridge",
+    "name": "Side Bridge",
+    "issues": [
+      "missing_instructions",
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-Side_Jackknife",
+    "name": "Side Jackknife",
+    "issues": [
+      "missing_instructions",
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-Tricep_Side_Stretch",
+    "name": "Tricep Side Stretch",
+    "issues": [
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-Triceps_Stretch",
+    "name": "Triceps Stretch",
+    "issues": [
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-Two-Arm_Kettlebell_Jerk",
+    "name": "Two-Arm Kettlebell Jerk",
+    "issues": [
+      "insufficient_instructions"
+    ]
+  },
+  {
+    "id": "yuhonas-Upper_Back_Stretch",
+    "name": "Upper Back Stretch",
+    "issues": [
+      "insufficient_instructions"
+    ]
+  }
+]
