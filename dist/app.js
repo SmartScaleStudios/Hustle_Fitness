@@ -89,38 +89,6 @@ function renderActiveWorkout() {
     </article>`).join("");
   renderElapsed();
 }
-function exerciseMuscleIllustration(exercise) {
-  // Lightweight inline anatomical-style icon; highlights are visual guides, not medical diagrams.
-  const muscles = (exercise.primaryMuscles || []).map(value => value.toLowerCase());
-  const muscle = muscles[0] || "general";
-  const front = ["abdominals", "chest", "biceps", "forearms", "quadriceps", "adductors", "abductors", "neck", "shoulders", "calves"].includes(muscle);
-  const highlights = {
-    abdominals: '<path d="M43 48 Q50 45 57 48 L56 72 Q50 77 44 72Z"/>',
-    chest: '<path d="M34 31 Q42 27 49 34 L48 45 Q40 47 34 41Z M51 34 Q58 27 66 31 L66 41 Q60 47 52 45Z"/>',
-    biceps: '<path d="M25 37 Q30 34 33 40 L29 55 Q25 58 23 52Z M67 40 Q70 34 75 37 L77 52 Q75 58 71 55Z"/>',
-    triceps: '<path d="M24 39 Q29 34 33 40 L30 55 Q25 59 22 52Z M67 40 Q71 34 76 39 L78 52 Q75 59 70 55Z"/>',
-    forearms: '<path d="M21 54 L28 53 L24 73 L18 72Z M72 53 L79 54 L82 72 L76 73Z"/>',
-    shoulders: '<path d="M30 27 Q37 22 42 31 L36 42 Q28 41 27 35Z M58 31 Q63 22 70 27 L73 35 Q72 41 64 42Z"/>',
-    lats: '<path d="M35 44 L43 40 L46 62 L39 69 L31 55Z M57 40 L65 44 L69 55 L61 69 L54 62Z"/>',
-    "middle back": '<path d="M42 34 L58 34 L61 51 L50 58 L39 51Z"/>',
-    "upper back": '<path d="M39 27 Q50 23 61 27 L60 42 L50 47 L40 42Z"/>',
-    traps: '<path d="M42 23 L50 28 L58 23 L62 36 L50 43 L38 36Z"/>',
-    "lower back": '<path d="M43 53 L57 53 L59 68 L50 73 L41 68Z"/>',
-    quadriceps: '<path d="M37 73 L47 73 L45 103 L37 104Z M53 73 L63 73 L63 104 L55 103Z"/>',
-    hamstrings: '<path d="M36 72 L46 72 L44 103 L36 104Z M54 72 L64 72 L64 104 L56 103Z"/>',
-    glutes: '<path d="M39 60 Q50 56 61 60 L63 73 Q50 80 37 73Z"/>',
-    calves: '<path d="M38 88 L46 88 L44 111 L37 111Z M54 88 L62 88 L63 111 L56 111Z"/>',
-    adductors: '<path d="M46 73 L50 75 L49 98 L43 89Z M54 73 L50 75 L51 98 L57 89Z"/>',
-    abductors: '<path d="M34 66 L42 67 L43 82 L36 87 L31 76Z M58 67 L66 66 L69 76 L64 87 L57 82Z"/>',
-    neck: '<path d="M45 16 L55 16 L57 29 L50 33 L43 29Z"/>',
-    cardio: '<path d="M42 35 Q50 27 58 35 Q64 43 50 55 Q36 43 42 35Z"/>',
-    general: '<path d="M39 34 Q50 29 61 34 L61 70 L56 75 L44 75 L39 70Z"/>'
-  };
-  const target = highlights[muscle] || highlights.general;
-  const silhouette = '<circle cx="50" cy="10" r="7"/><path d="M43 19 Q50 16 57 19 L63 27 L70 31 L80 51 L74 55 L65 39 L63 56 L68 76 L62 79 L58 61 L56 78 L60 111 L53 113 L50 83 L47 113 L40 111 L44 78 L42 61 L38 79 L32 76 L37 56 L35 39 L26 55 L20 51 L30 31 L37 27Z"/>';
-  return `<svg class="muscle-illustration" viewBox="0 0 100 120" role="img" aria-label="Illustration highlighting ${escapeHTML(muscle)}" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="body-${escapeHTML(exercise.id)}"><path d="M43 19 Q50 16 57 19 L63 27 L70 31 L80 51 L74 55 L65 39 L63 56 L68 76 L62 79 L58 61 L56 78 L60 111 L53 113 L50 83 L47 113 L40 111 L44 78 L42 61 L38 79 L32 76 L37 56 L35 39 L26 55 L20 51 L30 31 L37 27Z"/></clipPath></defs><g fill="#aeb3b8" stroke="#e2e5e8" stroke-width="1.3" stroke-linejoin="round">${silhouette}</g><g clip-path="url(#body-${escapeHTML(exercise.id)})" fill="var(--muscle-highlight)">${target}</g><path d="M50 19V77" stroke="#717981" stroke-width=".8" opacity=".55"/></svg>`;
-}
-
 function renderExerciseLibrary() {
   const search = ($("#library-search")?.value || "").trim().toLowerCase();
   const muscle = $("#library-muscle")?.value || "all";
@@ -137,7 +105,6 @@ function renderExerciseLibrary() {
   $("#library-list").innerHTML = filtered.length ? filtered.map(ex => `
     <article class="library-card exercise-library-tile">
       <button class="library-card-main" type="button" data-action="exercise-details" data-id="${ex.id}" aria-label="View ${escapeHTML(ex.name)} details">
-        <span class="library-muscle-art">${exerciseMuscleIllustration(ex)}</span>
         <span class="library-card-copy"><strong>${escapeHTML(ex.name)}</strong><small>${escapeHTML(ex.muscle)}</small><em>${escapeHTML(ex.equipment)}</em></span>
       </button>
       <button class="library-add-icon" type="button" data-action="select-library-exercise" data-id="${ex.id}" aria-label="Add ${escapeHTML(ex.name)}">＋</button>
