@@ -1,6 +1,6 @@
 {
   "name": "hustle-fitness",
-  "version": "0.10.10",
+  "version": "0.10.11",
   "private": true,
   "type": "module",
   "description": "Hustle Fitness mobile-first Progressive Web App.",
@@ -11,6 +11,7 @@
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
     "preview": "node scripts/serve.mjs dist",
-    "validate:exercises": "node scripts/validate-exercises.mjs"
+    "validate:exercises": "node scripts/validate-exercises.mjs",
+    "test:performance": "node scripts/test-performance-history.mjs"
   }
 }

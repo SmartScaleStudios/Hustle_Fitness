@@ -1,6 +1,6 @@
 import { AppStore } from "./store.js";
 import { exerciseLibrary } from "./exercise-library.js";
-import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout } from "./workouts.js";
+import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance } from "./workouts.js";
 
 const store = new AppStore();
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -61,7 +61,99 @@ function renderElapsed() {
   $("#elapsed-time").textContent = `${String(Math.floor(seconds/60)).padStart(2,"0")}:${String(seconds%60).padStart(2,"0")}`;
 }
 function fmt(value) { return Math.round(Number(value)||0).toLocaleString(); }
+function formatWeight(value) {
+  return Number(value).toLocaleString(undefined, { maximumFractionDigits: 1 });
+}
 function todayKey() { return new Date().toLocaleDateString(); }
+
+function getHistoryRangeStart(period, now = new Date()) {
+  const monthsByPeriod = { "1m": 1, "3m": 3, "6m": 6, "1y": 12 };
+  const months = monthsByPeriod[period];
+  if (!months) return null;
+
+  // Clamp the day after moving back a calendar month (e.g. March 31 -> February 28).
+  const cutoff = new Date(now);
+  const originalDay = cutoff.getDate();
+  cutoff.setDate(1);
+  cutoff.setMonth(cutoff.getMonth() - months);
+  const finalDay = new Date(cutoff.getFullYear(), cutoff.getMonth() + 1, 0).getDate();
+  cutoff.setDate(Math.min(originalDay, finalDay));
+  return cutoff;
+}
+
+function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId = null) {
+  const target = screen.querySelector("#exercise-strength-chart");
+  const performance = screen.exercisePerformance;
+  if (!target || !performance) return;
+
+  const now = new Date();
+  const rangeStart = getHistoryRangeStart(period, now);
+  const sessions = performance.sessions.filter(session => !rangeStart || session.timestamp >= rangeStart.getTime());
+  const unit = store.state.settings?.unit || "lb";
+  const labels = { "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", all: "all time" };
+  screen.dataset.historyPeriod = period;
+
+  if (!sessions.length) {
+    const message = performance.sessions.length
+      ? `No completed sessions in the last ${labels[period] || "selected period"}. Try a longer time range.`
+      : "Your completed sets for this exercise will appear here after your first workout.";
+    target.innerHTML = `<div class="exercise-history-chart-empty">${escapeHTML(message)}</div>`;
+    return;
+  }
+
+  const maxWeight = Math.max(...sessions.map(session => session.heaviestSet.weight));
+  const magnitude = maxWeight > 0 ? 10 ** Math.floor(Math.log10(maxWeight)) : 1;
+  const axisStep = magnitude / 5;
+  const axisMaximum = maxWeight > 0 ? Math.ceil(maxWeight / axisStep) * axisStep : 1;
+  const middleTick = axisMaximum / 2;
+  const selected = sessions.find(session => session.id === selectedSessionId) || sessions.at(-1);
+  const canvasWidth = Math.max(100, sessions.length * 46);
+  const axisLabel = value => formatWeight(value);
+  const fullDate = date => date.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+  const shortDate = date => date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+
+  target.innerHTML = `
+    <div class="exercise-history-chart-axis-title">Weight (${escapeHTML(unit)})</div>
+    <div class="exercise-history-chart-frame">
+      <div class="exercise-history-y-axis" aria-hidden="true">
+        <span>${axisLabel(axisMaximum)}</span><span>${axisLabel(middleTick)}</span><span>0</span>
+      </div>
+      <div class="exercise-history-chart-scroll" tabindex="0" aria-label="Strength progression by workout date. Scroll horizontally to view more sessions.">
+        <div class="exercise-history-chart-canvas" style="width:max(100%, ${canvasWidth}px)">
+          <div class="exercise-history-chart-plot">
+            <div class="exercise-history-chart-gridlines" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="exercise-history-chart-bars">
+              ${sessions.map(session => {
+                const weight = session.heaviestSet.weight;
+                const height = weight > 0 ? Math.max(2, weight / axisMaximum * 100) : 2;
+                const isSelected = session.id === selected.id;
+                const description = `${fullDate(session.date)}: ${formatWeight(weight)} ${unit}, ${session.heaviestSet.reps} reps`;
+                return `<div class="exercise-history-bar-column">
+                  <button class="exercise-history-bar ${isSelected ? "selected" : ""}" type="button" data-history-session-id="${escapeHTML(session.id)}" aria-pressed="${isSelected}" aria-label="${escapeHTML(description)}" title="${escapeHTML(description)}">
+                    <span class="exercise-history-bar-track"><span class="exercise-history-bar-fill" style="height:${height}%"></span></span>
+                  </button>
+                  <time datetime="${session.date.toISOString()}">${escapeHTML(shortDate(session.date))}</time>
+                </div>`;
+              }).join("")}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="exercise-history-axis-caption">Workout Date</div>
+    <div class="exercise-history-selected" aria-live="polite">
+      <div><span>SESSION DATE</span><strong>${escapeHTML(fullDate(selected.date))}</strong></div>
+      <div><span>HEAVIEST SET</span><strong>${formatWeight(selected.heaviestSet.weight)} ${escapeHTML(unit)} × ${selected.heaviestSet.reps} reps</strong></div>
+    </div>`;
+
+  const selectedBar = [...target.querySelectorAll("[data-history-session-id]")]
+    .find(button => button.dataset.historySessionId === selected.id);
+  const scrollArea = target.querySelector(".exercise-history-chart-scroll");
+  if (selectedBar && scrollArea) {
+    const desiredLeft = selectedBar.offsetLeft - (scrollArea.clientWidth - selectedBar.offsetWidth) / 2;
+    scrollArea.scrollLeft = Math.max(0, desiredLeft);
+  }
+}
 
 function renderHome() {
   const workouts = store.state.workouts;
@@ -186,24 +278,10 @@ function addLibraryExercise(exercise) {
   showToast(`${exercise.name} added to your workout.`);
 }
 function showExerciseDetails(exercise) {
-  const priorSessions = store.state.workouts
-    .map(workout => {
-      const matching = (workout.exercises || []).filter(item =>
-        item.name?.toLowerCase() === exercise.name.toLowerCase()
-      );
-      if (!matching.length) return null;
-      const sets = matching.flatMap(item => item.sets || []).filter(set => set.completed);
-      if (!sets.length) return null;
-      const best = sets.reduce((value, set) =>
-        Number(set.weight || 0) * Number(set.reps || 0) > Number(value.weight || 0) * Number(value.reps || 0) ? set : value
-      , sets[0]);
-      return { workout, sets, best };
-    })
-    .filter(Boolean)
-    .sort((a,b) => new Date(b.workout.completedAt || b.workout.date || 0) - new Date(a.workout.completedAt || a.workout.date || 0));
-  const last = priorSessions[0];
-  const bestSet = priorSessions.flatMap(session => session.sets)
-    .reduce((best, set) => !best || Number(set.weight || 0) > Number(best.weight || 0) ? set : best, null);
+  const performance = buildExercisePerformance(store.state.workouts, exercise.name);
+  const priorSessions = performance.sessions;
+  const last = performance.lastSession;
+  const unit = store.state.settings?.unit || "lb";
   const muscles = exercise.primaryMuscles?.length ? exercise.primaryMuscles : [exercise.muscle].filter(Boolean);
   const overlay = document.createElement("section");
   overlay.className = "exercise-detail-screen";
@@ -240,13 +318,22 @@ function showExerciseDetails(exercise) {
           <div class="exercise-muscle-group"><strong>Primary</strong><div class="exercise-muscle-chips">${muscles.map(muscle=>`<span>${escapeHTML(muscle)}</span>`).join("") || "<span>Not specified</span>"}</div></div>
           ${secondaryMuscles.length ? `<div class="exercise-muscle-group"><strong>Secondary</strong><div class="exercise-muscle-chips">${secondaryMuscles.map(muscle=>`<span>${escapeHTML(formatDisplayLabel(muscle))}</span>`).join("")}</div></div>` : ""}
         </section>
-        <section class="exercise-detail-section">
-          <div class="exercise-detail-section-heading"><div><p class="eyebrow">YOUR TRAINING</p><h2>Performance history</h2></div><span class="exercise-detail-count">${priorSessions.length} sessions</span></div>
-          <div class="exercise-history-metrics">
-            <article><span>LAST PERFORMED</span><strong>${last ? new Date(last.workout.completedAt || last.workout.date).toLocaleDateString(undefined,{month:"short",day:"numeric"}) : "—"}</strong></article>
-            <article><span>BEST WEIGHT</span><strong>${bestSet ? `${fmt(bestSet.weight)} ${store.state.settings?.unit || "lb"}` : "—"}</strong></article>
+        <section class="exercise-detail-section exercise-performance-section">
+          <div class="exercise-detail-section-heading"><div><p class="eyebrow">YOUR TRAINING</p><h2>Performance History</h2></div><span class="exercise-detail-count">${priorSessions.length} sessions</span></div>
+          <div class="exercise-history-stat-grid">
+            <article><span>ESTIMATED 1RM</span><strong>${performance.estimatedOneRepMax === null ? "—" : `${formatWeight(performance.estimatedOneRepMax)} ${escapeHTML(unit)}`}</strong><small>Epley estimate</small></article>
+            <article><span>HEAVIEST WEIGHT</span><strong>${performance.heaviestWeight === null ? "—" : `${formatWeight(performance.heaviestWeight)} ${escapeHTML(unit)}`}</strong><small>All time</small></article>
+            <article><span>LAST SESSION</span><strong>${last ? `${formatWeight(last.heaviestSet.weight)} × ${last.heaviestSet.reps}` : "—"}</strong><small>${last ? `${escapeHTML(unit)} · ${escapeHTML(last.date.toLocaleDateString(undefined,{month:"short",day:"numeric"}))}` : "No session yet"}</small></article>
           </div>
-          ${priorSessions.length ? `<div class="exercise-history-list">${priorSessions.slice(0,5).map(session=>`<div><span>${new Date(session.workout.completedAt || session.workout.date).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</span><strong>${session.sets.length} completed sets</strong></div>`).join("")}</div>` : `<p class="exercise-detail-muted">Your completed sets for this exercise will appear here after your first workout.</p>`}
+          <div class="exercise-history-chart-heading"><div><p class="eyebrow">STRENGTH PROGRESSION</p><h3>Top weight by session</h3></div></div>
+          <div class="exercise-history-periods" role="group" aria-label="Filter strength progression by time period">
+            <button type="button" class="exercise-history-period active" data-history-period="1m" aria-label="1 month">1M</button>
+            <button type="button" class="exercise-history-period" data-history-period="3m" aria-label="3 months">3M</button>
+            <button type="button" class="exercise-history-period" data-history-period="6m" aria-label="6 months">6M</button>
+            <button type="button" class="exercise-history-period" data-history-period="1y" aria-label="1 year">1Y</button>
+            <button type="button" class="exercise-history-period" data-history-period="all" aria-label="All time">All</button>
+          </div>
+          <div id="exercise-strength-chart" class="exercise-strength-chart"></div>
         </section>
       </section>
       <section class="exercise-detail-panel" id="detail-panel-howto" role="tabpanel" aria-labelledby="detail-tab-howto" data-detail-panel="howto" hidden>
@@ -261,8 +348,16 @@ function showExerciseDetails(exercise) {
       <button class="button button-secondary" type="button" data-action="close-exercise-details">Close</button>
       <button class="button button-primary" type="button" data-action="detail-add-exercise" data-id="${escapeHTML(exercise.id)}">＋ Add to workout</button>
     </footer>`;
+  overlay.exercisePerformance = performance;
   document.body.append(overlay);
   document.body.classList.add("exercise-detail-open");
+  const initialPeriod = "6m";
+  $$('[data-history-period]', overlay).forEach(button => {
+    const active = button.dataset.historyPeriod === initialPeriod;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  renderExercisePerformanceChart(overlay, initialPeriod);
   overlay.querySelector('[data-action="close-exercise-details"]').focus();
 }
 
@@ -402,6 +497,26 @@ function finishWorkout() {
 }
 
 document.addEventListener("click",event=>{
+  const historyPeriod=event.target.closest("[data-history-period]");
+  if(historyPeriod){
+    const screen=$("#exercise-detail-screen");
+    if(!screen)return;
+    const period=historyPeriod.dataset.historyPeriod;
+    $$('[data-history-period]',screen).forEach(button=>{
+      const active=button.dataset.historyPeriod===period;
+      button.classList.toggle("active",active);
+      button.setAttribute("aria-pressed",String(active));
+    });
+    renderExercisePerformanceChart(screen,period);
+    return;
+  }
+  const historyPoint=event.target.closest("[data-history-session-id]");
+  if(historyPoint){
+    const screen=$("#exercise-detail-screen");
+    if(!screen)return;
+    renderExercisePerformanceChart(screen,screen.dataset.historyPeriod || "6m",historyPoint.dataset.historySessionId);
+    return;
+  }
   const route=event.target.closest("[data-route]");if(route){navigate(route.dataset.route);return;}
   const goalTab=event.target.closest("[data-goal-filter]");if(goalTab){goalFilter=goalTab.dataset.goalFilter;renderGoals();return;}
   const detailTab=event.target.closest("[data-detail-tab]");if(detailTab){

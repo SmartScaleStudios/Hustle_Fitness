@@ -212,14 +212,6 @@ body.exercise-detail-open{overflow:hidden}
 .exercise-muscle-chips{display:flex;flex-wrap:wrap;gap:8px}
 .exercise-muscle-chips span{color:var(--text)}
 .exercise-detail-muted{color:var(--muted);font-size:13px;line-height:1.55;margin:12px 0 0}
-.exercise-history-metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.exercise-history-metrics article{padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
-.exercise-history-metrics span{display:block;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.1em}
-.exercise-history-metrics strong{display:block;font-size:21px;margin-top:8px}
-.exercise-history-list{margin-top:12px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.exercise-history-list>div{display:flex;justify-content:space-between;gap:12px;padding:12px 13px;font-size:12px}
-.exercise-history-list>div+div{border-top:1px solid var(--line)}
-.exercise-history-list span{color:var(--muted)}
 .exercise-detail-tips{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);margin:4px 0 22px}
 .exercise-detail-tips .eyebrow{margin:0 0 8px}
 .exercise-detail-tips p:last-child{margin:0;color:#d4d8dc;font-size:13px;line-height:1.55}
@@ -238,3 +230,47 @@ body.exercise-detail-open{overflow:hidden}
 .exercise-muscle-group{display:grid;gap:9px;margin-top:18px}
 .exercise-muscle-group>strong{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .library-card-copy em{display:none}
+
+/* Exercise-specific performance history and interactive strength progression. */
+.exercise-performance-section{min-width:0}
+.exercise-history-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.exercise-history-stat-grid article{min-width:0;padding:12px 10px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#191c20,var(--surface))}
+.exercise-history-stat-grid article>span,.exercise-history-selected span{display:block;color:var(--muted);font-size:8px;font-weight:850;letter-spacing:.09em;line-height:1.35}
+.exercise-history-stat-grid article>strong{display:block;margin-top:8px;font-size:clamp(14px,3.7vw,19px);line-height:1.15;letter-spacing:-.035em;overflow-wrap:anywhere}
+.exercise-history-stat-grid article>small{display:block;margin-top:5px;color:var(--muted);font-size:9px;line-height:1.3}
+.exercise-history-chart-heading{margin:24px 0 12px}
+.exercise-history-chart-heading .eyebrow{margin:0 0 4px}
+.exercise-history-chart-heading h3{margin:0;font-size:16px}
+.exercise-history-periods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:15px}
+.exercise-history-period{min-width:0;min-height:34px;padding:6px 3px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--muted);font-size:10px;font-weight:800}
+.exercise-history-period.active{background:rgba(229,57,69,.14);border-color:rgba(229,57,69,.55);color:#f2a0ad}
+.exercise-history-chart-axis-title{margin:0 0 7px 48px;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.exercise-history-chart-frame{display:grid;grid-template-columns:39px minmax(0,1fr);gap:7px;min-width:0}
+.exercise-history-y-axis{height:136px;display:flex;flex-direction:column;justify-content:space-between;padding:0 0 1px;color:var(--muted);font-size:9px;text-align:right;font-variant-numeric:tabular-nums}
+.exercise-history-chart-scroll{min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#454a51 transparent}
+.exercise-history-chart-canvas{min-width:100%}
+.exercise-history-chart-plot{height:136px;position:relative;overflow:hidden}
+.exercise-history-chart-gridlines{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+.exercise-history-chart-gridlines span{height:1px;background:var(--line);opacity:.9}
+.exercise-history-chart-gridlines span:last-child{background:#444a52}
+.exercise-history-chart-bars{position:absolute;inset:0;display:flex;align-items:stretch;justify-content:space-around;gap:5px}
+.exercise-history-bar-column{flex:0 0 41px;min-width:0;height:100%;display:grid;grid-template-rows:minmax(0,1fr) 20px;justify-items:center}
+.exercise-history-bar{width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;padding:0 10px;border:0;border-radius:0;background:transparent}
+.exercise-history-bar-track{display:flex;align-items:flex-end;width:17px;height:100%;overflow:hidden;border-radius:6px 6px 2px 2px;background:rgba(255,255,255,.055)}
+.exercise-history-bar-fill{display:block;width:100%;min-height:2px;border-radius:5px 5px 1px 1px;background:rgba(229,57,69,.52);transition:height .2s ease,background .2s ease}
+.exercise-history-bar.selected .exercise-history-bar-fill{background:var(--red);box-shadow:0 0 13px rgba(229,57,69,.24)}
+.exercise-history-bar:focus-visible{outline:2px solid #f2a0ad;outline-offset:2px;border-radius:7px}
+.exercise-history-bar-column time{display:block;align-self:end;white-space:nowrap;color:var(--muted);font-size:8px;line-height:1.2;font-variant-numeric:tabular-nums}
+.exercise-history-axis-caption{margin:4px 0 13px 46px;color:var(--muted);font-size:9px;text-align:center}
+.exercise-history-selected{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding:12px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.exercise-history-selected strong{display:block;margin-top:5px;font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.exercise-history-chart-empty{padding:22px 16px;border:1px dashed var(--line);border-radius:13px;color:var(--muted);font-size:12px;line-height:1.5;text-align:center;background:rgba(255,255,255,.015)}
+@media(max-width:380px){
+  .exercise-history-stat-grid{gap:6px}
+  .exercise-history-stat-grid article{padding:10px 8px}
+  .exercise-history-stat-grid article>span{font-size:7px;letter-spacing:.07em}
+  .exercise-history-stat-grid article>strong{font-size:14px}
+  .exercise-history-selected{gap:7px;padding:10px}
+  .exercise-history-selected strong{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.exercise-history-bar-fill{transition:none}}

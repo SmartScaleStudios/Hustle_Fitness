@@ -30,3 +30,72 @@ export function trainingVolume(workout) {
 export function completeWorkout(workout) {
   return { ...workout, status: "completed", completedAt: new Date().toISOString(), durationSeconds: elapsedSeconds(workout), completedSets: totalCompletedSets(workout), totalSets: totalSets(workout), volume: trainingVolume(workout) };
 }
+
+
+/**
+ * Estimate one-rep max with the Epley formula: weight × (1 + reps / 30).
+ * Only completed, positively loaded sets are used for this strength estimate.
+ */
+export function estimateOneRepMax(weight, reps) {
+  const load = Number(weight);
+  const repetitions = Number(reps);
+  if (!Number.isFinite(load) || load <= 0 || !Number.isFinite(repetitions) || repetitions <= 0) return null;
+  return load * (1 + repetitions / 30);
+}
+
+function normalizeExerciseName(name) {
+  return String(name || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+}
+
+/**
+ * Build per-session strength history from saved workouts for one exercise.
+ * A session contributes only sets the user explicitly marked complete.
+ */
+export function buildExercisePerformance(workouts, exerciseName) {
+  const targetName = normalizeExerciseName(exerciseName);
+  if (!targetName || !Array.isArray(workouts)) {
+    return { sessions: [], estimatedOneRepMax: null, heaviestWeight: null, lastSession: null };
+  }
+
+  const sessions = [];
+  workouts.forEach((workout, workoutIndex) => {
+    if (!workout || !Array.isArray(workout.exercises)) return;
+    const timestamp = new Date(workout.completedAt || workout.date || workout.startedAt || NaN).getTime();
+    if (!Number.isFinite(timestamp)) return;
+
+    const matchingExercises = workout.exercises.filter(item =>
+      normalizeExerciseName(item?.name) === targetName
+    );
+    if (!matchingExercises.length) return;
+
+    const completedSets = matchingExercises.flatMap(item => item.sets || [])
+      .filter(set => set?.completed === true)
+      .map(set => ({ weight: Number(set.weight), reps: Number(set.reps) }))
+      .filter(set => Number.isFinite(set.weight) && set.weight >= 0 && Number.isFinite(set.reps) && set.reps > 0);
+    if (!completedSets.length) return;
+
+    const heaviestSet = completedSets.reduce((best, set) =>
+      set.weight > best.weight || (set.weight === best.weight && set.reps > best.reps) ? set : best
+    , completedSets[0]);
+
+    sessions.push({
+      id: String(workout.id || `workout-${timestamp}-${workoutIndex}`),
+      timestamp,
+      date: new Date(timestamp),
+      heaviestSet,
+      completedSets
+    });
+  });
+
+  sessions.sort((a, b) => a.timestamp - b.timestamp);
+  const allSets = sessions.flatMap(session => session.completedSets);
+  const oneRepMaxes = allSets.map(set => estimateOneRepMax(set.weight, set.reps)).filter(Number.isFinite);
+  const heaviestWeight = allSets.length ? Math.max(...allSets.map(set => set.weight)) : null;
+
+  return {
+    sessions,
+    estimatedOneRepMax: oneRepMaxes.length ? Math.max(...oneRepMaxes) : null,
+    heaviestWeight,
+    lastSession: sessions.at(-1) || null
+  };
+}

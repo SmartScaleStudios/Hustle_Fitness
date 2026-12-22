@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.11
+- Rebuilt exercise-specific Performance History from completed sets in the user's saved workout history.
+- Added Epley estimated 1RM, all-time heaviest completed weight, and most recent session top-set statistics.
+- Added a selectable session bar chart with 1-month, 3-month, 6-month, 1-year, and all-time ranges.
+- Added selected-session date, heaviest weight, and reps details, plus an empty state when no matching workout history exists.
+
+# Changelog
+
 ## 0.10.10
 - Show Barbell, Dumbbell, or Cables in parentheses beside exercise names in the library and details view.
 - Suppress the entire Secondary muscle section when no secondary muscles are supplied.
