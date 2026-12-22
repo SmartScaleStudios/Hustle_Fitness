@@ -107,7 +107,6 @@ function renderExerciseLibrary() {
       <button class="library-card-main" type="button" data-action="exercise-details" data-id="${ex.id}" aria-label="View ${escapeHTML(ex.name)} details">
         <span class="library-card-copy"><strong>${escapeHTML(ex.name)}</strong><small>${escapeHTML(ex.muscle)}</small><em>${escapeHTML(ex.equipment)}</em></span>
       </button>
-      <button class="library-add-icon" type="button" data-action="select-library-exercise" data-id="${ex.id}" aria-label="Add ${escapeHTML(ex.name)}">＋</button>
     </article>`).join("") : empty("No exercises match those filters. Try a different search.");
 }
 function initializeLibraryFilters() {
@@ -202,18 +201,13 @@ function showExerciseDetails(exercise) {
     <header class="exercise-detail-header">
       <button class="icon-button" type="button" data-action="close-exercise-details" aria-label="Back to exercise library">←</button>
       <span class="eyebrow">EXERCISE GUIDE</span>
-      <button class="icon-button" type="button" data-action="favorite-exercise" data-id="${escapeHTML(exercise.id)}" aria-label="Favorite exercise">☆</button>
+      <span aria-hidden="true"></span>
     </header>
     <div class="exercise-detail-scroll">
       <section class="exercise-detail-hero">
         <p class="eyebrow">MOVEMENT REFERENCE</p>
         <h1 id="exercise-detail-title">${escapeHTML(exercise.name)}</h1>
         <div class="exercise-detail-tags"><span>${escapeHTML(muscles[0] || "Exercise")}</span><span>${escapeHTML(exercise.equipment || "Equipment not specified")}</span><span>${escapeHTML(exercise.type || "Strength")}</span></div>
-        <div class="exercise-detail-visual" aria-label="Exercise illustration placeholder">
-          <div class="exercise-detail-visual-mark">H</div>
-          <span>DEMONSTRATION</span>
-          <small>Exercise demonstration media can be added when a suitable licensed source is selected.</small>
-        </div>
       </section>
       <section class="exercise-detail-section">
         <div class="exercise-detail-section-heading"><div><p class="eyebrow">THE MOVEMENT</p><h2>How to perform</h2></div></div>
@@ -398,7 +392,6 @@ document.addEventListener("click",event=>{
   if(kind==="exercise-details"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise)showExerciseDetails(exercise);}
   if(kind==="close-exercise-details"){const screen=$("#exercise-detail-screen");if(screen)screen.remove();document.body.classList.remove("exercise-detail-open");}
   if(kind==="detail-add-exercise"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise){if(store.state.activeWorkout){addLibraryExercise(exercise);}else{libraryContext="active";navigate("workouts");showToast("Start a workout to add this exercise.");}const screen=$("#exercise-detail-screen");if(screen)screen.remove();document.body.classList.remove("exercise-detail-open");}}
-  if(kind==="favorite-exercise"){showToast("Exercise favorites are coming in a future update.");}
   if(kind==="select-library-exercise"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise)addLibraryExercise(exercise);}
   if(kind==="reset-library-filters"){
     ["library-muscle","library-equipment","library-type"].forEach(filterId=>{$("#"+filterId).value="all";});

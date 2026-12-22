@@ -1,4 +1,4 @@
-# Hustle Fitness — PWA v0.10.5
+# Hustle Fitness — PWA v0.10.6
 
 A mobile-first fitness Progressive Web App. This release keeps the application files in the repository root so GitHub Pages can serve the site and service worker directly, without requiring Vite or another bundler. A tiny Node.js build script also creates `dist/` for the existing GitHub Actions Pages workflow.
 
@@ -13,7 +13,7 @@ A mobile-first fitness Progressive Web App. This release keeps the application f
 
 ## Publish to your existing GitHub repository
 
-1. Extract this ZIP. Open the `hustle-fitness-v0.10.5` folder.
+1. Extract this ZIP. Open the `hustle-fitness-v0.10.6` folder.
 2. Upload the **contents inside that folder** to the root of your existing `Hustle_Fitness` repository, replacing files with the same names. Do not upload the outer folder as a nested folder.
 3. Keep your existing `.github/workflows/deploy.yml` workflow in the repository. The included `package-lock.json` and dependency-free `npm run build` are designed to work with the existing workflow even when it runs `npm ci` and enables npm caching.
 4. In GitHub, Pages should use **GitHub Actions** as its deployment source if you are using the included `deploy-pages` workflow.

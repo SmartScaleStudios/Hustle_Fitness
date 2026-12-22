@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.6 — Remove exercise artwork and corner controls
+- Removed all exercise-card artwork/image presentation; cards are now text-only.
+- Removed the bottom-corner plus button from every exercise-library card.
+- Removed the favorite star from the Exercise Details header.
+- Removed the unused demonstration placeholder panel from Exercise Details.
+- Exercise selection still opens details; adding remains available from the details footer.
+
+
 ## 0.10.5 — Remove exercise card artwork
 - Removed the generated anatomical-style illustrations from every exercise-library card.
 - Rebalanced exercise cards into a clean, text-first layout while preserving exercise details and add controls.
