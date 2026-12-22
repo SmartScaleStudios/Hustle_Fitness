@@ -107,36 +107,40 @@ function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId
   const axisMaximum = maxWeight > 0 ? Math.ceil(maxWeight / axisStep) * axisStep : 1;
   const middleTick = axisMaximum / 2;
   const selected = sessions.find(session => session.id === selectedSessionId) || sessions.at(-1);
-  const canvasWidth = Math.max(100, sessions.length * 46);
+  const chartWidth = Math.max(320, sessions.length * 64);
+  const chartHeight = 180;
+  const plotLeft = 42, plotRight = chartWidth - 18, plotTop = 14, plotBottom = 144;
+  const xFor = index => sessions.length === 1 ? (plotLeft + plotRight) / 2
+    : plotLeft + index * (plotRight - plotLeft) / (sessions.length - 1);
+  const yFor = weight => plotBottom - (weight / axisMaximum) * (plotBottom - plotTop);
+  const points = sessions.map((session, index) => ({
+    session, x: xFor(index), y: yFor(session.heaviestSet.weight)
+  }));
+  const linePath = points.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ");
   const axisLabel = value => formatWeight(value);
   const fullDate = date => date.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
   const shortDate = date => date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
   target.innerHTML = `
     <div class="exercise-history-chart-axis-title">Weight (${escapeHTML(unit)})</div>
-    <div class="exercise-history-chart-frame">
-      <div class="exercise-history-y-axis" aria-hidden="true">
-        <span>${axisLabel(axisMaximum)}</span><span>${axisLabel(middleTick)}</span><span>0</span>
-      </div>
-      <div class="exercise-history-chart-scroll" tabindex="0" aria-label="Strength progression by workout date. Scroll horizontally to view more sessions.">
-        <div class="exercise-history-chart-canvas" style="width:max(100%, ${canvasWidth}px)">
-          <div class="exercise-history-chart-plot">
-            <div class="exercise-history-chart-gridlines" aria-hidden="true"><span></span><span></span><span></span></div>
-            <div class="exercise-history-chart-bars">
-              ${sessions.map(session => {
-                const weight = session.heaviestSet.weight;
-                const height = weight > 0 ? Math.max(2, weight / axisMaximum * 100) : 2;
-                const isSelected = session.id === selected.id;
-                const description = `${fullDate(session.date)}: ${formatWeight(weight)} ${unit}, ${session.heaviestSet.reps} reps`;
-                return `<div class="exercise-history-bar-column">
-                  <button class="exercise-history-bar ${isSelected ? "selected" : ""}" type="button" data-history-session-id="${escapeHTML(session.id)}" aria-pressed="${isSelected}" aria-label="${escapeHTML(description)}" title="${escapeHTML(description)}">
-                    <span class="exercise-history-bar-track"><span class="exercise-history-bar-fill" style="height:${height}%"></span></span>
-                  </button>
-                  <time datetime="${session.date.toISOString()}">${escapeHTML(shortDate(session.date))}</time>
-                </div>`;
-              }).join("")}
-            </div>
-          </div>
+    <div class="exercise-history-line-chart-scroll" tabindex="0" aria-label="Strength progression line graph. Scroll horizontally to view more workout sessions.">
+      <div class="exercise-history-line-chart" style="width:${chartWidth}px">
+        <div class="exercise-history-line-y-axis" aria-hidden="true">
+          <span>${axisLabel(axisMaximum)}</span><span>${axisLabel(middleTick)}</span><span>0</span>
+        </div>
+        <svg class="exercise-history-line-svg" viewBox="0 0 ${chartWidth} ${chartHeight}" role="group" aria-label="Heaviest completed weight for each workout session">
+          <line x1="${plotLeft}" y1="${plotTop}" x2="${plotRight}" y2="${plotTop}" class="exercise-history-line-grid"/>
+          <line x1="${plotLeft}" y1="${(plotTop + plotBottom) / 2}" x2="${plotRight}" y2="${(plotTop + plotBottom) / 2}" class="exercise-history-line-grid"/>
+          <line x1="${plotLeft}" y1="${plotBottom}" x2="${plotRight}" y2="${plotBottom}" class="exercise-history-line-grid"/>
+          <path d="${linePath}" class="exercise-history-line-path"/>
+          ${points.map(({session,x,y}) => {
+            const isSelected = session.id === selected.id;
+            const description = `${fullDate(session.date)}: ${formatWeight(session.heaviestSet.weight)} ${unit}, ${session.heaviestSet.reps} reps`;
+            return `<circle class="exercise-history-line-point ${isSelected ? "selected" : ""}" cx="${x}" cy="${y}" r="${isSelected ? 6 : 4.5}" data-history-session-id="${escapeHTML(session.id)}" role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${escapeHTML(description)}"><title>${escapeHTML(description)}</title></circle>`;
+          }).join("")}
+        </svg>
+        <div class="exercise-history-line-dates">
+          ${points.map(({session}) => `<time datetime="${session.date.toISOString()}">${escapeHTML(shortDate(session.date))}</time>`).join("")}
         </div>
       </div>
     </div>
@@ -146,11 +150,11 @@ function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId
       <div><span>HEAVIEST SET</span><strong>${formatWeight(selected.heaviestSet.weight)} ${escapeHTML(unit)} × ${selected.heaviestSet.reps} reps</strong></div>
     </div>`;
 
-  const selectedBar = [...target.querySelectorAll("[data-history-session-id]")]
-    .find(button => button.dataset.historySessionId === selected.id);
-  const scrollArea = target.querySelector(".exercise-history-chart-scroll");
-  if (selectedBar && scrollArea) {
-    const desiredLeft = selectedBar.offsetLeft - (scrollArea.clientWidth - selectedBar.offsetWidth) / 2;
+  const selectedPoint = target.querySelector('[data-history-session-id].selected');
+  const scrollArea = target.querySelector(".exercise-history-line-chart-scroll");
+  if (selectedPoint && scrollArea) {
+    const desiredLeft = selectedPoint.getBoundingClientRect().left - scrollArea.getBoundingClientRect().left
+      + scrollArea.scrollLeft - (scrollArea.clientWidth - selectedPoint.getBoundingClientRect().width) / 2;
     scrollArea.scrollLeft = Math.max(0, desiredLeft);
   }
 }
@@ -351,6 +355,17 @@ function showExerciseDetails(exercise) {
   overlay.exercisePerformance = performance;
   document.body.append(overlay);
   document.body.classList.add("exercise-detail-open");
+  const closeDetails = () => {
+    overlay.remove();
+    document.body.classList.remove("exercise-detail-open");
+  };
+  overlay.querySelectorAll('[data-action="close-exercise-details"]').forEach(button => {
+    button.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      closeDetails();
+    });
+  });
   const initialPeriod = "6m";
   $$('[data-history-period]', overlay).forEach(button => {
     const active = button.dataset.historyPeriod === initialPeriod;
@@ -495,6 +510,14 @@ function finishWorkout() {
   store.update(s=>{s.workouts.push(completed);s.activeWorkout=null;});
   navigate("workouts");showToast("Workout saved to history.");
 }
+
+document.addEventListener("keydown", event => {
+  const point = event.target.closest?.(".exercise-history-line-point[data-history-session-id]");
+  if (!point || (event.key !== "Enter" && event.key !== " ")) return;
+  event.preventDefault();
+  const screen = $("#exercise-detail-screen");
+  if (screen) renderExercisePerformanceChart(screen, screen.dataset.historyPeriod || "6m", point.dataset.historySessionId);
+});
 
 document.addEventListener("click",event=>{
   const historyPeriod=event.target.closest("[data-history-period]");

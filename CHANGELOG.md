@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.12
+- Replaced the exercise strength-history vertical bar chart with a horizontal, selectable line graph.
+- Added keyboard selection support for individual workout data points.
+- Bound both Exercise Details close controls directly to a reliable close action so the back arrow and footer Close button dismiss the overlay.
+
+# Changelog
+
 ## 0.10.11
 - Rebuilt exercise-specific Performance History from completed sets in the user's saved workout history.
 - Added Epley estimated 1RM, all-time heaviest completed weight, and most recent session top-set statistics.
