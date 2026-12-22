@@ -17,6 +17,18 @@ let libraryReturnRoute = "active";
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
 }
+// Normalize visible labels while preserving canonical values used by filters and storage.
+function formatDisplayLabel(value) {
+  return String(value ?? "").replace(/\\b\\w/g, char => char.toUpperCase());
+}
+function getExerciseDisplayName(exercise) {
+  const equipment = String(exercise.equipment || "").trim().toLowerCase();
+  const variant = /barbell/.test(equipment) ? "Barbell"
+    : /dumbbell/.test(equipment) ? "Dumbbell"
+    : /cable/.test(equipment) ? "Cables" : "";
+  if (!variant || new RegExp(`\\\\b${variant.replace(/s$/, "s?")}\\\\b`, "i").test(exercise.name)) return exercise.name;
+  return `${exercise.name} (${variant})`;
+}
 function showToast(message) {
   const toast = $("#toast"); toast.textContent = message; toast.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
@@ -105,7 +117,7 @@ function renderExerciseLibrary() {
   $("#library-list").innerHTML = filtered.length ? filtered.map(ex => `
     <article class="library-card exercise-library-tile">
       <button class="library-card-main" type="button" data-action="exercise-details" data-id="${ex.id}" aria-label="View ${escapeHTML(ex.name)} details">
-        <span class="library-card-copy"><strong>${escapeHTML(ex.name)}</strong><small>${escapeHTML(ex.muscle)}</small></span>
+        <span class="library-card-copy"><strong>${escapeHTML(getExerciseDisplayName(ex))}</strong><small>${escapeHTML(formatDisplayLabel(ex.muscle))}</small></span>
       </button>
     </article>`).join("") : empty("No exercises match those filters. Try a different search.");
 }
@@ -137,7 +149,8 @@ function initializeLibraryFilters() {
     const select = $("#"+id);
     select.innerHTML = `<option value="all">All ${label}</option>` +
       values.map(value => {
-        const label = String(value).replace(/\b\w/g, char => char.toUpperCase());
+        const label = id === "library-equipment" && String(value).toLowerCase() === "body only"
+          ? "Bodyweight" : formatDisplayLabel(value);
         return `<option value="${escapeHTML(value)}">${escapeHTML(label)}</option>`;
       }).join("");
   });
@@ -201,15 +214,11 @@ function showExerciseDetails(exercise) {
   // Source records sometimes store line breaks as literal \n sequences; normalize both forms.
   const safeInstructions = (exercise.instructions || "Instructions have not yet been added for this exercise.")
     .replace(/\\n/g, "\n").split(/\n+/).map(line => line.trim()).filter(Boolean);
-  const secondaryMuscles = Array.isArray(exercise.secondaryMuscles)
+  const secondaryMuscles = (Array.isArray(exercise.secondaryMuscles)
     ? exercise.secondaryMuscles
-    : String(exercise.secondary || "").split(/[,;|]/).map(value => value.trim()).filter(Boolean);
-  const equipmentName = String(exercise.equipment || "").trim().toLowerCase();
-  const variant = /barbell/.test(equipmentName) ? "Barbell"
-    : /dumbbell/.test(equipmentName) ? "Dumbbell"
-    : /cable/.test(equipmentName) ? "Cables" : "";
-  const exerciseHeading = variant && !new RegExp(`\\b${variant.replace(/s$/, "s?")}\\b`, "i").test(exercise.name)
-    ? `${exercise.name} · ${variant}` : exercise.name;
+    : String(exercise.secondary || "").split(/[,;|]/).map(value => value.trim()).filter(Boolean))
+    .filter(value => value && !/^(not specified|none|n\/a)/i.test(value));
+  const exerciseHeading = getExerciseDisplayName(exercise);
   overlay.innerHTML = `
     <header class="exercise-detail-header">
       <button class="icon-button" type="button" data-action="close-exercise-details" aria-label="Back to exercise library">←</button>
@@ -218,8 +227,8 @@ function showExerciseDetails(exercise) {
     </header>
     <div class="exercise-detail-scroll">
       <section class="exercise-detail-hero">
-        <h1 id="exercise-detail-title">${escapeHTML(exercise.name)}</h1>
-        <div class="exercise-detail-tags"><span>${escapeHTML(String(exercise.equipment || "Equipment not specified").toLowerCase() === "body only" ? "Bodyweight" : (exercise.equipment || "Equipment not specified"))}</span><span>${escapeHTML(exercise.type || "Strength")}</span></div>
+        <h1 id="exercise-detail-title">${escapeHTML(exerciseHeading)}</h1>
+        <div class="exercise-detail-tags"><span>${escapeHTML(String(exercise.equipment || "Equipment not specified").toLowerCase() === "body only" ? "Bodyweight" : formatDisplayLabel(exercise.equipment || "Equipment not specified"))}</span><span>${escapeHTML(formatDisplayLabel(exercise.type || "Strength"))}</span></div>
       </section>
       <nav class="exercise-detail-tabs" role="tablist" aria-label="Exercise information">
         <button class="exercise-detail-tab active" type="button" role="tab" id="detail-tab-summary" aria-selected="true" aria-controls="detail-panel-summary" data-detail-tab="summary">Summary</button>
@@ -229,7 +238,7 @@ function showExerciseDetails(exercise) {
         <section class="exercise-detail-section">
           <div class="exercise-detail-section-heading"><div><p class="eyebrow">MUSCLE FOCUS</p><h2>Muscles worked</h2></div></div>
           <div class="exercise-muscle-group"><strong>Primary</strong><div class="exercise-muscle-chips">${muscles.map(muscle=>`<span>${escapeHTML(muscle)}</span>`).join("") || "<span>Not specified</span>"}</div></div>
-          ${secondaryMuscles.length ? `<div class="exercise-muscle-group"><strong>Secondary</strong><div class="exercise-muscle-chips">${secondaryMuscles.map(muscle=>`<span>${escapeHTML(muscle)}</span>`).join("")}</div></div>` : ""}
+          ${secondaryMuscles.length ? `<div class="exercise-muscle-group"><strong>Secondary</strong><div class="exercise-muscle-chips">${secondaryMuscles.map(muscle=>`<span>${escapeHTML(formatDisplayLabel(muscle))}</span>`).join("")}</div></div>` : ""}
         </section>
         <section class="exercise-detail-section">
           <div class="exercise-detail-section-heading"><div><p class="eyebrow">YOUR TRAINING</p><h2>Performance history</h2></div><span class="exercise-detail-count">${priorSessions.length} sessions</span></div>

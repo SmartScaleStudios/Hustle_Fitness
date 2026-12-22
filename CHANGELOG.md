@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.10
+- Show Barbell, Dumbbell, or Cables in parentheses beside exercise names in the library and details view.
+- Suppress the entire Secondary muscle section when no secondary muscles are supplied.
+- Capitalize visible exercise type, equipment, and muscle labels consistently.
+- Display Body Only equipment as Bodyweight in the equipment filter.
+
+# Changelog
+
 ## 0.10.9
 - Capitalized the visible labels in the equipment and exercise-type filters while preserving their underlying filter values.
 - Replaced the generic exercise-detail header with the exercise name and a Barbell, Dumbbell, or Cables variant when applicable.

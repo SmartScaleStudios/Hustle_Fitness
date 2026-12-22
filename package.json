@@ -1,6 +1,6 @@
 {
   "name": "hustle-fitness",
-  "version": "0.10.9",
+  "version": "0.10.10",
   "private": true,
   "type": "module",
   "description": "Hustle Fitness mobile-first Progressive Web App.",
