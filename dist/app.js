@@ -105,7 +105,7 @@ function renderExerciseLibrary() {
   $("#library-list").innerHTML = filtered.length ? filtered.map(ex => `
     <article class="library-card exercise-library-tile">
       <button class="library-card-main" type="button" data-action="exercise-details" data-id="${ex.id}" aria-label="View ${escapeHTML(ex.name)} details">
-        <span class="library-card-copy"><strong>${escapeHTML(ex.name)}</strong><small>${escapeHTML(ex.muscle)}</small><em>${escapeHTML(ex.equipment)}</em></span>
+        <span class="library-card-copy"><strong>${escapeHTML(ex.name)}</strong><small>${escapeHTML(ex.muscle)}</small></span>
       </button>
     </article>`).join("") : empty("No exercises match those filters. Try a different search.");
 }
@@ -195,8 +195,12 @@ function showExerciseDetails(exercise) {
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
   overlay.setAttribute("aria-labelledby", "exercise-detail-title");
+  // Source records sometimes store line breaks as literal \n sequences; normalize both forms.
   const safeInstructions = (exercise.instructions || "Instructions have not yet been added for this exercise.")
-    .split(/\n+/).map(line => line.trim()).filter(Boolean);
+    .replace(/\\n/g, "\n").split(/\n+/).map(line => line.trim()).filter(Boolean);
+  const secondaryMuscles = Array.isArray(exercise.secondaryMuscles)
+    ? exercise.secondaryMuscles
+    : String(exercise.secondary || "").split(/[,;|]/).map(value => value.trim()).filter(Boolean);
   overlay.innerHTML = `
     <header class="exercise-detail-header">
       <button class="icon-button" type="button" data-action="close-exercise-details" aria-label="Back to exercise library">←</button>
@@ -205,30 +209,34 @@ function showExerciseDetails(exercise) {
     </header>
     <div class="exercise-detail-scroll">
       <section class="exercise-detail-hero">
-        <p class="eyebrow">MOVEMENT REFERENCE</p>
         <h1 id="exercise-detail-title">${escapeHTML(exercise.name)}</h1>
-        <div class="exercise-detail-tags"><span>${escapeHTML(muscles[0] || "Exercise")}</span><span>${escapeHTML(exercise.equipment || "Equipment not specified")}</span><span>${escapeHTML(exercise.type || "Strength")}</span></div>
+        <div class="exercise-detail-tags"><span>${escapeHTML(exercise.equipment || "Equipment not specified")}</span><span>${escapeHTML(exercise.type || "Strength")}</span></div>
       </section>
-      <section class="exercise-detail-section">
-        <div class="exercise-detail-section-heading"><div><p class="eyebrow">THE MOVEMENT</p><h2>How to perform</h2></div></div>
-        <ol class="exercise-instruction-list">${safeInstructions.map((line,index)=>`<li><span>${index+1}</span><p>${escapeHTML(line)}</p></li>`).join("")}</ol>
+      <nav class="exercise-detail-tabs" role="tablist" aria-label="Exercise information">
+        <button class="exercise-detail-tab active" type="button" role="tab" id="detail-tab-summary" aria-selected="true" aria-controls="detail-panel-summary" data-detail-tab="summary">Summary</button>
+        <button class="exercise-detail-tab" type="button" role="tab" id="detail-tab-howto" aria-selected="false" aria-controls="detail-panel-howto" data-detail-tab="howto">How To</button>
+      </nav>
+      <section class="exercise-detail-panel active" id="detail-panel-summary" role="tabpanel" aria-labelledby="detail-tab-summary" data-detail-panel="summary">
+        <section class="exercise-detail-section">
+          <div class="exercise-detail-section-heading"><div><p class="eyebrow">MUSCLE FOCUS</p><h2>Muscles worked</h2></div></div>
+          <div class="exercise-muscle-group"><strong>Primary</strong><div class="exercise-muscle-chips">${muscles.map(muscle=>`<span>${escapeHTML(muscle)}</span>`).join("") || "<span>Not specified</span>"}</div></div>
+          <div class="exercise-muscle-group"><strong>Secondary</strong><div class="exercise-muscle-chips">${secondaryMuscles.length ? secondaryMuscles.map(muscle=>`<span>${escapeHTML(muscle)}</span>`).join("") : '<span>Not specified</span>'}</div></div>
+        </section>
+        <section class="exercise-detail-section">
+          <div class="exercise-detail-section-heading"><div><p class="eyebrow">YOUR TRAINING</p><h2>Performance history</h2></div><span class="exercise-detail-count">${priorSessions.length} sessions</span></div>
+          <div class="exercise-history-metrics">
+            <article><span>LAST PERFORMED</span><strong>${last ? new Date(last.workout.completedAt || last.workout.date).toLocaleDateString(undefined,{month:"short",day:"numeric"}) : "—"}</strong></article>
+            <article><span>BEST WEIGHT</span><strong>${bestSet ? `${fmt(bestSet.weight)} ${store.state.settings?.unit || "lb"}` : "—"}</strong></article>
+          </div>
+          ${priorSessions.length ? `<div class="exercise-history-list">${priorSessions.slice(0,5).map(session=>`<div><span>${new Date(session.workout.completedAt || session.workout.date).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</span><strong>${session.sets.length} completed sets</strong></div>`).join("")}</div>` : `<p class="exercise-detail-muted">Your completed sets for this exercise will appear here after your first workout.</p>`}
+        </section>
       </section>
-      <section class="exercise-detail-section">
-        <div class="exercise-detail-section-heading"><div><p class="eyebrow">MUSCLE FOCUS</p><h2>Muscles worked</h2></div></div>
-        <div class="exercise-muscle-chips">${muscles.map(muscle=>`<span>${escapeHTML(muscle)}</span>`).join("")}</div>
-        ${exercise.secondary ? `<p class="exercise-detail-muted">Also involved: ${escapeHTML(exercise.secondary)}</p>` : ""}
-      </section>
-      <section class="exercise-detail-section">
-        <div class="exercise-detail-section-heading"><div><p class="eyebrow">YOUR TRAINING</p><h2>Performance history</h2></div><span class="exercise-detail-count">${priorSessions.length} sessions</span></div>
-        <div class="exercise-history-metrics">
-          <article><span>LAST PERFORMED</span><strong>${last ? new Date(last.workout.completedAt || last.workout.date).toLocaleDateString(undefined,{month:"short",day:"numeric"}) : "—"}</strong></article>
-          <article><span>BEST WEIGHT</span><strong>${bestSet ? `${fmt(bestSet.weight)} ${store.state.settings?.unit || "lb"}` : "—"}</strong></article>
-        </div>
-        ${priorSessions.length ? `<div class="exercise-history-list">${priorSessions.slice(0,5).map(session=>`<div><span>${new Date(session.workout.completedAt || session.workout.date).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</span><strong>${session.sets.length} completed sets</strong></div>`).join("")}</div>` : `<p class="exercise-detail-muted">Your completed sets for this exercise will appear here after your first workout.</p>`}
-      </section>
-      <section class="exercise-detail-section exercise-detail-tips">
-        <p class="eyebrow">TRAINING NOTE</p>
-        <p>Use a controlled range of motion and choose a load that lets you maintain good technique throughout each set.</p>
+      <section class="exercise-detail-panel" id="detail-panel-howto" role="tabpanel" aria-labelledby="detail-tab-howto" data-detail-panel="howto" hidden>
+        <section class="exercise-detail-section">
+          <div class="exercise-detail-section-heading"><div><p class="eyebrow">THE MOVEMENT</p><h2>How to perform</h2></div></div>
+          <ol class="exercise-instruction-list">${safeInstructions.map((line,index)=>`<li><span>${index+1}</span><p>${escapeHTML(line)}</p></li>`).join("")}</ol>
+        </section>
+        <section class="exercise-detail-section exercise-detail-tips"><p class="eyebrow">TRAINING NOTE</p><p>Use a controlled range of motion and choose a load that lets you maintain good technique throughout each set.</p></section>
       </section>
     </div>
     <footer class="exercise-detail-footer">
@@ -378,6 +386,13 @@ function finishWorkout() {
 document.addEventListener("click",event=>{
   const route=event.target.closest("[data-route]");if(route){navigate(route.dataset.route);return;}
   const goalTab=event.target.closest("[data-goal-filter]");if(goalTab){goalFilter=goalTab.dataset.goalFilter;renderGoals();return;}
+  const detailTab=event.target.closest("[data-detail-tab]");if(detailTab){
+    const screen=$("#exercise-detail-screen");if(!screen)return;
+    const selected=detailTab.dataset.detailTab;
+    $$('[data-detail-tab]',screen).forEach(tab=>{const active=tab.dataset.detailTab===selected;tab.classList.toggle("active",active);tab.setAttribute("aria-selected",String(active));});
+    $$('[data-detail-panel]',screen).forEach(panel=>{const active=panel.dataset.detailPanel===selected;panel.classList.toggle("active",active);panel.hidden=!active;});
+    return;
+  }
   const action=event.target.closest("[data-action]");if(!action)return;
   const {action:kind,id,exerciseId,setId}=action.dataset;
   if(kind==="start-workout")startWorkout(false);

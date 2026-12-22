@@ -228,3 +228,13 @@ body.exercise-detail-open{overflow:hidden}
 @keyframes exercise-detail-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @media(min-width:760px){.exercise-detail-screen{left:50%;right:auto;width:min(100%,680px);transform:translateX(-50%);border-left:1px solid var(--line);border-right:1px solid var(--line);box-shadow:0 0 0 100vmax rgba(0,0,0,.72)}.exercise-detail-scroll{padding-left:28px;padding-right:28px}.exercise-detail-header,.exercise-detail-footer{padding-left:28px;padding-right:28px}}
 @media(prefers-reduced-motion:reduce){.exercise-detail-screen{animation:none}}
+
+
+/* Exercise detail tabs keep training history and movement instructions distinct. */
+.exercise-detail-tabs{display:flex;gap:8px;padding:8px 0 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0b0d0f;z-index:2}
+.exercise-detail-tab{flex:1;min-height:44px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
+.exercise-detail-tab.active{background:rgba(231,91,112,.13);border-color:rgba(231,91,112,.5);color:#f2a0ad}
+.exercise-detail-panel[hidden]{display:none}
+.exercise-muscle-group{display:grid;gap:9px;margin-top:18px}
+.exercise-muscle-group>strong{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.library-card-copy em{display:none}

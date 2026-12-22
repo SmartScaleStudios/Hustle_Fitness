@@ -1,3 +1,8 @@
+## 0.10.7
+- Simplified Exercise Library heading and cards by removing the movement eyebrow, subtitle, and equipment/type subline.
+- Reorganized Exercise Details into Summary and How To tabs, with primary and secondary muscle groups clearly labeled.
+- Normalized literal escaped newlines in exercise instructions for readable step formatting.
+
 # Changelog
 
 ## 0.10.6 — Remove exercise artwork and corner controls
