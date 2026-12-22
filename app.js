@@ -1,6 +1,6 @@
 import { AppStore } from "./store.js";
 import { exerciseLibrary } from "./exercise-library.js";
-import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms } from "./workouts.js";
+import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise } from "./workouts.js";
 
 const store = new AppStore();
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -358,10 +358,9 @@ async function addLibraryExercise(exercise) {
     }
     return;
   }
-  const saved = await store.update(state => state.activeWorkout.exercises.push({
-    id: crypto.randomUUID(), name: exercise.name, muscle: exercise.muscle, expanded: true,
-    sets: Array.from({length:3}, () => ({id:crypto.randomUUID(),weight:0,weightUnit:"kg",reps:10,completed:false}))
-  }));
+  const saved = await store.update(state => state.activeWorkout.exercises.push(
+    createWorkoutExercise(exercise)
+  ));
   navigate("active");
   showToast(saved ? `${exercise.name} added to your workout.` : `${exercise.name} is in this tab but was not saved. Export a recovery copy.`);
 }
@@ -533,7 +532,7 @@ function createRoutine(routine=null) {
     });
     if(!values.name.trim()){showToast("Give your workout a name.");return false;}
     if(!parsed.length||parsed.some(ex=>!ex.name)){showToast("Add at least one valid exercise.");return false;}
-    const record={id:editingRoutineId||crypto.randomUUID(),name:values.name.trim(),category:values.category,description:values.description.trim(),exercises:parsed,updatedAt:new Date().toISOString()};
+    const record={id:editingRoutineId||createId(),name:values.name.trim(),category:values.category,description:values.description.trim(),exercises:parsed,updatedAt:new Date().toISOString()};
     const saved = await store.update(s=>{const index=s.routines.findIndex(r=>r.id===editingRoutineId);if(index>=0)s.routines[index]=record;else s.routines.unshift(record);});
     renderWorkoutLanding();showToast(saved ? (editingRoutineId?"Workout updated.":"Custom workout saved.") : saveFailureMessage("Workout draft"));editingRoutineId=null;return true;
   });
@@ -551,7 +550,7 @@ function addExercise() {
     {name:"sets",label:"Planned sets",type:"number",min:1}
   ],async values=>{
     if(!values.name.trim()) return false;
-    const saved = await store.update(s=>{s.activeWorkout.exercises.push({id:crypto.randomUUID(),name:values.name.trim(),muscle:values.muscle.trim()||"General",expanded:true,sets:Array.from({length:Math.max(1,Math.min(30,+values.sets||3))},()=>({id:crypto.randomUUID(),weight:0,weightUnit:"kg",reps:10,completed:false}))});});
+    const saved = await store.update(s=>{s.activeWorkout.exercises.push({id:createId(),name:values.name.trim(),muscle:values.muscle.trim()||"General",expanded:true,sets:Array.from({length:Math.max(1,Math.min(30,+values.sets||3))},()=>({id:createId(),weight:0,weightUnit:"kg",reps:10,completed:false}))});});
     renderActiveWorkout();showToast(saved ? "Exercise added." : saveFailureMessage("Exercise"));return true;
   });
 }
@@ -571,7 +570,7 @@ function addFood() {
     {name:"meal",label:"Meal",type:"select",options:[{value:"Breakfast",label:"Breakfast"},{value:"Lunch",label:"Lunch"},{value:"Dinner",label:"Dinner"},{value:"Snack",label:"Snack"}]},
     {name:"calories",label:"Calories (kcal)",type:"number",min:0,required:true},
     {name:"protein",label:"Protein (g)",type:"number",min:0},{name:"carbs",label:"Carbs (g)",type:"number",min:0},{name:"fat",label:"Fat (g)",type:"number",min:0}
-  ],async v=>{if(!v.name.trim())return false;const saved=await store.update(s=>s.foods.push({id:crypto.randomUUID(),name:v.name.trim(),meal:v.meal,date:todayKey(),calories:+v.calories||0,protein:+v.protein||0,carbs:+v.carbs||0,fat:+v.fat||0}));renderNutrition();showToast(saved?"Food entry saved.":saveFailureMessage("Food entry"));return true;});
+  ],async v=>{if(!v.name.trim())return false;const saved=await store.update(s=>s.foods.push({id:createId(),name:v.name.trim(),meal:v.meal,date:todayKey(),calories:+v.calories||0,protein:+v.protein||0,carbs:+v.carbs||0,fat:+v.fat||0}));renderNutrition();showToast(saved?"Food entry saved.":saveFailureMessage("Food entry"));return true;});
 }
 function addGoal(existing=null) {
   openForm(existing?"EDIT GOAL":"GOAL PLANNING",existing?"Update your goal":"Create a meaningful goal",existing?"Save goal":"Create goal",[
@@ -584,7 +583,7 @@ function addGoal(existing=null) {
     {name:"deadline",label:"Target date",type:"date"}
   ],async v=>{
     if(!v.name.trim()||+v.target<=0||+v.current<0){showToast("Check the goal name and target values.");return false;}
-    const record={id:existing?.id||crypto.randomUUID(),name:v.name.trim(),category:v.category,description:v.description.trim(),current:+v.current||0,target:+v.target,unit:v.unit.trim(),deadline:v.deadline||"",updatedAt:new Date().toISOString()};
+    const record={id:existing?.id||createId(),name:v.name.trim(),category:v.category,description:v.description.trim(),current:+v.current||0,target:+v.target,unit:v.unit.trim(),deadline:v.deadline||"",updatedAt:new Date().toISOString()};
     const saved=await store.update(s=>{const index=s.goals.findIndex(g=>g.id===record.id);if(index>=0)s.goals[index]=record;else s.goals.unshift(record);});
     renderGoals();showToast(saved?(existing?"Goal updated.":"Goal created."):saveFailureMessage("Goal"));return true;
   });
@@ -671,7 +670,7 @@ document.addEventListener("click",async event=>{
   if(kind==="finish-workout")await finishWorkout();
   if(kind==="discard-workout"&&confirm("Are you sure you want to discard this workout?")){const saved=await store.update(s=>s.activeWorkout=null);navigate("workouts");showToast(saved?"Workout discarded.":saveFailureMessage("Workout discard"));}
   if(kind==="toggle-exercise"){await store.update(s=>s.activeWorkout.exercises.forEach(ex=>ex.expanded=ex.id===id?!ex.expanded:false));renderActiveWorkout();}
-  if(kind==="add-set"){await store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);const last=ex.sets.at(-1);const weight=last?toKilograms(Number(last.weight)||0,last.weightUnit==="kg"?"kg":last.weightUnit==="lb"?"lb":currentWeightUnit()):0;ex.sets.push({id:crypto.randomUUID(),weight,weightUnit:"kg",reps:last?.reps||10,completed:false});});renderActiveWorkout();}
+  if(kind==="add-set"){await store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);const last=ex.sets.at(-1);const weight=last?toKilograms(Number(last.weight)||0,last.weightUnit==="kg"?"kg":last.weightUnit==="lb"?"lb":currentWeightUnit()):0;ex.sets.push({id:createId(),weight,weightUnit:"kg",reps:last?.reps||10,completed:false});});renderActiveWorkout();}
   if(kind==="remove-set"){await store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);ex.sets=ex.sets.filter(set=>set.id!==setId);});renderActiveWorkout();}
   if(kind==="toggle-set"){await store.update(s=>{const set=s.activeWorkout.exercises.find(e=>e.id===exerciseId).sets.find(x=>x.id===setId);set.completed=!set.completed;});renderActiveWorkout();}
   if(kind==="remove-exercise"){if(confirm("Remove this exercise from the active workout?")){await store.update(s=>s.activeWorkout.exercises=s.activeWorkout.exercises.filter(ex=>ex.id!==id));renderActiveWorkout();}}

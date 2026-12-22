@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { AppStore, STORAGE_KEY, RECOVERY_KEY, STORAGE_LOCK_NAME } from "../store.js";
-import { fromKilograms, toKilograms } from "../workouts.js";
+import { fromKilograms, toKilograms, createId, createWorkoutExercise } from "../workouts.js";
 
 const originalConsoleError = console.error;
 console.error = () => {}; // Storage/corruption error paths are asserted below; keep expected diagnostics quiet.
@@ -206,3 +206,18 @@ function createStore(storage, options = {}) {
 
 console.error = originalConsoleError;
 console.log("Data integrity, recovery, conflict, and weight migration tests passed.");
+
+// Library exercise creation works when Web Crypto UUID generation is unavailable.
+{
+  const generated = [];
+  const idFactory = () => { const id = `test-id-${generated.length + 1}`; generated.push(id); return id; };
+  const exercise = createWorkoutExercise({ name: "Bench Press", muscle: "Chest" }, idFactory);
+  assert.equal(exercise.name, "Bench Press");
+  assert.equal(exercise.muscle, "Chest");
+  assert.equal(exercise.sets.length, 3);
+  assert.equal(generated.length, 4, "the exercise and each set receive an ID");
+  assert.equal(new Set(generated).size, 4, "all generated IDs are unique");
+  assert.notEqual(createId({}), createId({}), "fallback IDs should not repeat");
+  assert.match(createId({ randomUUID() { throw new Error("UUID unavailable"); } }), /^hf-/);
+  assert.throws(() => createWorkoutExercise({ name: " " }), /valid exercise/);
+}

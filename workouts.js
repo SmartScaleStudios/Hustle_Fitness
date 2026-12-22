@@ -2,7 +2,39 @@
  * Workout domain operations.
  * Keep calculations and data transitions here rather than inside DOM handlers.
  */
-const makeId = () => globalThis.crypto?.randomUUID?.() || `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+let fallbackIdCounter = 0;
+
+/**
+ * Generate an application record ID. Web Crypto UUIDs are preferred, but
+ * randomUUID is unavailable in some older or non-secure browser contexts.
+ * These IDs are identifiers, not security tokens, so a local fallback is safe.
+ */
+export function createId(cryptoProvider = globalThis.crypto) {
+  try {
+    const uuid = cryptoProvider?.randomUUID?.();
+    if (typeof uuid === "string" && uuid.length > 0) return uuid;
+  } catch (error) {
+    // Fall through when a browser exposes randomUUID but refuses the call.
+  }
+  fallbackIdCounter += 1;
+  return `hf-${Date.now().toString(36)}-${fallbackIdCounter.toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/** Create the standard three-set record used when an exercise is added from the library. */
+export function createWorkoutExercise(exercise, idFactory = createId) {
+  if (!exercise || typeof exercise.name !== "string" || !exercise.name.trim()) {
+    throw new TypeError("A valid exercise with a name is required.");
+  }
+  return {
+    id: idFactory(),
+    name: exercise.name,
+    muscle: exercise.muscle || "General",
+    expanded: true,
+    sets: Array.from({ length: 3 }, () => ({
+      id: idFactory(), weight: 0, weightUnit: "kg", reps: 10, completed: false
+    }))
+  };
+}
 export const POUNDS_PER_KILOGRAM = 2.2046226218;
 
 /** Convert a user-facing weight to the app's canonical kilogram storage unit. */
@@ -28,9 +60,9 @@ export const starterExercises = [
 ];
 export function createWorkout(name = "Freestyle workout", exercises = []) {
   const now = new Date().toISOString();
-  return { id: makeId(), name, startedAt: now, pausedAt: null, pausedDurationMs: 0, status: "active",
-    exercises: exercises.map((exercise) => ({ id: makeId(), name: exercise.name, muscle: exercise.muscle || "General",
-      sets: Array.from({ length: exercise.sets || 3 }, () => ({ id: makeId(), weight: Number(exercise.weight ?? 0), weightUnit: "kg", reps: exercise.reps ?? 10, completed: false })) })) };
+  return { id: createId(), name, startedAt: now, pausedAt: null, pausedDurationMs: 0, status: "active",
+    exercises: exercises.map((exercise) => ({ id: createId(), name: exercise.name, muscle: exercise.muscle || "General",
+      sets: Array.from({ length: exercise.sets || 3 }, () => ({ id: createId(), weight: Number(exercise.weight ?? 0), weightUnit: "kg", reps: exercise.reps ?? 10, completed: false })) })) };
 }
 export function elapsedSeconds(workout, now = Date.now()) {
   if (!workout) return 0;
