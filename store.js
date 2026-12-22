@@ -1,44 +1,375 @@
 /**
  * Local application data store.
- * This adapter deliberately isolates browser storage from feature logic.
- * A future developer can replace this module with an API-backed repository
- * without rewriting the screens that consume the store.
+ *
+ * Writes are guarded by a browser-wide Web Lock when the API is available and
+ * by a persisted-snapshot check in every browser. A stale tab is never allowed
+ * to silently replace a newer saved document. localStorage does not provide an
+ * atomic compare-and-swap operation, so the snapshot check is intentionally a
+ * conservative conflict detector rather than a claim of transactional storage.
  */
-const STORAGE_KEY = "hustle-fitness:data:v1";
-const emptyState = () => ({ version: 1, settings: { unit: "lb" }, activeWorkout: null, workouts: [], routines: [], foods: [], goals: [] });
+export const STORAGE_KEY = "hustle-fitness:data:v1";
+export const RECOVERY_KEY = `${STORAGE_KEY}:corrupt-backup`;
+export const STORAGE_LOCK_NAME = `${STORAGE_KEY}:write-lock`;
+export const STORAGE_CHANNEL_NAME = `${STORAGE_KEY}:changes`;
+
+const emptyState = () => ({
+  version: 1,
+  settings: { unit: "lb", weightStorageVersion: 1 },
+  activeWorkout: null,
+  workouts: [],
+  routines: [],
+  foods: [],
+  goals: []
+});
+
+function clone(value) {
+  return structuredClone(value);
+}
 
 function normalizeState(value) {
   const base = emptyState();
-  if (!value || typeof value !== "object") return base;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return base;
   return {
-    ...base, ...value,
-    settings: { ...base.settings, ...(value.settings || {}) },
+    ...base,
+    ...value,
+    settings: { ...base.settings, ...(value.settings && typeof value.settings === "object" ? value.settings : {}) },
     workouts: Array.isArray(value.workouts) ? value.workouts : [],
     foods: Array.isArray(value.foods) ? value.foods : [],
     goals: Array.isArray(value.goals) ? value.goals : [],
     routines: Array.isArray(value.routines) ? value.routines : [],
-    activeWorkout: value.activeWorkout && typeof value.activeWorkout === "object" ? value.activeWorkout : null
+    activeWorkout: value.activeWorkout && typeof value.activeWorkout === "object" && !Array.isArray(value.activeWorkout)
+      ? value.activeWorkout : null
   };
 }
 
+function getDefaultStorage() {
+  try { return globalThis.localStorage || null; }
+  catch { return null; }
+}
+
+function hasUnmigratedWeights(state) {
+  const records = [];
+  let hasUnmigratedSummaryVolume = false;
+  const addWorkout = (workout, isCompleted = false) => {
+    if (!workout || !Array.isArray(workout.exercises)) return;
+    let hasSetDetails = false;
+    workout.exercises.forEach(exercise => {
+      if (Array.isArray(exercise?.sets) && exercise.sets.length) {
+        hasSetDetails = true;
+        records.push(...exercise.sets);
+      }
+    });
+    // Some old history rows may retain only their aggregate volume. Without
+    // set details, that value still needs the same explicit legacy-unit choice.
+    if (isCompleted && !hasSetDetails && Number.isFinite(Number(workout.volume)) && Number(workout.volume) !== 0) {
+      hasUnmigratedSummaryVolume = true;
+    }
+  };
+  addWorkout(state.activeWorkout);
+  state.workouts.forEach(workout => addWorkout(workout, true));
+  state.routines.forEach(routine => {
+    if (Array.isArray(routine?.exercises)) records.push(...routine.exercises);
+  });
+  return hasUnmigratedSummaryVolume || records.some(record => record && typeof record === "object"
+    && Object.hasOwn(record, "weight") && record.weightUnit !== "kg");
+}
+
 export class AppStore {
-  constructor(storage = globalThis.localStorage) { this.storage = storage; this.state = this.load(); }
-  load() {
-    try { return normalizeState(JSON.parse(this.storage?.getItem(STORAGE_KEY) || "null")); }
-    catch (error) { console.error("Could not load saved Hustle Fitness data.", error); return emptyState(); }
+  constructor(storage = getDefaultStorage(), options = {}) {
+    this.storage = storage;
+    this.eventTarget = options.eventTarget ?? globalThis.document ?? null;
+    this.locks = options.locks ?? globalThis.navigator?.locks ?? null;
+    this.channel = Object.hasOwn(options, "channel") ? options.channel : this.#createChannel();
+    this.instanceId = options.instanceId ?? `tab-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    this.rawSnapshot = null;
+    this.recoveryRaw = null;
+    this.recoveryRequired = false;
+    this.conflictDetected = false;
+    this.dirty = false;
+    this.storageError = null;
+    this.writeQueue = Promise.resolve();
+    this.state = this.load();
+    this.#subscribeToExternalChanges();
   }
-  save() {
+
+  #createChannel() {
     try {
-      this.storage?.setItem(STORAGE_KEY, JSON.stringify(this.state));
-      document.dispatchEvent(new CustomEvent("hustle:saved"));
+      return typeof globalThis.BroadcastChannel === "function"
+        ? new BroadcastChannel(STORAGE_CHANNEL_NAME) : null;
+    } catch { return null; }
+  }
+
+  #emit(name, detail = {}) {
+    if (!this.eventTarget?.dispatchEvent || typeof globalThis.CustomEvent !== "function") return;
+    this.eventTarget.dispatchEvent(new CustomEvent(`hustle:${name}`, { detail }));
+  }
+
+  #subscribeToExternalChanges() {
+    if (this.channel) {
+      this.channel.addEventListener?.("message", event => {
+        if (event.data?.sender !== this.instanceId) this.checkForExternalChanges();
+      });
+    }
+    globalThis.addEventListener?.("storage", event => {
+      if (event.key === STORAGE_KEY || event.key === null) this.checkForExternalChanges();
+    });
+  }
+
+  get hasUnsavedChanges() { return this.dirty; }
+  get requiresWeightMigration() {
+    return Number(this.state.settings?.weightStorageVersion || 1) < 2 && hasUnmigratedWeights(this.state);
+  }
+
+  load() {
+    if (!this.storage) {
+      this.storageError = new Error("Browser storage is unavailable.");
+      this.#emit("storage-unavailable");
+      return emptyState();
+    }
+    let raw;
+    try { raw = this.storage.getItem(STORAGE_KEY); }
+    catch (error) {
+      this.storageError = error;
+      this.#emit("storage-unavailable", { error });
+      return emptyState();
+    }
+    this.rawSnapshot = raw;
+    if (raw === null) return emptyState();
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Saved data is not a valid application object.");
+      return normalizeState(parsed);
+    } catch (error) {
+      this.recoveryRequired = true;
+      this.recoveryRaw = raw;
+      this.#preserveCorruptData(raw);
+      console.error("Saved Hustle Fitness data could not be read. The original data has been preserved for recovery.", error);
+      this.#emit("recovery-needed", { error });
+      return emptyState();
+    }
+  }
+
+  #preserveCorruptData(raw) {
+    if (!this.storage) return;
+    try {
+      // Keep the first recovery copy; never replace a previous backup silently.
+      if (this.storage.getItem(RECOVERY_KEY) === null) this.storage.setItem(RECOVERY_KEY, raw);
+    } catch (error) {
+      console.error("Could not create a separate recovery copy. The original raw data remains in memory for export.", error);
+    }
+  }
+
+  async #withWriteLock(callback) {
+    if (typeof this.locks?.request === "function") {
+      return this.locks.request(STORAGE_LOCK_NAME, { mode: "exclusive" }, callback);
+    }
+    return callback();
+  }
+
+  save(options = {}) {
+    const task = this.writeQueue.then(
+      () => this.#withWriteLock(() => this.#saveNow(options)),
+      () => this.#withWriteLock(() => this.#saveNow(options))
+    ).catch(error => this.#failSave(error));
+    this.writeQueue = task.catch(() => false);
+    return task;
+  }
+
+  async #saveNow({ allowRecoveryOverwrite = false, forceLatestSnapshot = false } = {}) {
+    if (!this.storage) return this.#failSave(new Error("Browser storage is unavailable."));
+    if (this.recoveryRequired && !allowRecoveryOverwrite) {
+      return this.#failSave(new Error("Saved data needs recovery. Export the original data or explicitly reset it before saving new data."), "recovery");
+    }
+    if (this.conflictDetected && !forceLatestSnapshot) {
+      return this.#failSave(new Error("Another tab saved a newer version. Reload that version before saving here."), "conflict");
+    }
+
+    try {
+      const currentRaw = this.storage.getItem(STORAGE_KEY);
+      if (!forceLatestSnapshot && currentRaw !== this.rawSnapshot) {
+        this.conflictDetected = true;
+        return this.#failSave(new Error("Saved data changed in another tab. This tab's changes have not overwritten it."), "conflict");
+      }
+
+      const serialized = JSON.stringify(this.state);
+      this.storage.setItem(STORAGE_KEY, serialized);
+      const verifiedRaw = this.storage.getItem(STORAGE_KEY);
+      if (verifiedRaw !== serialized) {
+        this.conflictDetected = true;
+        return this.#failSave(new Error("The saved document changed during the write. This tab's data remains available for export."), "conflict");
+      }
+
+      this.rawSnapshot = serialized;
+      this.dirty = false;
+      this.recoveryRequired = false;
+      this.recoveryRaw = null;
+      this.conflictDetected = false;
+      this.storageError = null;
+      this.#emit("saved");
+      try { this.channel?.postMessage({ type: "saved", sender: this.instanceId }); } catch (error) {
+        console.warn("Could not broadcast the saved-data notification to other tabs.", error);
+      }
       return true;
     } catch (error) {
-      console.error("Could not save Hustle Fitness data.", error);
-      document.dispatchEvent(new CustomEvent("hustle:save-error"));
+      return this.#failSave(error);
+    }
+  }
+
+  #failSave(error, reason = "storage") {
+    this.dirty = true;
+    this.storageError = error;
+    if (reason === "conflict") this.conflictDetected = true;
+    this.#emit("save-error", { error, reason, dirty: true });
+    console.error("Could not save Hustle Fitness data. The current tab's changes remain in memory.", error);
+    return false;
+  }
+
+  async update(mutator) {
+    if (this.conflictDetected || this.recoveryRequired) {
+      this.#emit("save-error", {
+        error: this.storageError || new Error("Resolve the current data warning before making more changes."),
+        reason: this.conflictDetected ? "conflict" : "recovery",
+        dirty: this.dirty
+      });
+      return false;
+    }
+    const draft = clone(this.state);
+    mutator(draft);
+    this.state = draft;
+    this.dirty = true;
+    return this.save();
+  }
+
+  async retrySave() {
+    if (this.conflictDetected || this.recoveryRequired) return false;
+    return this.save();
+  }
+
+  async reloadLatest() {
+    if (!this.storage) return false;
+    try {
+      const raw = this.storage.getItem(STORAGE_KEY);
+      this.rawSnapshot = raw;
+      this.recoveryRaw = null;
+      this.recoveryRequired = false;
+      this.conflictDetected = false;
+      this.storageError = null;
+      if (raw === null) this.state = emptyState();
+      else {
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Saved data is not a valid application object.");
+          this.state = normalizeState(parsed);
+        } catch (error) {
+          this.recoveryRequired = true;
+          this.recoveryRaw = raw;
+          this.#preserveCorruptData(raw);
+          this.state = emptyState();
+          this.storageError = error;
+          this.#emit("recovery-needed", { error });
+          return false;
+        }
+      }
+      this.dirty = false;
+      this.#emit("reloaded");
+      return true;
+    } catch (error) {
+      this.storageError = error;
+      this.#emit("save-error", { error, reason: "storage", dirty: this.dirty });
       return false;
     }
   }
-  update(mutator) { mutator(this.state); return this.save(); }
-  reset() { this.state = emptyState(); return this.save(); }
-  getState() { return structuredClone(this.state); }
+
+  async reset() {
+    // Reset is an explicit user-confirmed destructive action. It is the only
+    // normal operation allowed to replace a corrupt or newer saved document.
+    this.state = emptyState();
+    this.dirty = true;
+    this.conflictDetected = false;
+    this.recoveryRequired = false;
+    return this.save({ allowRecoveryOverwrite: true, forceLatestSnapshot: true });
+  }
+
+  async migrateLegacyWeights(legacyUnit, convertToKilograms) {
+    if (!this.requiresWeightMigration) {
+      return this.update(state => { state.settings.weightStorageVersion = 2; });
+    }
+    if (legacyUnit !== "lb" && legacyUnit !== "kg") return false;
+    return this.update(state => {
+      const migrateRecords = records => {
+        records.forEach(record => {
+          if (!record || typeof record !== "object") return;
+          if (Object.hasOwn(record, "weight") && record.weightUnit !== "kg") {
+            const sourceUnit = record.weightUnit === "lb" ? "lb" : legacyUnit;
+            const value = Number(record.weight);
+            record.weight = Number.isFinite(value) ? convertToKilograms(value, sourceUnit) : 0;
+            record.weightUnit = "kg";
+          }
+        });
+      };
+      const migrateWorkout = workout => {
+        if (!workout || !Array.isArray(workout.exercises)) return;
+        workout.exercises.forEach(exercise => migrateRecords(Array.isArray(exercise?.sets) ? exercise.sets : []));
+      };
+      migrateWorkout(state.activeWorkout);
+      state.workouts.forEach(workout => {
+        const exercises = Array.isArray(workout?.exercises) ? workout.exercises : [];
+        const hasSetRecords = exercises.some(exercise => Array.isArray(exercise?.sets) && exercise.sets.length > 0);
+        migrateWorkout(workout);
+        if (hasSetRecords) {
+          workout.volume = exercises.reduce((total, exercise) => total
+            + (Array.isArray(exercise?.sets) ? exercise.sets : []).reduce((sum, set) => sum
+              + (set?.completed === true ? (Number(set.weight) || 0) * (Number(set.reps) || 0) : 0), 0), 0);
+        } else if (Number.isFinite(Number(workout?.volume))) {
+          // Older summaries may retain volume without the underlying set detail.
+          // The user-confirmed legacy unit is the only available conversion basis.
+          workout.volume = convertToKilograms(Number(workout.volume), legacyUnit);
+        }
+      });
+      state.routines.forEach(routine => migrateRecords(Array.isArray(routine?.exercises) ? routine.exercises : []));
+      // Keep the same visible numeric values after migration by making the
+      // explicitly confirmed legacy unit the active display preference.
+      state.settings.unit = legacyUnit;
+      state.settings.weightStorageVersion = 2;
+      state.settings.legacyWeightUnit = legacyUnit;
+    });
+  }
+
+  getRecoveryExport() {
+    return {
+      format: "hustle-fitness-recovery",
+      exportedAt: new Date().toISOString(),
+      status: {
+        recoveryRequired: this.recoveryRequired,
+        conflictDetected: this.conflictDetected,
+        hasUnsavedChanges: this.dirty
+      },
+      originalCorruptData: this.recoveryRaw,
+      currentInMemoryState: clone(this.state)
+    };
+  }
+
+  checkForExternalChanges() {
+    if (!this.storage) return false;
+    let currentRaw;
+    try { currentRaw = this.storage.getItem(STORAGE_KEY); }
+    catch (error) {
+      this.storageError = error;
+      this.#emit("save-error", { error, reason: "storage", dirty: this.dirty });
+      return false;
+    }
+    if (currentRaw === this.rawSnapshot) return false;
+    if (this.dirty || this.recoveryRequired || this.conflictDetected) {
+      this.conflictDetected = true;
+      this.#emit("conflict", { dirty: this.dirty });
+      return false;
+    }
+    return this.reloadLatest();
+  }
+
+  getState() { return clone(this.state); }
+
+  close() {
+    this.channel?.close?.();
+  }
 }

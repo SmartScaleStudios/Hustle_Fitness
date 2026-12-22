@@ -3,6 +3,24 @@
  * Keep calculations and data transitions here rather than inside DOM handlers.
  */
 const makeId = () => globalThis.crypto?.randomUUID?.() || `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+export const POUNDS_PER_KILOGRAM = 2.2046226218;
+
+/** Convert a user-facing weight to the app's canonical kilogram storage unit. */
+export function toKilograms(value, unit = "lb") {
+  const weight = Number(value);
+  if (!Number.isFinite(weight)) throw new TypeError("Weight must be a finite number.");
+  if (unit !== "lb" && unit !== "kg") throw new RangeError("Weight unit must be lb or kg.");
+  return unit === "lb" ? weight / POUNDS_PER_KILOGRAM : weight;
+}
+
+/** Convert a canonical kilogram weight to the selected display unit. */
+export function fromKilograms(value, unit = "lb") {
+  const weight = Number(value);
+  if (!Number.isFinite(weight)) throw new TypeError("Weight must be a finite number.");
+  if (unit !== "lb" && unit !== "kg") throw new RangeError("Weight unit must be lb or kg.");
+  return unit === "lb" ? weight * POUNDS_PER_KILOGRAM : weight;
+}
+
 export const starterExercises = [
   { name: "Bench Press", muscle: "Chest", sets: 3, weight: 95, reps: 10 },
   { name: "Lat Pulldown", muscle: "Back", sets: 3, weight: 80, reps: 10 },
@@ -12,7 +30,7 @@ export function createWorkout(name = "Freestyle workout", exercises = []) {
   const now = new Date().toISOString();
   return { id: makeId(), name, startedAt: now, pausedAt: null, pausedDurationMs: 0, status: "active",
     exercises: exercises.map((exercise) => ({ id: makeId(), name: exercise.name, muscle: exercise.muscle || "General",
-      sets: Array.from({ length: exercise.sets || 3 }, () => ({ id: makeId(), weight: exercise.weight ?? 0, reps: exercise.reps ?? 10, completed: false })) })) };
+      sets: Array.from({ length: exercise.sets || 3 }, () => ({ id: makeId(), weight: Number(exercise.weight ?? 0), weightUnit: "kg", reps: exercise.reps ?? 10, completed: false })) })) };
 }
 export function elapsedSeconds(workout, now = Date.now()) {
   if (!workout) return 0;

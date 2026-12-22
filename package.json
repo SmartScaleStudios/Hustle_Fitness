@@ -12,6 +12,8 @@
     "build": "node scripts/build.mjs",
     "preview": "node scripts/serve.mjs dist",
     "validate:exercises": "node scripts/validate-exercises.mjs",
-    "test:performance": "node scripts/test-performance-history.mjs"
+    "test:performance": "node scripts/test-performance-history.mjs",
+    "test:data": "node scripts/test-data-integrity.mjs",
+    "test": "npm run test:performance && npm run test:data"
   }
 }

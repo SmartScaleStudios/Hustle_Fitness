@@ -1,6 +1,6 @@
 import { AppStore } from "./store.js";
 import { exerciseLibrary } from "./exercise-library.js";
-import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance } from "./workouts.js";
+import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms } from "./workouts.js";
 
 const store = new AppStore();
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -36,8 +36,91 @@ function showToast(message) {
 function setSaveStatus(message, error = false) {
   const node = $("#save-status"); node.textContent = message; node.classList.toggle("error", error);
 }
-document.addEventListener("hustle:saved", () => setSaveStatus("All changes saved"));
-document.addEventListener("hustle:save-error", () => setSaveStatus("Save failed", true));
+function updateDataIntegrityPanel(reason = "") {
+  const panel = $("#data-integrity-panel");
+  if (!panel) return;
+  const needsAttention = store.recoveryRequired || store.conflictDetected || store.hasUnsavedChanges || !store.storage || Boolean(store.storageError);
+  panel.hidden = !needsAttention;
+  const message = $("#data-integrity-message");
+  if (message) {
+    message.textContent = store.recoveryRequired
+      ? "The saved data could not be read. The original text has been preserved; export it before choosing to reset."
+      : store.conflictDetected
+        ? "Another tab has a newer saved version. Your unsaved changes remain in this tab; export them or load the saved version before continuing."
+        : store.hasUnsavedChanges
+          ? "Changes could not be saved to this device. Keep this tab open, retry the save, or export a recovery copy."
+          : "Browser storage is unavailable or cannot be read. Your current session can be exported, but will not survive closing this tab.";
+  }
+  $("#retry-save-button").hidden = !store.hasUnsavedChanges || store.conflictDetected || store.recoveryRequired;
+  $("#reload-saved-data-button").hidden = !store.conflictDetected;
+  const migrationPanel = $("#weight-migration-panel");
+  if (migrationPanel) migrationPanel.hidden = !store.requiresWeightMigration;
+  const unitSetting = $("#unit-setting");
+  if (unitSetting) unitSetting.disabled = store.requiresWeightMigration;
+}
+function currentWeightUnit() { return store.state.settings?.unit === "kg" ? "kg" : "lb"; }
+function saveFailureMessage(subject = "This change") {
+  if (store.recoveryRequired) return "Saved data needs recovery. This change was not applied; export the original data or explicitly reset before continuing.";
+  if (store.conflictDetected) return `${subject} could not be saved because another tab has a newer version. Export this tab's draft or load the saved version.`;
+  return `${subject} remains available in this tab but could not be saved. Export a recovery copy before closing.`;
+}
+function workoutVolumeKilograms(workout) {
+  const sets = (workout?.exercises || []).flatMap(exercise => Array.isArray(exercise?.sets) ? exercise.sets : []);
+  if (sets.length) return sets.reduce((total, set) => {
+    if (set?.completed !== true) return total;
+    const sourceUnit = set.weightUnit === "kg" ? "kg" : set.weightUnit === "lb" ? "lb" : currentWeightUnit();
+    return total + toKilograms(Number(set.weight) || 0, sourceUnit) * (Number(set.reps) || 0);
+  }, 0);
+  const historicalVolume = Number(workout?.volume) || 0;
+  return store.requiresWeightMigration ? toKilograms(historicalVolume, currentWeightUnit()) : historicalVolume;
+}
+function displayWeight(value) { return fromKilograms(Number(value) || 0, currentWeightUnit()); }
+function displayRecordWeight(value, sourceUnit) {
+  if (sourceUnit === "kg") return displayWeight(value);
+  if (sourceUnit === "lb") return fromKilograms(toKilograms(Number(value) || 0, "lb"), currentWeightUnit());
+  return Number(value) || 0;
+}
+function storedWeight(value) { return toKilograms(Number(value) || 0, currentWeightUnit()); }
+function performanceWorkouts() {
+  const workouts = structuredClone(store.state.workouts);
+  workouts.forEach(workout => workout.exercises?.forEach(exercise => exercise.sets?.forEach(set => {
+    if (set.weightUnit !== "kg") {
+      const sourceUnit = set.weightUnit === "lb" ? "lb" : currentWeightUnit();
+      set.weight = toKilograms(Number(set.weight) || 0, sourceUnit);
+      set.weightUnit = "kg";
+    }
+  })));
+  return workouts;
+}
+function updateSaveStatusFromStore(reason = "") {
+  if (store.conflictDetected) setSaveStatus("Changes conflict", true);
+  else if (store.recoveryRequired) setSaveStatus("Recovery needed", true);
+  else if (store.hasUnsavedChanges || !store.storage || store.storageError) setSaveStatus("Not saved", true);
+  else setSaveStatus("All changes saved");
+  updateDataIntegrityPanel(reason);
+}
+function exportRecoveryCopy() {
+  const content = JSON.stringify(store.getRecoveryExport(), null, 2);
+  const blob = new Blob([content], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `hustle-fitness-recovery-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+  document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+}
+document.addEventListener("hustle:saved", () => updateSaveStatusFromStore());
+document.addEventListener("hustle:save-error", event => {
+  updateSaveStatusFromStore(event.detail?.reason || "storage");
+  showToast("Changes are not safely saved. Open Settings to retry or export a recovery copy.");
+});
+document.addEventListener("hustle:conflict", () => updateSaveStatusFromStore("conflict"));
+document.addEventListener("hustle:recovery-needed", () => updateSaveStatusFromStore("recovery"));
+document.addEventListener("hustle:storage-unavailable", () => updateSaveStatusFromStore("storage"));
+document.addEventListener("hustle:reloaded", () => {
+  updateSaveStatusFromStore();
+  render();
+});
+updateSaveStatusFromStore();
 
 function navigate(route) {
   const valid = ["home","workouts","active","library","nutrition","progress","goals","profile"];
@@ -89,7 +172,7 @@ function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId
   const now = new Date();
   const rangeStart = getHistoryRangeStart(period, now);
   const sessions = performance.sessions.filter(session => !rangeStart || session.timestamp >= rangeStart.getTime());
-  const unit = store.state.settings?.unit || "lb";
+  const unit = currentWeightUnit();
   const labels = { "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", all: "all time" };
   screen.dataset.historyPeriod = period;
 
@@ -101,7 +184,8 @@ function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId
     return;
   }
 
-  const maxWeight = Math.max(...sessions.map(session => session.heaviestSet.weight));
+  const plotSessions = sessions.map(session => ({ ...session, plotWeight: displayWeight(session.heaviestSet.weight) }));
+  const maxWeight = Math.max(...plotSessions.map(session => session.plotWeight));
   const magnitude = maxWeight > 0 ? 10 ** Math.floor(Math.log10(maxWeight)) : 1;
   const axisStep = magnitude / 5;
   const axisMaximum = maxWeight > 0 ? Math.ceil(maxWeight / axisStep) * axisStep : 1;
@@ -113,8 +197,8 @@ function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId
   const xFor = index => sessions.length === 1 ? (plotLeft + plotRight) / 2
     : plotLeft + index * (plotRight - plotLeft) / (sessions.length - 1);
   const yFor = weight => plotBottom - (weight / axisMaximum) * (plotBottom - plotTop);
-  const points = sessions.map((session, index) => ({
-    session, x: xFor(index), y: yFor(session.heaviestSet.weight)
+  const points = plotSessions.map((session, index) => ({
+    session, x: xFor(index), y: yFor(session.plotWeight)
   }));
   const linePath = points.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ");
   const axisLabel = value => formatWeight(value);
@@ -135,7 +219,7 @@ function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId
           <path d="${linePath}" class="exercise-history-line-path"/>
           ${points.map(({session,x,y}) => {
             const isSelected = session.id === selected.id;
-            const description = `${fullDate(session.date)}: ${formatWeight(session.heaviestSet.weight)} ${unit}, ${session.heaviestSet.reps} reps`;
+            const description = `${fullDate(session.date)}: ${formatWeight(session.plotWeight)} ${unit}, ${session.heaviestSet.reps} reps`;
             return `<circle class="exercise-history-line-point ${isSelected ? "selected" : ""}" cx="${x}" cy="${y}" r="${isSelected ? 6 : 4.5}" data-history-session-id="${escapeHTML(session.id)}" role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${escapeHTML(description)}"><title>${escapeHTML(description)}</title></circle>`;
           }).join("")}
         </svg>
@@ -147,7 +231,7 @@ function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId
     <div class="exercise-history-axis-caption">Workout Date</div>
     <div class="exercise-history-selected" aria-live="polite">
       <div><span>SESSION DATE</span><strong>${escapeHTML(fullDate(selected.date))}</strong></div>
-      <div><span>HEAVIEST SET</span><strong>${formatWeight(selected.heaviestSet.weight)} ${escapeHTML(unit)} × ${selected.heaviestSet.reps} reps</strong></div>
+      <div><span>HEAVIEST SET</span><strong>${formatWeight(displayWeight(selected.heaviestSet.weight))} ${escapeHTML(unit)} × ${selected.heaviestSet.reps} reps</strong></div>
     </div>`;
 
   const selectedPoint = target.querySelector('[data-history-session-id].selected');
@@ -165,7 +249,7 @@ function renderHome() {
   $("#today-label").textContent = new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
   $("#total-workouts").textContent = workouts.length;
   $("#week-workouts").textContent = workouts.filter(w => new Date(w.completedAt).getTime() >= weekAgo).length;
-  $("#total-volume").textContent = fmt(workouts.reduce((sum,w)=>sum+(w.volume||0),0));
+  $("#total-volume").textContent = fmt(displayWeight(workouts.reduce((sum,w)=>sum+workoutVolumeKilograms(w),0)));
   $("#active-goals").textContent = store.state.goals.filter(g=>Number(g.current)<Number(g.target)).length;
 }
 function renderWorkoutLanding() {
@@ -192,7 +276,7 @@ function renderActiveWorkout() {
         <span class="tag">${exercise.sets.every(s=>s.completed) ? "✓ DONE" : `${index+1} / ${workout.exercises.length}`}</span>
       </button>
       ${exercise.expanded !== false ? `<div class="exercise-body"><div class="set-header"><span>SET</span><span>WEIGHT (${store.state.settings.unit})</span><span>REPS</span><span>DONE</span><span></span></div>
-      ${exercise.sets.map((set,i)=>`<div class="set-row" data-set="${set.id}"><span class="set-number">${i+1}</span><input class="set-input" type="number" min="0" step="0.5" aria-label="Set ${i+1} weight" data-field="weight" data-exercise-id="${exercise.id}" data-set-id="${set.id}" value="${escapeHTML(set.weight)}"><input class="set-input" type="number" min="0" step="1" aria-label="Set ${i+1} reps" data-field="reps" data-exercise-id="${exercise.id}" data-set-id="${set.id}" value="${escapeHTML(set.reps)}"><button class="complete-set ${set.completed?"done":""}" data-action="toggle-set" data-exercise-id="${exercise.id}" data-set-id="${set.id}" aria-label="${set.completed?"Mark incomplete":"Complete set"}">${set.completed?"✓":"○"}</button><button class="remove-set" data-action="remove-set" data-exercise-id="${exercise.id}" data-set-id="${set.id}" aria-label="Remove set">×</button></div>`).join("")}
+      ${exercise.sets.map((set,i)=>`<div class="set-row" data-set="${set.id}"><span class="set-number">${i+1}</span><input class="set-input" type="number" min="0" step="0.5" aria-label="Set ${i+1} weight" data-field="weight" data-exercise-id="${exercise.id}" data-set-id="${set.id}" value="${escapeHTML(displayRecordWeight(set.weight, set.weightUnit))}"><input class="set-input" type="number" min="0" step="1" aria-label="Set ${i+1} reps" data-field="reps" data-exercise-id="${exercise.id}" data-set-id="${set.id}" value="${escapeHTML(set.reps)}"><button class="complete-set ${set.completed?"done":""}" data-action="toggle-set" data-exercise-id="${exercise.id}" data-set-id="${set.id}" aria-label="${set.completed?"Mark incomplete":"Complete set"}">${set.completed?"✓":"○"}</button><button class="remove-set" data-action="remove-set" data-exercise-id="${exercise.id}" data-set-id="${set.id}" aria-label="Remove set">×</button></div>`).join("")}
       <div class="exercise-actions"><button class="link-button" data-action="add-set" data-exercise-id="${exercise.id}">＋ Add set</button><button class="link-button" data-action="remove-exercise" data-id="${exercise.id}">Remove exercise</button></div></div>` : ""}
     </article>`).join("");
   renderElapsed();
@@ -259,7 +343,7 @@ function openExerciseLibrary(context = "active") {
   }
   navigate("library");
 }
-function addLibraryExercise(exercise) {
+async function addLibraryExercise(exercise) {
   if (libraryContext === "routine") {
     const textarea = $("#dialog-fields [name=exercises]");
     if (textarea) {
@@ -274,18 +358,18 @@ function addLibraryExercise(exercise) {
     }
     return;
   }
-  store.update(state => state.activeWorkout.exercises.push({
+  const saved = await store.update(state => state.activeWorkout.exercises.push({
     id: crypto.randomUUID(), name: exercise.name, muscle: exercise.muscle, expanded: true,
-    sets: Array.from({length:3}, () => ({id:crypto.randomUUID(),weight:0,reps:10,completed:false}))
+    sets: Array.from({length:3}, () => ({id:crypto.randomUUID(),weight:0,weightUnit:"kg",reps:10,completed:false}))
   }));
   navigate("active");
-  showToast(`${exercise.name} added to your workout.`);
+  showToast(saved ? `${exercise.name} added to your workout.` : `${exercise.name} is in this tab but was not saved. Export a recovery copy.`);
 }
 function showExerciseDetails(exercise) {
-  const performance = buildExercisePerformance(store.state.workouts, exercise.name);
+  const performance = buildExercisePerformance(performanceWorkouts(), exercise.name);
   const priorSessions = performance.sessions;
   const last = performance.lastSession;
-  const unit = store.state.settings?.unit || "lb";
+  const unit = currentWeightUnit();
   const muscles = exercise.primaryMuscles?.length ? exercise.primaryMuscles : [exercise.muscle].filter(Boolean);
   const overlay = document.createElement("section");
   overlay.className = "exercise-detail-screen";
@@ -325,9 +409,9 @@ function showExerciseDetails(exercise) {
         <section class="exercise-detail-section exercise-performance-section">
           <div class="exercise-detail-section-heading"><div><p class="eyebrow">YOUR TRAINING</p><h2>Performance History</h2></div><span class="exercise-detail-count">${priorSessions.length} sessions</span></div>
           <div class="exercise-history-stat-grid">
-            <article><span>ESTIMATED 1RM</span><strong>${performance.estimatedOneRepMax === null ? "—" : `${formatWeight(performance.estimatedOneRepMax)} ${escapeHTML(unit)}`}</strong><small>Epley estimate</small></article>
-            <article><span>HEAVIEST WEIGHT</span><strong>${performance.heaviestWeight === null ? "—" : `${formatWeight(performance.heaviestWeight)} ${escapeHTML(unit)}`}</strong><small>All time</small></article>
-            <article><span>LAST SESSION</span><strong>${last ? `${formatWeight(last.heaviestSet.weight)} × ${last.heaviestSet.reps}` : "—"}</strong><small>${last ? `${escapeHTML(unit)} · ${escapeHTML(last.date.toLocaleDateString(undefined,{month:"short",day:"numeric"}))}` : "No session yet"}</small></article>
+            <article><span>ESTIMATED 1RM</span><strong>${performance.estimatedOneRepMax === null ? "—" : `${formatWeight(displayWeight(performance.estimatedOneRepMax))} ${escapeHTML(unit)}`}</strong><small>Epley estimate</small></article>
+            <article><span>HEAVIEST WEIGHT</span><strong>${performance.heaviestWeight === null ? "—" : `${formatWeight(displayWeight(performance.heaviestWeight))} ${escapeHTML(unit)}`}</strong><small>All time</small></article>
+            <article><span>LAST SESSION</span><strong>${last ? `${formatWeight(displayWeight(last.heaviestSet.weight))} × ${last.heaviestSet.reps}` : "—"}</strong><small>${last ? `${escapeHTML(unit)} · ${escapeHTML(last.date.toLocaleDateString(undefined,{month:"short",day:"numeric"}))}` : "No session yet"}</small></article>
           </div>
           <div class="exercise-history-chart-heading"><div><p class="eyebrow">STRENGTH PROGRESSION</p><h3>Top weight by session</h3></div></div>
           <div class="exercise-history-periods" role="group" aria-label="Filter strength progression by time period">
@@ -387,7 +471,7 @@ function renderProgress() {
   const workouts=store.state.workouts;
   $("#progress-sessions").textContent=workouts.length;
   $("#progress-sets").textContent=workouts.reduce((s,w)=>s+(w.completedSets||0),0);
-  $("#progress-volume").textContent=fmt(workouts.reduce((s,w)=>s+(w.volume||0),0));
+  $("#progress-volume").textContent=fmt(displayWeight(workouts.reduce((s,w)=>s+workoutVolumeKilograms(w),0)));
   $("#progress-history").innerHTML=workouts.length?workouts.slice().sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt)).slice(0,10).map(workoutRow).join(""):empty("Complete workouts to start building your training history.");
 }
 function renderGoals() {
@@ -419,18 +503,21 @@ function render() {
   if(currentRoute==="nutrition") renderNutrition();
   if(currentRoute==="progress") renderProgress();
   if(currentRoute==="goals") renderGoals();
-  if(currentRoute==="profile") $("#unit-setting").value=store.state.settings.unit;
+  if(currentRoute==="profile") { $("#unit-setting").value=store.state.settings.unit; updateDataIntegrityPanel(); }
 }
 
-function startWorkout(starter=false, routine=null) {
+async function startWorkout(starter=false, routine=null) {
   if(store.state.activeWorkout){navigate("active");return;}
-  const source=routine ? routine.exercises : (starter?starterExercises:[]);
+  const source = routine
+    ? routine.exercises.map(ex => ({ ...ex, weight: ex.weightUnit === "kg" ? Number(ex.weight) : toKilograms(Number(ex.weight) || 0, ex.weightUnit === "lb" ? "lb" : currentWeightUnit()) }))
+    : (starter ? starterExercises.map(ex => ({ ...ex, weight: toKilograms(ex.weight, "lb") })) : []);
   const workout=createWorkout(routine?.name || (starter?"Strength foundation":"Freestyle workout"),source);
-  store.update(s=>{s.activeWorkout=workout;});
-  navigate("active"); showToast("Workout started. Your changes save automatically.");
+  const saved = await store.update(s=>{s.activeWorkout=workout;});
+  navigate("active");
+  showToast(saved ? "Workout started and saved." : saveFailureMessage("Workout"));
 }
 function routineExerciseText(routine) {
-  return routine.exercises.map(ex=>`${ex.name} | ${ex.muscle||"General"} | ${ex.sets||3} | ${ex.reps||10} | ${ex.weight||0}`).join("\n");
+  return routine.exercises.map(ex=>`${ex.name} | ${ex.muscle||"General"} | ${ex.sets||3} | ${ex.reps||10} | ${displayRecordWeight(ex.weight, ex.weightUnit)}`).join("\n");
 }
 function createRoutine(routine=null) {
   editingRoutineId=routine?.id||null;
@@ -439,16 +526,16 @@ function createRoutine(routine=null) {
     {name:"category",label:"Workout focus",type:"select",options:["Full Body","Upper Body","Lower Body","Push","Pull","Legs","Core","Conditioning","Custom"].map(x=>({value:x,label:x}))},
     {name:"description",label:"Description (optional)",placeholder:"What is this workout designed to train?"},
     {name:"exercises",label:"Exercises — one per line",placeholder:"Bench Press | Chest | 4 | 8 | 135"}
-  ],values=>{
+  ],async values=>{
     const parsed=values.exercises.split("\n").map(line=>line.trim()).filter(Boolean).map(line=>{
       const [name,muscle="General",sets="3",reps="10",weight="0"]=line.split("|").map(x=>x.trim());
-      return {name,muscle,sets:Math.max(1,Math.min(30,Number(sets)||3)),reps:Math.max(1,Number(reps)||10),weight:Math.max(0,Number(weight)||0)};
+      return {name,muscle,sets:Math.max(1,Math.min(30,Number(sets)||3)),reps:Math.max(1,Number(reps)||10),weight:storedWeight(Math.max(0,Number(weight)||0)),weightUnit:"kg"};
     });
     if(!values.name.trim()){showToast("Give your workout a name.");return false;}
     if(!parsed.length||parsed.some(ex=>!ex.name)){showToast("Add at least one valid exercise.");return false;}
     const record={id:editingRoutineId||crypto.randomUUID(),name:values.name.trim(),category:values.category,description:values.description.trim(),exercises:parsed,updatedAt:new Date().toISOString()};
-    store.update(s=>{const index=s.routines.findIndex(r=>r.id===editingRoutineId);if(index>=0)s.routines[index]=record;else s.routines.unshift(record);});
-    renderWorkoutLanding();showToast(editingRoutineId?"Workout updated.":"Custom workout saved.");editingRoutineId=null;return true;
+    const saved = await store.update(s=>{const index=s.routines.findIndex(r=>r.id===editingRoutineId);if(index>=0)s.routines[index]=record;else s.routines.unshift(record);});
+    renderWorkoutLanding();showToast(saved ? (editingRoutineId?"Workout updated.":"Custom workout saved.") : saveFailureMessage("Workout draft"));editingRoutineId=null;return true;
   });
   const fields=$("#dialog-fields");
   const name=fields.querySelector('[name="name"]'),cat=fields.querySelector('[name="category"]'),desc=fields.querySelector('[name="description"]'),exercise=fields.querySelector('[name="exercises"]');
@@ -462,10 +549,10 @@ function addExercise() {
     {name:"name",label:"Exercise name",required:true,placeholder:"e.g. Dumbbell Shoulder Press"},
     {name:"muscle",label:"Primary muscle group",placeholder:"e.g. Shoulders"},
     {name:"sets",label:"Planned sets",type:"number",min:1}
-  ],values=>{
+  ],async values=>{
     if(!values.name.trim()) return false;
-    store.update(s=>{s.activeWorkout.exercises.push({id:crypto.randomUUID(),name:values.name.trim(),muscle:values.muscle.trim()||"General",expanded:true,sets:Array.from({length:Math.max(1,Math.min(30,+values.sets||3))},()=>({id:crypto.randomUUID(),weight:0,reps:10,completed:false}))});});
-    renderActiveWorkout();showToast("Exercise added.");return true;
+    const saved = await store.update(s=>{s.activeWorkout.exercises.push({id:crypto.randomUUID(),name:values.name.trim(),muscle:values.muscle.trim()||"General",expanded:true,sets:Array.from({length:Math.max(1,Math.min(30,+values.sets||3))},()=>({id:crypto.randomUUID(),weight:0,weightUnit:"kg",reps:10,completed:false}))});});
+    renderActiveWorkout();showToast(saved ? "Exercise added." : saveFailureMessage("Exercise"));return true;
   });
 }
 function openForm(eyebrow,title,submitLabel,fields,onSubmit) {
@@ -473,9 +560,10 @@ function openForm(eyebrow,title,submitLabel,fields,onSubmit) {
   $("#dialog-fields").innerHTML=fields.map(field=>`<label class="field-label">${escapeHTML(field.label)}${field.type==="select"?`<select class="field-select" name="${field.name}">${field.options.map(o=>`<option value="${escapeHTML(o.value)}">${escapeHTML(o.label)}</option>`).join("")}</select>`:`<input class="field-input" name="${field.name}" type="${field.type||"text"}" ${field.required?"required":""} ${field.min!==undefined?`min="${field.min}"`:""} placeholder="${escapeHTML(field.placeholder||"")}">`}</label>`).join("");
   dialogSubmit=onSubmit;$("#entry-dialog").showModal();
 }
-$("#entry-form").addEventListener("submit",event=>{
+$("#entry-form").addEventListener("submit",async event=>{
   event.preventDefault();const values=Object.fromEntries(new FormData(event.currentTarget).entries());
-  if(dialogSubmit?.(values)!==false) $("#entry-dialog").close();
+  try { if(await dialogSubmit?.(values)!==false) $("#entry-dialog").close(); }
+  catch (error) { console.error("Could not complete this form action.", error); showToast("The change could not be completed. Your existing data has not been replaced."); }
 });
 function addFood() {
   openForm("FOOD JOURNAL","Add food","Save food",[
@@ -483,7 +571,7 @@ function addFood() {
     {name:"meal",label:"Meal",type:"select",options:[{value:"Breakfast",label:"Breakfast"},{value:"Lunch",label:"Lunch"},{value:"Dinner",label:"Dinner"},{value:"Snack",label:"Snack"}]},
     {name:"calories",label:"Calories (kcal)",type:"number",min:0,required:true},
     {name:"protein",label:"Protein (g)",type:"number",min:0},{name:"carbs",label:"Carbs (g)",type:"number",min:0},{name:"fat",label:"Fat (g)",type:"number",min:0}
-  ],v=>{if(!v.name.trim())return false;store.update(s=>s.foods.push({id:crypto.randomUUID(),name:v.name.trim(),meal:v.meal,date:todayKey(),calories:+v.calories||0,protein:+v.protein||0,carbs:+v.carbs||0,fat:+v.fat||0}));renderNutrition();showToast("Food entry saved.");return true;});
+  ],async v=>{if(!v.name.trim())return false;const saved=await store.update(s=>s.foods.push({id:crypto.randomUUID(),name:v.name.trim(),meal:v.meal,date:todayKey(),calories:+v.calories||0,protein:+v.protein||0,carbs:+v.carbs||0,fat:+v.fat||0}));renderNutrition();showToast(saved?"Food entry saved.":saveFailureMessage("Food entry"));return true;});
 }
 function addGoal(existing=null) {
   openForm(existing?"EDIT GOAL":"GOAL PLANNING",existing?"Update your goal":"Create a meaningful goal",existing?"Save goal":"Create goal",[
@@ -494,21 +582,29 @@ function addGoal(existing=null) {
     {name:"target",label:"Target value",type:"number",min:1,required:true},
     {name:"unit",label:"Measurement",required:true,placeholder:"lb, workouts, miles, days..."},
     {name:"deadline",label:"Target date",type:"date"}
-  ],v=>{
+  ],async v=>{
     if(!v.name.trim()||+v.target<=0||+v.current<0){showToast("Check the goal name and target values.");return false;}
     const record={id:existing?.id||crypto.randomUUID(),name:v.name.trim(),category:v.category,description:v.description.trim(),current:+v.current||0,target:+v.target,unit:v.unit.trim(),deadline:v.deadline||"",updatedAt:new Date().toISOString()};
-    store.update(s=>{const index=s.goals.findIndex(g=>g.id===record.id);if(index>=0)s.goals[index]=record;else s.goals.unshift(record);});
-    renderGoals();showToast(existing?"Goal updated.":"Goal created.");return true;
+    const saved=await store.update(s=>{const index=s.goals.findIndex(g=>g.id===record.id);if(index>=0)s.goals[index]=record;else s.goals.unshift(record);});
+    renderGoals();showToast(saved?(existing?"Goal updated.":"Goal created."):saveFailureMessage("Goal"));return true;
   });
   if(existing){const form=$("#dialog-fields");for(const [key,value] of Object.entries(existing)){const input=form.querySelector(`[name="${key}"]`);if(input)input.value=value??"";}}
 }
-function finishWorkout() {
+async function finishWorkout() {
   const w=store.state.activeWorkout;if(!w)return;
   if(totalCompletedSets(w)===0&&!confirm("No sets are marked complete. Finish this workout anyway?"))return;
   if(totalCompletedSets(w)<totalSets(w)&&!confirm("Some sets are incomplete. Finish this workout anyway? Incomplete sets will remain incomplete."))return;
-  const completed=completeWorkout(w);
-  store.update(s=>{s.workouts.push(completed);s.activeWorkout=null;});
-  navigate("workouts");showToast("Workout saved to history.");
+  const normalizedWorkout = structuredClone(w);
+  normalizedWorkout.exercises.forEach(exercise => exercise.sets.forEach(set => {
+    if (set.weightUnit !== "kg") {
+      const sourceUnit = set.weightUnit === "lb" ? "lb" : currentWeightUnit();
+      set.weight = toKilograms(Number(set.weight) || 0, sourceUnit);
+      set.weightUnit = "kg";
+    }
+  }));
+  const completed=completeWorkout(normalizedWorkout);
+  const saved=await store.update(s=>{s.workouts.push(completed);s.activeWorkout=null;});
+  navigate("workouts");showToast(saved?"Workout saved to history.":saveFailureMessage("Workout history entry"));
 }
 
 document.addEventListener("keydown", event => {
@@ -519,7 +615,7 @@ document.addEventListener("keydown", event => {
   if (screen) renderExercisePerformanceChart(screen, screen.dataset.historyPeriod || "6m", point.dataset.historySessionId);
 });
 
-document.addEventListener("click",event=>{
+document.addEventListener("click",async event=>{
   const historyPeriod=event.target.closest("[data-history-period]");
   if(historyPeriod){
     const screen=$("#exercise-detail-screen");
@@ -551,19 +647,19 @@ document.addEventListener("click",event=>{
   }
   const action=event.target.closest("[data-action]");if(!action)return;
   const {action:kind,id,exerciseId,setId}=action.dataset;
-  if(kind==="start-workout")startWorkout(false);
-  if(kind==="start-starter")startWorkout(true);
+  if(kind==="start-workout")await startWorkout(false);
+  if(kind==="start-starter")await startWorkout(true);
   if(kind==="create-routine")createRoutine();
   if(kind==="edit-routine"){const routine=store.state.routines.find(r=>r.id===id);if(routine)createRoutine(routine);}
-  if(kind==="start-routine"){const routine=store.state.routines.find(r=>r.id===id);if(routine)startWorkout(false,routine);}
-  if(kind==="delete-routine"&&confirm("Delete this saved custom workout?")){store.update(s=>s.routines=s.routines.filter(r=>r.id!==id));renderWorkoutLanding();showToast("Custom workout deleted.");}
+  if(kind==="start-routine"){const routine=store.state.routines.find(r=>r.id===id);if(routine)await startWorkout(false,routine);}
+  if(kind==="delete-routine"&&confirm("Delete this saved custom workout?")){const saved=await store.update(s=>s.routines=s.routines.filter(r=>r.id!==id));renderWorkoutLanding();showToast(saved?"Custom workout deleted.":saveFailureMessage("Routine deletion"));}
   if(kind==="resume-workout")navigate("active");
   if(kind==="show-history")$("#history-list").scrollIntoView({behavior:"smooth",block:"center"});
   if(kind==="add-exercise")openExerciseLibrary("active");
   if(kind==="exercise-details"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise)showExerciseDetails(exercise);}
   if(kind==="close-exercise-details"){const screen=$("#exercise-detail-screen");if(screen)screen.remove();document.body.classList.remove("exercise-detail-open");}
-  if(kind==="detail-add-exercise"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise){if(store.state.activeWorkout){addLibraryExercise(exercise);}else{libraryContext="active";navigate("workouts");showToast("Start a workout to add this exercise.");}const screen=$("#exercise-detail-screen");if(screen)screen.remove();document.body.classList.remove("exercise-detail-open");}}
-  if(kind==="select-library-exercise"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise)addLibraryExercise(exercise);}
+  if(kind==="detail-add-exercise"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise){if(store.state.activeWorkout){await addLibraryExercise(exercise);}else{libraryContext="active";navigate("workouts");showToast("Start a workout to add this exercise.");}const screen=$("#exercise-detail-screen");if(screen)screen.remove();document.body.classList.remove("exercise-detail-open");}}
+  if(kind==="select-library-exercise"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise)await addLibraryExercise(exercise);}
   if(kind==="reset-library-filters"){
     ["library-muscle","library-equipment","library-type"].forEach(filterId=>{$("#"+filterId).value="all";});
     renderExerciseLibrary();
@@ -572,29 +668,34 @@ document.addEventListener("click",event=>{
   if(kind==="add-food")addFood();
   if(kind==="add-goal")addGoal();
   if(kind==="edit-goal"){const goal=store.state.goals.find(g=>g.id===id);if(goal)addGoal(goal);}
-  if(kind==="finish-workout")finishWorkout();
-  if(kind==="discard-workout"&&confirm("Are you sure you want to discard this workout?")){store.update(s=>s.activeWorkout=null);navigate("workouts");showToast("Workout discarded.");}
-  if(kind==="toggle-exercise"){store.update(s=>s.activeWorkout.exercises.forEach(ex=>ex.expanded=ex.id===id?!ex.expanded:false));renderActiveWorkout();}
-  if(kind==="add-set"){store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);ex.sets.push({id:crypto.randomUUID(),weight:ex.sets.at(-1)?.weight||0,reps:ex.sets.at(-1)?.reps||10,completed:false});});renderActiveWorkout();}
-  if(kind==="remove-set"){store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);ex.sets=ex.sets.filter(set=>set.id!==setId);});renderActiveWorkout();}
-  if(kind==="toggle-set"){store.update(s=>{const set=s.activeWorkout.exercises.find(e=>e.id===exerciseId).sets.find(x=>x.id===setId);set.completed=!set.completed;});renderActiveWorkout();}
-  if(kind==="remove-exercise"){if(confirm("Remove this exercise from the active workout?")){store.update(s=>s.activeWorkout.exercises=s.activeWorkout.exercises.filter(ex=>ex.id!==id));renderActiveWorkout();}}
-  if(kind==="update-goal"){const goal=store.state.goals.find(g=>g.id===id);openForm("GOAL CHECK-IN",`Update ${goal.name}`,"Save progress",[{name:"current",label:`Current progress (${goal.unit})`,type:"number",min:0,required:true}],v=>{if(!Number.isFinite(+v.current)||+v.current<0)return false;store.update(s=>s.goals.find(g=>g.id===id).current=+v.current);renderGoals();showToast("Goal progress updated.");return true;});$("#dialog-fields [name=current]").value=goal.current;}
-  if(kind==="delete-goal"&&confirm("Delete this goal?")){store.update(s=>s.goals=s.goals.filter(g=>g.id!==id));renderGoals();}
-  if(kind==="reset-data"&&confirm("This permanently clears all locally saved Hustle Fitness data on this browser. Continue?")){store.reset();navigate("home");showToast("Local data reset.");}
+  if(kind==="finish-workout")await finishWorkout();
+  if(kind==="discard-workout"&&confirm("Are you sure you want to discard this workout?")){const saved=await store.update(s=>s.activeWorkout=null);navigate("workouts");showToast(saved?"Workout discarded.":saveFailureMessage("Workout discard"));}
+  if(kind==="toggle-exercise"){await store.update(s=>s.activeWorkout.exercises.forEach(ex=>ex.expanded=ex.id===id?!ex.expanded:false));renderActiveWorkout();}
+  if(kind==="add-set"){await store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);const last=ex.sets.at(-1);const weight=last?toKilograms(Number(last.weight)||0,last.weightUnit==="kg"?"kg":last.weightUnit==="lb"?"lb":currentWeightUnit()):0;ex.sets.push({id:crypto.randomUUID(),weight,weightUnit:"kg",reps:last?.reps||10,completed:false});});renderActiveWorkout();}
+  if(kind==="remove-set"){await store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);ex.sets=ex.sets.filter(set=>set.id!==setId);});renderActiveWorkout();}
+  if(kind==="toggle-set"){await store.update(s=>{const set=s.activeWorkout.exercises.find(e=>e.id===exerciseId).sets.find(x=>x.id===setId);set.completed=!set.completed;});renderActiveWorkout();}
+  if(kind==="remove-exercise"){if(confirm("Remove this exercise from the active workout?")){await store.update(s=>s.activeWorkout.exercises=s.activeWorkout.exercises.filter(ex=>ex.id!==id));renderActiveWorkout();}}
+  if(kind==="update-goal"){const goal=store.state.goals.find(g=>g.id===id);openForm("GOAL CHECK-IN",`Update ${goal.name}`,"Save progress",[{name:"current",label:`Current progress (${goal.unit})`,type:"number",min:0,required:true}],async v=>{if(!Number.isFinite(+v.current)||+v.current<0)return false;const saved=await store.update(s=>s.goals.find(g=>g.id===id).current=+v.current);renderGoals();showToast(saved?"Goal progress updated.":saveFailureMessage("Goal progress"));return true;});$("#dialog-fields [name=current]").value=goal.current;}
+  if(kind==="delete-goal"&&confirm("Delete this goal?")){await store.update(s=>s.goals=s.goals.filter(g=>g.id!==id));renderGoals();}
+  if(kind==="reset-data"&&confirm("This permanently clears all locally saved Hustle Fitness data on this browser. Continue?")){const saved=await store.reset();navigate("home");showToast(saved?"Local data reset.":"Reset is pending in this tab but could not be saved.");}
+  if(kind==="export-recovery-data"){exportRecoveryCopy();showToast("Recovery copy exported. Keep it somewhere safe.");}
+  if(kind==="retry-save"){const saved=await store.retrySave();showToast(saved?"Your pending changes are now saved.":"Save still failed. Export a recovery copy or check for another tab's changes.");}
+  if(kind==="reload-saved-data"){if(confirm("Load the latest saved version from this device? Unsaved changes in this tab will be discarded.")){const loaded=await store.reloadLatest();render();showToast(loaded?"Latest saved version loaded.":"The saved data still needs recovery. Export the recovery copy before resetting.");}}
+  if(kind==="migrate-legacy-weights"){const legacyUnit=$("#legacy-weight-unit").value;if(legacyUnit!=="lb"&&legacyUnit!=="kg"){showToast("Choose pounds or kilograms for your existing saved weights first.");return;}const migrated=await store.migrateLegacyWeights(legacyUnit,toKilograms);render();updateSaveStatusFromStore();showToast(migrated?`Existing weights preserved and migrated from ${legacyUnit}.`:saveFailureMessage("Weight migration"));}
 });
-document.addEventListener("change",event=>{
+document.addEventListener("change",async event=>{
   const field=event.target.dataset.field;if(field){
     const {exerciseId,setId}=event.target.dataset;
     const number=Number(event.target.value);if(!Number.isFinite(number)||number<0){showToast("Enter a valid non-negative number.");renderActiveWorkout();return;}
-    store.update(s=>{const set=s.activeWorkout?.exercises.find(ex=>ex.id===exerciseId)?.sets.find(x=>x.id===setId);if(set)set[field]=number;});
+    const saved=await store.update(s=>{const set=s.activeWorkout?.exercises.find(ex=>ex.id===exerciseId)?.sets.find(x=>x.id===setId);if(set){set[field]=field==="weight"?storedWeight(number):number;if(field==="weight")set.weightUnit="kg";}});
+    if(!saved)showToast(saveFailureMessage("Set change"));
     $("#session-meta").textContent=`${store.state.activeWorkout.exercises.length} exercises · ${totalCompletedSets(store.state.activeWorkout)}/${totalSets(store.state.activeWorkout)} sets complete`;
   }
-  if(event.target.id==="unit-setting"){store.update(s=>s.settings.unit=event.target.value);}
+  if(event.target.id==="unit-setting"){if(store.requiresWeightMigration){event.target.value=currentWeightUnit();showToast("Confirm the original units of existing weights before switching units.");return;}const saved=await store.update(s=>s.settings.unit=event.target.value);if(!saved)showToast("Unit preference could not be saved.");renderActiveWorkout();}
 });
 window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)||"home"));
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")store.save();});
-window.addEventListener("beforeunload",()=>store.save());
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")void store.save();});
+window.addEventListener("beforeunload",()=>{void store.save();});
 
 // PWA updates: the service worker is deliberately served from the repository root.
 // This keeps its scope correct for both direct GitHub Pages publishing and the CI build.

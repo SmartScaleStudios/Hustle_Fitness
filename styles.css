@@ -289,3 +289,8 @@ body.exercise-detail-open{overflow:hidden}
 .exercise-history-line-dates{display:flex;justify-content:space-between;gap:0;padding:0 8px 0 4px;margin-top:-1px}
 .exercise-history-line-dates time{flex:1;min-width:0;text-align:center;white-space:nowrap;color:var(--muted);font-size:9px;font-variant-numeric:tabular-nums}
 @media(max-width:420px){.exercise-history-line-chart{min-height:198px}.exercise-history-line-svg{height:170px}.exercise-history-line-y-axis{bottom:51px}}
+
+/* Settings data-protection panels stay usable on narrow mobile screens. */
+[hidden]{display:none!important}
+.integrity-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#weight-migration-panel .field-label{display:block;margin-top:12px}
