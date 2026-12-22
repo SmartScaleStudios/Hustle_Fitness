@@ -1,3 +1,15 @@
+# Changelog
+
+## 0.10.9
+- Capitalized the visible labels in the equipment and exercise-type filters while preserving their underlying filter values.
+- Replaced the generic exercise-detail header with the exercise name and a Barbell, Dumbbell, or Cables variant when applicable.
+- Avoided repeating the equipment variant when it is already included in the exercise name.
+
+## 0.10.8
+- Renamed the Exercise Details header label to “Exercise Dashboard.”
+- Displayed “Bodyweight” instead of “Body Only” in exercise details.
+- Hid the Secondary muscle section entirely when no secondary muscles are provided.
+
 ## 0.10.7
 - Simplified Exercise Library heading and cards by removing the movement eyebrow, subtitle, and equipment/type subline.
 - Reorganized Exercise Details into Summary and How To tabs, with primary and secondary muscle groups clearly labeled.

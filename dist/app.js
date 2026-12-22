@@ -136,7 +136,10 @@ function initializeLibraryFilters() {
   otherFilters.forEach(([id, values, label]) => {
     const select = $("#"+id);
     select.innerHTML = `<option value="all">All ${label}</option>` +
-      values.map(value => `<option value="${escapeHTML(value)}">${escapeHTML(value)}</option>`).join("");
+      values.map(value => {
+        const label = String(value).replace(/\b\w/g, char => char.toUpperCase());
+        return `<option value="${escapeHTML(value)}">${escapeHTML(label)}</option>`;
+      }).join("");
   });
 }
 function openExerciseLibrary(context = "active") {
@@ -201,16 +204,22 @@ function showExerciseDetails(exercise) {
   const secondaryMuscles = Array.isArray(exercise.secondaryMuscles)
     ? exercise.secondaryMuscles
     : String(exercise.secondary || "").split(/[,;|]/).map(value => value.trim()).filter(Boolean);
+  const equipmentName = String(exercise.equipment || "").trim().toLowerCase();
+  const variant = /barbell/.test(equipmentName) ? "Barbell"
+    : /dumbbell/.test(equipmentName) ? "Dumbbell"
+    : /cable/.test(equipmentName) ? "Cables" : "";
+  const exerciseHeading = variant && !new RegExp(`\\b${variant.replace(/s$/, "s?")}\\b`, "i").test(exercise.name)
+    ? `${exercise.name} · ${variant}` : exercise.name;
   overlay.innerHTML = `
     <header class="exercise-detail-header">
       <button class="icon-button" type="button" data-action="close-exercise-details" aria-label="Back to exercise library">←</button>
-      <span class="eyebrow">EXERCISE GUIDE</span>
+      <span class="eyebrow">${escapeHTML(exerciseHeading)}</span>
       <span aria-hidden="true"></span>
     </header>
     <div class="exercise-detail-scroll">
       <section class="exercise-detail-hero">
         <h1 id="exercise-detail-title">${escapeHTML(exercise.name)}</h1>
-        <div class="exercise-detail-tags"><span>${escapeHTML(exercise.equipment || "Equipment not specified")}</span><span>${escapeHTML(exercise.type || "Strength")}</span></div>
+        <div class="exercise-detail-tags"><span>${escapeHTML(String(exercise.equipment || "Equipment not specified").toLowerCase() === "body only" ? "Bodyweight" : (exercise.equipment || "Equipment not specified"))}</span><span>${escapeHTML(exercise.type || "Strength")}</span></div>
       </section>
       <nav class="exercise-detail-tabs" role="tablist" aria-label="Exercise information">
         <button class="exercise-detail-tab active" type="button" role="tab" id="detail-tab-summary" aria-selected="true" aria-controls="detail-panel-summary" data-detail-tab="summary">Summary</button>
@@ -220,7 +229,7 @@ function showExerciseDetails(exercise) {
         <section class="exercise-detail-section">
           <div class="exercise-detail-section-heading"><div><p class="eyebrow">MUSCLE FOCUS</p><h2>Muscles worked</h2></div></div>
           <div class="exercise-muscle-group"><strong>Primary</strong><div class="exercise-muscle-chips">${muscles.map(muscle=>`<span>${escapeHTML(muscle)}</span>`).join("") || "<span>Not specified</span>"}</div></div>
-          <div class="exercise-muscle-group"><strong>Secondary</strong><div class="exercise-muscle-chips">${secondaryMuscles.length ? secondaryMuscles.map(muscle=>`<span>${escapeHTML(muscle)}</span>`).join("") : '<span>Not specified</span>'}</div></div>
+          ${secondaryMuscles.length ? `<div class="exercise-muscle-group"><strong>Secondary</strong><div class="exercise-muscle-chips">${secondaryMuscles.map(muscle=>`<span>${escapeHTML(muscle)}</span>`).join("")}</div></div>` : ""}
         </section>
         <section class="exercise-detail-section">
           <div class="exercise-detail-section-heading"><div><p class="eyebrow">YOUR TRAINING</p><h2>Performance history</h2></div><span class="exercise-detail-count">${priorSessions.length} sessions</span></div>
