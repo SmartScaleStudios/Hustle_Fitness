@@ -31,32 +31,45 @@ function isRecord(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
+function isOptionalFiniteNumber(value) {
+  return value === undefined || (value !== null && value !== "" && Number.isFinite(Number(value)));
+}
+
 function validateSet(set) {
   return isRecord(set)
     && (set.id === undefined || typeof set.id === "string" || typeof set.id === "number")
-    && (set.weight === undefined || Number.isFinite(Number(set.weight)))
-    && (set.reps === undefined || Number.isFinite(Number(set.reps)))
-    && (set.completed === undefined || typeof set.completed === "boolean");
+    && isOptionalFiniteNumber(set.weight)
+    && isOptionalFiniteNumber(set.reps)
+    && (set.completed === undefined || typeof set.completed === "boolean")
+    && (set.weightUnit === undefined || set.weightUnit === "kg" || set.weightUnit === "lb");
 }
 
 function validateWorkout(workout) {
+  // Renderers rely on both nested arrays existing. An empty history entry is valid,
+  // but a missing/string exercises or sets value is quarantined before UI code sees it.
   return isRecord(workout)
     && (workout.id === undefined || typeof workout.id === "string")
     && (workout.name === undefined || typeof workout.name === "string")
-    && (workout.exercises === undefined || (Array.isArray(workout.exercises)
-      && workout.exercises.every(exercise => isRecord(exercise)
-        && (exercise.name === undefined || typeof exercise.name === "string")
-        && (exercise.sets === undefined || (Array.isArray(exercise.sets) && exercise.sets.every(validateSet))))));
+    && Array.isArray(workout.exercises)
+    && workout.exercises.every(exercise => isRecord(exercise)
+      && (exercise.name === undefined || typeof exercise.name === "string")
+      && Array.isArray(exercise.sets)
+      && exercise.sets.every(validateSet));
 }
 
 function validateRoutine(routine) {
   return isRecord(routine)
     && (routine.id === undefined || typeof routine.id === "string")
     && (routine.name === undefined || typeof routine.name === "string")
-    && (routine.exercises === undefined || (Array.isArray(routine.exercises)
-      && routine.exercises.every(exercise => isRecord(exercise)
-        && (exercise.name === undefined || typeof exercise.name === "string")
-        && ["sets", "reps", "weight"].every(key => exercise[key] === undefined || Number.isFinite(Number(exercise[key]))))));
+    && Array.isArray(routine.exercises)
+    && routine.exercises.every(exercise => isRecord(exercise)
+      && typeof exercise.name === "string" && exercise.name.trim().length > 0
+      && ["sets", "reps", "weight"].every(key => isOptionalFiniteNumber(exercise[key]))
+      && (exercise.weightUnit === undefined || exercise.weightUnit === "kg" || exercise.weightUnit === "lb"));
+}
+
+function validateSimpleRecords(records, collection, quarantined) {
+  return normalizeRecords(records, isRecord, collection, quarantined);
 }
 
 function normalizeRecords(records, validator, collection, quarantined) {
@@ -86,8 +99,8 @@ function normalizeState(value) {
     workouts,
     routines,
     quarantinedRecords: quarantined,
-    foods: Array.isArray(value.foods) ? value.foods : [],
-    goals: Array.isArray(value.goals) ? value.goals : [],
+    foods: validateSimpleRecords(value.foods, "foods", quarantined),
+    goals: validateSimpleRecords(value.goals, "goals", quarantined),
     activeWorkout
   };
 }

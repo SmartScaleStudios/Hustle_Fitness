@@ -83,7 +83,7 @@ function createStore(storage, options = {}) {
   const storage = new MemoryStorage();
   const tabA = createStore(storage);
   const tabB = createStore(storage);
-  assert.equal(await tabA.update(state => state.workouts.push({ id: "workout-A" })), true);
+  assert.equal(await tabA.update(state => state.workouts.push({ id: "workout-A", exercises: [] })), true);
   assert.equal(await tabB.update(state => state.foods.push({ id: "food-B" })), false);
   assert.equal(tabB.conflictDetected, true);
   assert.equal(tabB.hasUnsavedChanges, true);
@@ -130,7 +130,7 @@ function createStore(storage, options = {}) {
   const tabA = createStore(storage, { locks });
   const tabB = createStore(storage, { locks });
   const results = await Promise.all([
-    tabA.update(state => state.workouts.push({ id: "first-writer" })),
+    tabA.update(state => state.workouts.push({ id: "first-writer", exercises: [] })),
     tabB.update(state => state.foods.push({ id: "stale-writer" }))
   ]);
   assert.deepEqual(results, [true, false]);
@@ -151,7 +151,7 @@ function createStore(storage, options = {}) {
   const dirtyTab = createStore(storage);
   dirtyTab.state.foods.push({ id: "local-draft" });
   dirtyTab.dirty = true; // Simulate an in-progress edit that has not been committed yet.
-  storage.setItem(STORAGE_KEY, JSON.stringify({ ...JSON.parse(storage.getItem(STORAGE_KEY)), workouts: [{ id: "newer" }] }));
+  storage.setItem(STORAGE_KEY, JSON.stringify({ ...JSON.parse(storage.getItem(STORAGE_KEY)), workouts: [{ id: "newer", exercises: [] }] }));
   dirtyTab.checkForExternalChanges();
   assert.equal(dirtyTab.conflictDetected, true);
   assert.equal(dirtyTab.state.foods[1].id, "local-draft");

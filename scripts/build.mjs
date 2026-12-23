@@ -6,7 +6,7 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 const outputDirectory = path.join(projectRoot, "dist");
 const publicFiles = [
   "index.html", "styles.css", "app.js", "store.js", "workouts.js", "exercise-library.js", "exercise-formatting.js",
-  "manifest.webmanifest", "service-worker.js", "icon.svg"
+  "manifest.webmanifest", "service-worker.js", "icon.svg", "icon-192.png", "icon-512.png"
 ];
 
 // Build a clean, root-relative site artifact. No bundler or third-party packages are needed.

@@ -2,7 +2,7 @@
  * Root-scoped service worker for Hustle Fitness.
  * Increment CACHE_VERSION for every release; old Hustle caches are removed on activation.
  */
-const CACHE_VERSION = "hustle-fitness-shell-v0.10.15";
+const CACHE_VERSION = "hustle-fitness-shell-v0.11.0";
 const CACHE_PREFIX = "hustle-fitness-shell-";
 const APP_SHELL = [
   "./",
@@ -15,7 +15,9 @@ const APP_SHELL = [
   "./exercise-formatting.js",
   "./data/exercises.json",
   "./manifest.webmanifest",
-  "./icon.svg"
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", event => {
@@ -45,25 +47,35 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).then(response => {
+    event.respondWith((async () => {
+      const cachedShell = await caches.match("./index.html");
+      try {
+        const response = await fetch(request);
         if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_VERSION).then(cache => cache.put("./index.html", copy));
+          const cacheWrite = caches.open(CACHE_VERSION)
+            .then(cache => cache.put("./index.html", response.clone()));
+          event.waitUntil(cacheWrite.catch(error => console.warn("Navigation cache update failed.", error)));
         }
+        // Preserve genuine 404 responses, but use the app shell during server-side outages.
+        if (response.status >= 500 && cachedShell) return cachedShell;
         return response;
-      }).catch(() => caches.match("./index.html"))
-    );
+      } catch {
+        if (cachedShell) return cachedShell;
+        throw new Error("The app shell is not cached and the network is unavailable.");
+      }
+    })());
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then(cached => cached || fetch(request).then(response => {
-      if (response.ok) {
-        const copy = response.clone();
-        caches.open(CACHE_VERSION).then(cache => cache.put(request, copy));
-      }
-      return response;
-    }))
-  );
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    if (response.ok) {
+      const cacheWrite = caches.open(CACHE_VERSION)
+        .then(cache => cache.put(request, response.clone()));
+      event.waitUntil(cacheWrite.catch(error => console.warn("Asset cache update failed.", error)));
+    }
+    return response;
+  })());
 });

@@ -1,7 +1,7 @@
 import { AppStore } from "./store.js";
-import { exerciseLibrary } from "./exercise-library.js";
+import { loadExerciseLibrary } from "./exercise-library.js";
 import { formatDisplayLabel, formatMuscleName } from "./exercise-formatting.js";
-import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise, appendRoutineExerciseLine, localDateKey } from "./workouts.js";
+import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise, appendRoutineExerciseLine, localDateKey, parseLocaleDateKey } from "./workouts.js";
 
 const store = new AppStore();
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -14,6 +14,15 @@ let editingRoutineId = null;
 let goalFilter = "all";
 let libraryContext = "active";
 let libraryReturnRoute = "active";
+let exerciseLibrary = [];
+let libraryLoaded = false;
+let libraryLoadInProgress = false;
+let librarySearchTimer = null;
+let libraryVisibleLimit = 60;
+let closeActiveExerciseDetails = null;
+let progressHistoryPeriod = "6m";
+let progressSelectedSessionId = null;
+const LIBRARY_PAGE_SIZE = 60;
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
@@ -28,7 +37,9 @@ function setSaveStatus(message, error = false) {
 function updateDataIntegrityPanel(reason = "") {
   const panel = $("#data-integrity-panel");
   if (!panel) return;
-  const needsAttention = store.recoveryRequired || store.conflictDetected || store.hasUnsavedChanges || !store.storage || Boolean(store.storageError);
+  const hasQuarantinedRecords = Array.isArray(store.state.quarantinedRecords) && store.state.quarantinedRecords.length > 0;
+  const hasUnmigratedFoodDates = Number(store.state.settings?.unmigratedFoodDateCount) > 0;
+  const needsAttention = store.recoveryRequired || store.conflictDetected || store.hasUnsavedChanges || !store.storage || Boolean(store.storageError) || hasQuarantinedRecords || hasUnmigratedFoodDates;
   panel.hidden = !needsAttention;
   const message = $("#data-integrity-message");
   if (message) {
@@ -38,7 +49,11 @@ function updateDataIntegrityPanel(reason = "") {
         ? "Another tab has a newer saved version. Your unsaved changes remain in this tab; export them or load the saved version before continuing."
         : store.hasUnsavedChanges
           ? "Changes could not be saved to this device. Keep this tab open, retry the save, or export a recovery copy."
-          : "Browser storage is unavailable or cannot be read. Your current session can be exported, but will not survive closing this tab.";
+          : hasQuarantinedRecords
+            ? `${store.state.quarantinedRecords.length} malformed saved record(s) were isolated so they cannot crash the app. Their original values are preserved in a recovery export.`
+            : hasUnmigratedFoodDates
+              ? `${store.state.settings.unmigratedFoodDateCount} older food date(s) could not be converted safely because their original locale is unknown. The original values are preserved in a recovery export.`
+              : "Browser storage is unavailable or cannot be read. Your current session can be exported, but will not survive closing this tab.";
   }
   $("#retry-save-button").hidden = !store.hasUnsavedChanges || store.conflictDetected || store.recoveryRequired;
   $("#reload-saved-data-button").hidden = !store.conflictDetected;
@@ -119,6 +134,7 @@ function navigate(route) {
   $$(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.route === route));
   $("#main-content").focus({ preventScroll: true });
   render();
+  if (route === "library") void ensureExerciseLibraryLoaded();
   if (route === "active") startElapsedClock(); else stopElapsedClock();
   if (location.hash !== `#${route}`) history.replaceState(null, "", `#${route}`);
 }
@@ -153,7 +169,7 @@ function getHistoryRangeStart(period, now = new Date()) {
   return cutoff;
 }
 
-function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId = null) {
+function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId = null, restorePointFocus = false) {
   const target = screen.querySelector("#exercise-strength-chart");
   const performance = screen.exercisePerformance;
   if (!target || !performance) return;
@@ -226,6 +242,7 @@ function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId
   const selectedPoint = target.querySelector('[data-history-session-id].selected');
   const scrollArea = target.querySelector(".exercise-history-line-chart-scroll");
   if (selectedPoint && scrollArea) {
+    if (restorePointFocus) selectedPoint.focus({ preventScroll: true });
     const desiredLeft = selectedPoint.getBoundingClientRect().left - scrollArea.getBoundingClientRect().left
       + scrollArea.scrollLeft - (scrollArea.clientWidth - selectedPoint.getBoundingClientRect().width) / 2;
     scrollArea.scrollLeft = Math.max(0, desiredLeft);
@@ -271,26 +288,66 @@ function renderActiveWorkout() {
   renderElapsed();
 }
 function renderExerciseLibrary() {
+  const list = $("#library-list");
+  if (!libraryLoaded) {
+    if (!libraryLoadInProgress && !list.dataset.loadError) list.innerHTML = '<div class="empty-state">Open the Exercise Library to load the catalog.</div>';
+    return;
+  }
+
   const search = ($("#library-search")?.value || "").trim().toLowerCase();
   const muscle = $("#library-muscle")?.value || "all";
   const equipment = $("#library-equipment")?.value || "all";
   const type = $("#library-type")?.value || "all";
   const filtered = exerciseLibrary.filter(ex => {
-    const text = `${ex.name} ${ex.muscle} ${ex.equipment} ${ex.type} ${ex.secondary}`.toLowerCase();
+    const text = ex.searchText || `${ex.name} ${ex.muscle} ${ex.equipment} ${ex.type} ${ex.secondary}`.toLowerCase();
     const matchesMuscle = muscle === "all" ||
       (muscle === "category:cardio" ? ex.category === "cardio" : ex.primaryMuscles.includes(muscle));
     return (!search || text.includes(search)) && matchesMuscle &&
       (equipment === "all" || ex.equipment === equipment) && (type === "all" || ex.type === type);
   });
-  $("#library-count").textContent = `${filtered.length} exercises`;
-  $("#library-list").innerHTML = filtered.length ? filtered.map(ex => `
+  const visible = filtered.slice(0, libraryVisibleLimit);
+  $("#library-count").textContent = `Showing ${visible.length.toLocaleString()} of ${filtered.length.toLocaleString()} exercises`;
+  list.dataset.loadError = "";
+  list.innerHTML = visible.length ? visible.map(ex => `
     <article class="library-card exercise-library-tile">
-      <button class="library-card-main" type="button" data-action="exercise-details" data-id="${ex.id}" aria-label="View ${escapeHTML(ex.name)} details">
+      <button class="library-card-main" type="button" data-action="exercise-details" data-id="${escapeHTML(ex.id)}" aria-label="View ${escapeHTML(ex.name)} details">
         <span class="library-card-copy"><strong>${escapeHTML(ex.name)}</strong><small>${escapeHTML(formatDisplayLabel(ex.muscle))}</small></span>
       </button>
     </article>`).join("") : empty("No exercises match those filters. Try a different search.");
+  if (visible.length < filtered.length) {
+    list.insertAdjacentHTML("beforeend", `<div class="library-load-more"><button class="button button-secondary" type="button" data-action="load-more-library">Show more exercises (${(filtered.length - visible.length).toLocaleString()} remaining)</button></div>`);
+  }
 }
+
+async function ensureExerciseLibraryLoaded(forceReload = false) {
+  if (libraryLoadInProgress) return;
+  if (libraryLoaded && !forceReload) {
+    renderExerciseLibrary();
+    return;
+  }
+  libraryLoadInProgress = true;
+  const list = $("#library-list");
+  list.dataset.loadError = "";
+  list.innerHTML = '<div class="empty-state" role="status">Loading the exercise library…</div>';
+  $("#library-count").textContent = "Loading exercise catalog…";
+  try {
+    exerciseLibrary = await loadExerciseLibrary({ forceReload });
+    libraryLoaded = true;
+    initializeLibraryFilters();
+    libraryVisibleLimit = LIBRARY_PAGE_SIZE;
+    if (currentRoute === "library") renderExerciseLibrary();
+  } catch (error) {
+    console.error("Exercise catalog could not be loaded.", error);
+    list.dataset.loadError = "true";
+    list.innerHTML = '<div class="empty-state" role="alert">The exercise catalog could not be loaded. Your workouts and other app areas are still available. Check your connection and try again.<br><button class="button button-secondary" type="button" data-action="retry-library-load">Retry loading the library</button></div>';
+    $("#library-count").textContent = "Exercise catalog unavailable";
+  } finally {
+    libraryLoadInProgress = false;
+  }
+}
+
 function initializeLibraryFilters() {
+  if (!libraryLoaded) return;
   // Group primary muscle filters by anatomical region so the dropdown is easier to scan.
   const muscleGroups = [
     { label: "Upper Body", values: ["chest", "lats", "middle back", "shoulders", "traps", "biceps", "triceps", "forearms"] },
@@ -376,6 +433,8 @@ function showExerciseDetails(exercise) {
   const last = performance.lastSession;
   const unit = currentWeightUnit();
   const muscles = exercise.primaryMuscleLabels?.length ? exercise.primaryMuscleLabels : (exercise.primaryMuscles?.length ? exercise.primaryMuscles.map(formatMuscleName) : [exercise.muscle].filter(Boolean).map(formatMuscleName));
+  const returnFocusTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const appShell = $("#app-shell");
   const overlay = document.createElement("section");
   overlay.className = "exercise-detail-screen";
   overlay.id = "exercise-detail-screen";
@@ -447,10 +506,38 @@ function showExerciseDetails(exercise) {
   overlay.exercisePerformance = performance;
   document.body.append(overlay);
   document.body.classList.add("exercise-detail-open");
-  const closeDetails = () => {
+  if (appShell) appShell.inert = true;
+  const closeDetails = (restoreFocus = true) => {
     overlay.remove();
     document.body.classList.remove("exercise-detail-open");
+    if (appShell) appShell.inert = false;
+    if (closeActiveExerciseDetails === closeDetails) closeActiveExerciseDetails = null;
+    if (restoreFocus && returnFocusTarget?.isConnected) returnFocusTarget.focus({ preventScroll: true });
   };
+  closeActiveExerciseDetails = closeDetails;
+  overlay.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeDetails();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    const focusable = [...overlay.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+      .filter(element => !element.hidden && !element.closest("[hidden]") && element.getAttribute("aria-hidden") !== "true");
+    if (!focusable.length) {
+      event.preventDefault();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    if (event.shiftKey && (document.activeElement === first || !overlay.contains(document.activeElement))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !overlay.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
   overlay.querySelectorAll('[data-action="close-exercise-details"]').forEach(button => {
     button.addEventListener("click", event => {
       event.preventDefault();
@@ -467,7 +554,7 @@ function showExerciseDetails(exercise) {
     addButton.textContent = "Adding…";
     try {
       const added = await addLibraryExercise(exercise, detailContext);
-      if (added) closeDetails();
+      if (added) closeDetails(false);
     } catch (error) {
       console.error("Could not add the selected exercise to the workout.", error);
       showToast("The exercise could not be added. Your workout has not been discarded; please try again.");
@@ -485,6 +572,30 @@ function showExerciseDetails(exercise) {
   overlay.querySelector('[data-action="close-exercise-details"]').focus();
 }
 
+async function migrateLegacyFoodDates() {
+  if (Number(store.state.settings?.dateKeyVersion) >= 2) return;
+  const changes = [];
+  let unresolved = 0;
+  store.state.foods.forEach((food, index) => {
+    if (!food || typeof food.date !== "string" || /^\d{4}-\d{2}-\d{2}$/.test(food.date)) return;
+    const converted = parseLocaleDateKey(food.date, navigator.language || "en-US");
+    if (converted) changes.push({ index, original: food.date, converted });
+    else unresolved += 1;
+  });
+  const saved = await store.update(state => {
+    changes.forEach(({ index, original, converted }) => {
+      const food = state.foods[index];
+      if (food && food.date === original) {
+        food.legacyDate = original;
+        food.date = converted;
+      }
+    });
+    state.settings.dateKeyVersion = 2;
+    state.settings.unmigratedFoodDateCount = unresolved;
+  });
+  if (!saved) updateSaveStatusFromStore("food-date-migration");
+}
+
 function renderNutrition() {
   const foods = store.state.foods.filter(f=>f.date===todayKey());
   const totals = foods.reduce((a,f)=>({calories:a.calories+Number(f.calories||0),protein:a.protein+Number(f.protein||0),carbs:a.carbs+Number(f.carbs||0),fat:a.fat+Number(f.fat||0)}),{calories:0,protein:0,carbs:0,fat:0});
@@ -498,6 +609,99 @@ function renderProgress() {
   $("#progress-sets").textContent=workouts.reduce((s,w)=>s+(w.completedSets||0),0);
   $("#progress-volume").textContent=fmt(displayWeight(workouts.reduce((s,w)=>s+workoutVolumeKilograms(w),0)));
   $("#progress-history").innerHTML=workouts.length?workouts.slice().sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt)).slice(0,10).map(workoutRow).join(""):empty("Complete workouts to start building your training history.");
+  $$('[data-progress-period]').forEach(button => {
+    const active = button.dataset.progressPeriod === progressHistoryPeriod;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  renderProgressChart(progressHistoryPeriod, progressSelectedSessionId);
+}
+
+function renderProgressChart(period = "6m", selectedSessionId = null, restorePointFocus = false) {
+  const target = $("#progress-strength-chart");
+  if (!target) return;
+
+  const history = store.state.workouts
+    .map(workout => {
+      const timestamp = new Date(workout.completedAt).getTime();
+      return {
+        id: String(workout.id || ""),
+        name: String(workout.name || "Workout"),
+        timestamp,
+        date: new Date(timestamp),
+        volumeKg: workoutVolumeKilograms(workout)
+      };
+    })
+    .filter(session => session.id && Number.isFinite(session.timestamp))
+    .sort((a, b) => a.timestamp - b.timestamp);
+  const rangeStart = getHistoryRangeStart(period);
+  const sessions = history.filter(session => !rangeStart || session.timestamp >= rangeStart.getTime());
+  const unit = currentWeightUnit();
+  const labels = { "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", all: "all time" };
+  if (!sessions.length) {
+    const message = history.length
+      ? `No completed workouts in the last ${labels[period] || "selected period"}. Try a longer time range.`
+      : "Your completed workout volume will appear here after you finish your first session.";
+    target.innerHTML = `<div class="exercise-history-chart-empty">${escapeHTML(message)}</div>`;
+    return;
+  }
+
+  const plotSessions = sessions.map(session => ({ ...session, plotVolume: displayWeight(session.volumeKg) }));
+  const maxVolume = Math.max(...plotSessions.map(session => session.plotVolume));
+  const magnitude = maxVolume > 0 ? 10 ** Math.floor(Math.log10(maxVolume)) : 1;
+  const axisStep = magnitude / 5;
+  const axisMaximum = maxVolume > 0 ? Math.ceil(maxVolume / axisStep) * axisStep : 1;
+  const selected = sessions.find(session => session.id === selectedSessionId) || sessions.at(-1);
+  progressSelectedSessionId = selected.id;
+  const chartWidth = Math.max(320, sessions.length * 64);
+  const chartHeight = 180;
+  const plotLeft = 42, plotRight = chartWidth - 18, plotTop = 14, plotBottom = 144;
+  const xFor = index => sessions.length === 1 ? (plotLeft + plotRight) / 2
+    : plotLeft + index * (plotRight - plotLeft) / (sessions.length - 1);
+  const yFor = volume => plotBottom - (volume / axisMaximum) * (plotBottom - plotTop);
+  const points = plotSessions.map((session, index) => ({ session, x: xFor(index), y: yFor(session.plotVolume) }));
+  const linePath = points.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ");
+  const fullDate = date => date.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+  const shortDate = date => date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const formatVolume = value => formatWeight(value);
+
+  target.innerHTML = `
+    <div class="exercise-history-chart-axis-title">Training volume (${escapeHTML(unit)} × reps)</div>
+    <div class="exercise-history-line-chart-scroll" tabindex="0" aria-label="Interactive training volume line graph. Scroll horizontally to view more workout sessions.">
+      <div class="exercise-history-line-chart" style="width:${chartWidth}px">
+        <div class="exercise-history-line-y-axis" aria-hidden="true">
+          <span>${formatVolume(axisMaximum)}</span><span>${formatVolume(axisMaximum / 2)}</span><span>0</span>
+        </div>
+        <svg class="exercise-history-line-svg" viewBox="0 0 ${chartWidth} ${chartHeight}" role="group" aria-label="Completed training volume for each workout session">
+          <line x1="${plotLeft}" y1="${plotTop}" x2="${plotRight}" y2="${plotTop}" class="exercise-history-line-grid"/>
+          <line x1="${plotLeft}" y1="${(plotTop + plotBottom) / 2}" x2="${plotRight}" y2="${(plotTop + plotBottom) / 2}" class="exercise-history-line-grid"/>
+          <line x1="${plotLeft}" y1="${plotBottom}" x2="${plotRight}" y2="${plotBottom}" class="exercise-history-line-grid"/>
+          <path d="${linePath}" class="exercise-history-line-path"/>
+          ${points.map(({session,x,y}) => {
+            const isSelected = session.id === selected.id;
+            const description = `${fullDate(session.date)}: ${formatVolume(session.plotVolume)} ${unit} times reps — ${session.name}`;
+            return `<circle class="exercise-history-line-point ${isSelected ? "selected" : ""}" cx="${x}" cy="${y}" r="${isSelected ? 6 : 4.5}" data-progress-session-id="${escapeHTML(session.id)}" role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${escapeHTML(description)}"><title>${escapeHTML(description)}</title></circle>`;
+          }).join("")}
+        </svg>
+        <div class="exercise-history-line-dates">
+          ${points.map(({session}) => `<time datetime="${session.date.toISOString()}">${escapeHTML(shortDate(session.date))}</time>`).join("")}
+        </div>
+      </div>
+    </div>
+    <div class="exercise-history-axis-caption">Workout Date</div>
+    <div class="exercise-history-selected" aria-live="polite">
+      <div><span>SESSION DATE</span><strong>${escapeHTML(fullDate(selected.date))}</strong></div>
+      <div><span>${escapeHTML(selected.name)}</span><strong>${formatVolume(displayWeight(selected.volumeKg))} ${escapeHTML(unit)} × reps</strong></div>
+    </div>`;
+
+  const selectedPoint = target.querySelector(`[data-progress-session-id="${CSS.escape(selected.id)}"]`);
+  const scrollArea = target.querySelector(".exercise-history-line-chart-scroll");
+  if (selectedPoint && scrollArea) {
+    if (restorePointFocus) selectedPoint.focus({ preventScroll: true });
+    const desiredLeft = selectedPoint.getBoundingClientRect().left - scrollArea.getBoundingClientRect().left
+      + scrollArea.scrollLeft - (scrollArea.clientWidth - selectedPoint.getBoundingClientRect().width) / 2;
+    scrollArea.scrollLeft = Math.max(0, desiredLeft);
+  }
 }
 function renderGoals() {
   const goals=store.state.goals;
@@ -582,7 +786,7 @@ function addExercise() {
 }
 function openForm(eyebrow,title,submitLabel,fields,onSubmit) {
   $("#dialog-eyebrow").textContent=eyebrow;$("#dialog-title").textContent=title;$("#dialog-submit").textContent=submitLabel;
-  $("#dialog-fields").innerHTML=fields.map(field=>`<label class="field-label">${escapeHTML(field.label)}${field.type==="select"?`<select class="field-select" name="${field.name}">${field.options.map(o=>`<option value="${escapeHTML(o.value)}">${escapeHTML(o.label)}</option>`).join("")}</select>`:`<input class="field-input" name="${field.name}" type="${field.type||"text"}" ${field.required?"required":""} ${field.min!==undefined?`min="${field.min}"`:""} placeholder="${escapeHTML(field.placeholder||"")}">`}</label>`).join("");
+  $("#dialog-fields").innerHTML=fields.map(field=>`<label class="field-label">${escapeHTML(field.label)}${field.type==="select"?`<select class="field-select" name="${field.name}">${field.options.map(o=>`<option value="${escapeHTML(o.value)}">${escapeHTML(o.label)}</option>`).join("")}</select>`:`<input class="field-input" name="${field.name}" type="${field.type||"text"}" ${field.required?"required":""} ${field.min!==undefined?`min="${field.min}"`:""} ${field.step!==undefined?`step="${field.step}"`:field.type==="number"?`step="any"`:""} placeholder="${escapeHTML(field.placeholder||"")}">`}</label>`).join("");
   dialogSubmit=onSubmit;$("#entry-dialog").showModal();
 }
 $("#entry-form").addEventListener("submit",async event=>{
@@ -634,13 +838,37 @@ async function finishWorkout() {
 
 document.addEventListener("keydown", event => {
   const point = event.target.closest?.(".exercise-history-line-point[data-history-session-id]");
-  if (!point || (event.key !== "Enter" && event.key !== " ")) return;
-  event.preventDefault();
-  const screen = $("#exercise-detail-screen");
-  if (screen) renderExercisePerformanceChart(screen, screen.dataset.historyPeriod || "6m", point.dataset.historySessionId);
+  if (point && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    const screen = $("#exercise-detail-screen");
+    if (screen) renderExercisePerformanceChart(screen, screen.dataset.historyPeriod || "6m", point.dataset.historySessionId, true);
+    return;
+  }
+  const progressPoint = event.target.closest?.(".exercise-history-line-point[data-progress-session-id]");
+  if (progressPoint && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    renderProgressChart(progressHistoryPeriod, progressPoint.dataset.progressSessionId, true);
+  }
 });
 
 document.addEventListener("click",async event=>{
+  const progressPeriod = event.target.closest("[data-progress-period]");
+  if (progressPeriod) {
+    progressHistoryPeriod = progressPeriod.dataset.progressPeriod;
+    progressSelectedSessionId = null;
+    $$('[data-progress-period]').forEach(button => {
+      const active = button.dataset.progressPeriod === progressHistoryPeriod;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    renderProgressChart(progressHistoryPeriod);
+    return;
+  }
+  const progressPoint = event.target.closest("[data-progress-session-id]");
+  if (progressPoint) {
+    renderProgressChart(progressHistoryPeriod, progressPoint.dataset.progressSessionId);
+    return;
+  }
   const historyPeriod=event.target.closest("[data-history-period]");
   if(historyPeriod){
     const screen=$("#exercise-detail-screen");
@@ -672,6 +900,8 @@ document.addEventListener("click",async event=>{
   }
   const action=event.target.closest("[data-action]");if(!action)return;
   const {action:kind,id,exerciseId,setId}=action.dataset;
+  if(kind==="load-more-library") { libraryVisibleLimit += LIBRARY_PAGE_SIZE; renderExerciseLibrary(); }
+  if(kind==="retry-library-load") { void ensureExerciseLibraryLoaded(true); }
   if(kind==="start-workout")await startWorkout(false);
   if(kind==="start-starter")await startWorkout(true);
   if(kind==="create-routine")createRoutine();
@@ -682,7 +912,7 @@ document.addEventListener("click",async event=>{
   if(kind==="show-history")$("#history-list").scrollIntoView({behavior:"smooth",block:"center"});
   if(kind==="add-exercise")openExerciseLibrary("active");
   if(kind==="exercise-details"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise)showExerciseDetails(exercise);}
-  if(kind==="close-exercise-details"){const screen=$("#exercise-detail-screen");if(screen)screen.remove();document.body.classList.remove("exercise-detail-open");}
+  if(kind==="close-exercise-details"){closeActiveExerciseDetails?.();}
   if(kind==="select-library-exercise"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise)await addLibraryExercise(exercise);}
   if(kind==="reset-library-filters"){
     ["library-muscle","library-equipment","library-type"].forEach(filterId=>{$("#"+filterId).value="all";});
@@ -734,10 +964,37 @@ function setUpdateStatus(message, state = "info") {
   status.dataset.state = state;
 }
 
+function updateCanSafelyReload() {
+  const entryDialogOpen = $("#entry-dialog")?.open === true;
+  const editingWorkoutField = document.activeElement?.matches?.("[data-field], input, textarea, select") === true;
+  return !entryDialogOpen
+    && !store.state.activeWorkout
+    && !store.hasUnsavedChanges
+    && !store.conflictDetected
+    && !store.recoveryRequired
+    && !editingWorkoutField;
+}
+
+function showAvailableUpdate() {
+  if (!appWorkerRegistration?.waiting || !navigator.serviceWorker.controller) return false;
+  const button = $("#apply-update-button");
+  if (button) button.hidden = false;
+  setUpdateStatus("A new version is ready. Apply it when you have finished your current workout and closed any open forms.", "success");
+  return true;
+}
+
 function activateAvailableUpdate() {
   const waitingWorker = appWorkerRegistration?.waiting;
   if (!waitingWorker) return false;
-  setUpdateStatus("A new version is ready. Applying it now…", "success");
+  if (!updateCanSafelyReload()) {
+    setUpdateStatus("Update ready, but it has been paused to protect your work. Finish the active workout, close open forms, and resolve any unsaved changes before applying it.", "warning");
+    return false;
+  }
+  if (!confirm("A new version of Hustle Fitness is ready. Apply the update and reload the app now?")) {
+    setUpdateStatus("Update is ready and will remain available until you choose to apply it.", "info");
+    return false;
+  }
+  setUpdateStatus("Applying the update…", "success");
   appReloadingForUpdate = true;
   waitingWorker.postMessage({ type: "SKIP_WAITING" });
   return true;
@@ -749,7 +1006,7 @@ function observeInstallingWorker(worker) {
   setUpdateStatus("A new version was found. Downloading app files…", "loading");
   worker.addEventListener("statechange", () => {
     if (worker.state === "installed") {
-      if (navigator.serviceWorker.controller) activateAvailableUpdate();
+      if (navigator.serviceWorker.controller) showAvailableUpdate();
       else setUpdateStatus("Hustle Fitness is ready for offline use.", "success");
     } else if (worker.state === "redundant") {
       setUpdateStatus("The update could not be installed. Please try again.", "error");
@@ -774,7 +1031,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       });
       await appWorkerRegistration.update();
       if (appWorkerRegistration.waiting && navigator.serviceWorker.controller) {
-        activateAvailableUpdate();
+        showAvailableUpdate();
       } else if (appWorkerRegistration.installing) {
         observeInstallingWorker(appWorkerRegistration.installing);
       } else {
@@ -793,6 +1050,9 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     }
   });
 }
+
+const applyUpdateButton = $("#apply-update-button");
+applyUpdateButton?.addEventListener("click", () => activateAvailableUpdate());
 
 const refreshAppButton = $("#refresh-app-button");
 refreshAppButton?.addEventListener("click", async () => {
@@ -819,7 +1079,7 @@ refreshAppButton?.addEventListener("click", async () => {
 
     await appWorkerRegistration.update();
     if (appWorkerRegistration.waiting && navigator.serviceWorker.controller) {
-      activateAvailableUpdate();
+      showAvailableUpdate();
     } else if (appWorkerRegistration.installing) {
       const installingWorker = appWorkerRegistration.installing;
       observeInstallingWorker(installingWorker);
@@ -835,7 +1095,7 @@ refreshAppButton?.addEventListener("click", async () => {
         finish();
       });
       if (appWorkerRegistration.waiting && navigator.serviceWorker.controller) {
-        activateAvailableUpdate();
+        showAvailableUpdate();
       } else if (installingWorker.state === "installed") {
         setUpdateStatus("Hustle Fitness is ready for offline use. Reload the app to finish first-time setup.", "success");
       } else if (!appWorkerRegistration.installing) {
@@ -856,10 +1116,21 @@ refreshAppButton?.addEventListener("click", async () => {
 let installPrompt=null;
 window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();installPrompt=event;$("#install-button").hidden=false;});
 $("#install-button").addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("#install-button").hidden=true;});
-initializeLibraryFilters();
 ["library-search","library-muscle","library-equipment","library-type"].forEach(id => {
   const control = $("#"+id);
-  control.addEventListener(id === "library-search" ? "input" : "change", renderExerciseLibrary);
+  control.addEventListener(id === "library-search" ? "input" : "change", () => {
+    libraryVisibleLimit = LIBRARY_PAGE_SIZE;
+    if (id === "library-search") {
+      clearTimeout(librarySearchTimer);
+      librarySearchTimer = setTimeout(renderExerciseLibrary, 140);
+    } else {
+      renderExerciseLibrary();
+    }
+  });
+});
+void migrateLegacyFoodDates().then(() => {
+  if (currentRoute === "nutrition") renderNutrition();
+  updateDataIntegrityPanel("food-date-migration");
 });
 navigate(location.hash.slice(1)||"home");
 

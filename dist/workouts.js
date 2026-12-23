@@ -52,6 +52,40 @@ export function localDateKey(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
+/**
+ * Convert a legacy toLocaleDateString() value into a stable local calendar key.
+ * The old release did not save the locale, so callers supply the current browser
+ * locale and retain the original string whenever parsing cannot be validated.
+ */
+export function parseLocaleDateKey(value, locale = "en-US") {
+  const input = String(value ?? "").trim();
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input);
+  if (isoMatch) {
+    const [, year, month, day] = isoMatch;
+    const parsed = new Date(Number(year), Number(month) - 1, Number(day));
+    return parsed.getFullYear() === Number(year) && parsed.getMonth() === Number(month) - 1 && parsed.getDate() === Number(day)
+      ? input : null;
+  }
+
+  const tokens = input.match(/\d+/g);
+  if (!tokens || tokens.length !== 3) return null;
+  try {
+    const order = new Intl.DateTimeFormat(locale, { year: "numeric", month: "numeric", day: "numeric" })
+      .formatToParts(new Date(2006, 10, 22))
+      .filter(part => ["year", "month", "day"].includes(part.type))
+      .map(part => part.type);
+    if (order.length !== 3 || !order.includes("year") || !order.includes("month") || !order.includes("day")) return null;
+    const components = Object.fromEntries(order.map((key, index) => [key, Number(tokens[index])]));
+    const { year, month, day } = components;
+    if (![year, month, day].every(Number.isInteger) || year < 1000 || month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const parsed = new Date(year, month - 1, day);
+    if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day) return null;
+    return localDateKey(parsed);
+  } catch {
+    return null;
+  }
+}
+
 export const POUNDS_PER_KILOGRAM = 2.2046226218;
 
 /** Convert a user-facing weight to the app's canonical kilogram storage unit. */

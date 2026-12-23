@@ -1,40 +1,44 @@
 # Deployment
 
-## GitHub Pages (recommended for the current repository)
+## GitHub Pages (current static deployment)
 
-- The app entry point and `service-worker.js` are located at the repository root.
-- `package.json` has no third-party dependencies. `package-lock.json` is committed so `npm ci` and npm caching work in GitHub Actions.
-- `npm run build` copies the eight deployable files into `dist/`.
-- `.github/workflows/deploy.yml` installs the project, builds `dist/`, uploads the Pages artifact, and deploys it.
-- When using `actions/deploy-pages`, set repository **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.
-- Confirm the workflow is green before testing the live site.
+- `index.html` and `service-worker.js` are at the site root so the worker scope matches the published application path.
+- `npm run build` copies 12 public app files and the complete `data/` directory into `dist/`.
+- The GitHub Actions workflow builds `dist/`, uploads it as the Pages artifact, and deploys it.
+- Workflow actions are pinned to reviewed full commit SHAs. Refresh those pins through a documented review process rather than switching back to movable tags.
+- Set repository **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.
+- Confirm the deployment workflow is green before testing the published app.
 
-## Static branch deployment
+## PWA updates and offline behavior
 
-The app files are also directly available at the repository root, so they can be served from a branch-root Pages configuration. The recommended current setup is the Actions workflow, not two competing deployment methods.
+- The service worker is deployed alongside `index.html` and its cache version increments with each app release.
+- The worker precaches the application shell and exercise dataset, keeps cache writes alive with `event.waitUntil()`, uses the cached shell for offline navigation and server-side 5xx failures, and preserves genuine 404 responses.
+- The app checks for updates at startup and when returning to the foreground. Settings includes a manual update check.
+- A new worker is not activated automatically. The user must choose **Apply update**, confirm the reload, and be in a safe state: no active workout, open entry form, focused edit field, unsaved write, recovery state, or data conflict.
+- M13 install instructions are intentionally not expanded here; the product roadmap targets native iOS and Android distribution rather than relying on PWA installation as the final consumer release.
 
-## PWA updates
+## Security and local development
 
-- `service-worker.js` is deployed at `/Hustle_Fitness/service-worker.js`, at the same level as `index.html`.
-- Every release increments `CACHE_VERSION` in `service-worker.js`.
-- The worker precaches the root app shell, activates updates, deletes older Hustle Fitness caches, and claims open clients.
-- The app checks for updates at startup and when returning to the foreground. Settings includes a manual check.
-- An update can only be installed after the hosting provider has successfully published it.
+- `index.html` declares a same-origin script policy and restrictive document CSP. Inline styles remain allowed because the current UI emits carefully constrained dynamic style attributes; `unsafe-eval` is not permitted.
+- The Node development server binds to `127.0.0.1` by default, accepts only GET/HEAD, serves a restricted public-file extension set, and denies dotfiles and hidden directories. Set `HOST` explicitly only when network exposure is intended.
+- This development server is not a production host. Hosting-provider response headers may require separate configuration; the HTML CSP meta policy is the in-document baseline.
 
 ## Local commands
 
 ```bash
 npm ci
+npm test
+npm run validate:exercises
 npm run build
 npm start
 ```
 
-No build-time network download or bundler is required.
+The server opens at `http://127.0.0.1:4173`. To preview generated files, use `npm run preview`.
 
 ## Vercel
 
 Use `npm run build` as the build command and `dist` as the output directory.
 
-## Capacitor
+## Capacitor / native app
 
-`capacitor.config.json` preserves the intended future native app identity and points to `dist`. Capacitor packages/native projects are not part of this dependency-free web release. Native setup must be added and tested when the project enters the iOS/Android phase.
+`capacitor.config.json` preserves the intended future native app identity and points to `dist`. Capacitor packages and native iOS/Android projects are not included in this dependency-free web release. Native project creation, signing, permissions, packaging, and device testing remain separate work before App Store or Google Play submission.

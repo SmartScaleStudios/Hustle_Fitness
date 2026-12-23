@@ -1,39 +1,35 @@
 # Features and implementation roadmap
 
-## Implemented in this development build
+## Implemented in v0.11.0
 
-- Mobile-first PWA shell with Home, Workouts, Nutrition, Progress, Goals, and Settings.
+- Mobile-first PWA shell with Home, Workouts, Exercise Library, Nutrition, Progress, Goals, and Settings.
 - Active workout foundation: start, starter session, exercise entry, editable sets, completion, elapsed timer, finish/discard, and local persistence.
-- Custom routines: create, edit, delete, and start saved routines.
-- Food journal with user-entered calories and macro totals.
+- Custom routines: create, edit, delete, start saved routines, and add multiple exercises from the library using separate newline-delimited entries.
+- Exercise Library backed by 872 structurally complete candidate records from the source dataset; catalog fetch is lazy, parsed data is cached in memory, search is debounced, and 60 cards are rendered per page.
+- Full exercise-card tap/click targets with desktop hover/focus feedback and touch-friendly hit areas.
+- Exercise details with metadata, movement instructions, individual performance history, keyboard-accessible chart points, Escape close, focus trapping, and focus restoration.
+- Exercise-specific strength progression line chart with selectable session points and 1M / 3M / 6M / 1Y / All filters.
+- Progress overview with interactive per-workout completed training-volume line chart and the same time filters.
+- Food journal with decimal nutrition inputs and local `YYYY-MM-DD` calendar keys, including conservative migration of recognizable legacy locale-formatted dates.
 - Goals with categories, descriptions, current/target values, units, deadlines, progress check-ins, editing, deletion, and filters.
-- Basic workout history and summary metrics.
-- Installable PWA manifest, root-scoped service worker, offline app shell, automatic update checks, and manual update control.
-- Dependency-free GitHub Pages build output.
+- Local data persistence protections: failed-write visibility, corrupt-data backup, recovery export, stale-tab conflict detection, canonical kg weight storage, and explicit legacy-unit migration.
+- Nested workout/routine record validation with malformed record quarantine and recovery export.
+- PWA app-shell precache, cache-write lifetime handling, selected server-error navigation fallback, deferred user-confirmed update activation, and 192/512 PNG manifest icons.
+- Restrictive document Content Security Policy, hardened loopback-only development server, full-SHA-pinned GitHub Actions, and dependency-free GitHub Pages build.
 
 ## Not yet implemented
 
-- Full searchable exercise library with licensed demonstrations.
+- Native iOS and Android projects, App Store / Google Play signing, packaging, and device release processes.
+- Backend accounts, authentication, secure cloud data storage, cross-device sync, or cloud backups.
 - Drag-and-drop exercise reordering, swipe-to-remove, and Undo.
 - Rest timer controls and timer persistence/background behavior.
-- Workout pause/resume and complete recovery UX.
+- Workout pause/resume and full recovery UX.
 - Historical workout editing/deletion, calendar/search/filter history, and detailed workout summaries.
 - Six personal-record categories and recalculation after edits/deletions.
 - Nutrition targets, verified food database, barcode scanning, and meal plans.
-- Advanced Progress charts and comparisons.
-- Accounts, secure backend, cloud sync, and backups.
-- Production security/privacy/accessibility audit and native-device QA.
+- Advanced comparisons, body measurements, and additional progress analytics beyond the session-volume and exercise-strength charts.
+- Expert review of the exercise catalog's anatomical classifications, instructions, and coaching content.
 
 ## Delivery rule
 
-Every release must include the complete project, a version bump, updated service-worker cache version, and verification of the deployment output. Do not mark a feature complete until it has been implemented and tested.
-
-
-## Exercise Library (v0.8.0)
-- Built-in catalog of 36 movements.
-- Live text search across exercise name, primary/secondary muscles, equipment, and type.
-- Filters for primary muscle group, equipment, and exercise type.
-- Exercise details include coaching instructions and muscle/equipment metadata.
-- Select an exercise into an active workout or into a custom workout draft.
-- Catalog is bundled locally; no external API or account is required.
-\n\n## Exercise database (v0.9.0)\nThe library reads canonical records from `data/exercises.json`. Source records are structurally screened and quality issues are tracked separately. Structural checks do not replace expert verification; the 500 verified-exercise release gate remains closed until expert review records are added.\n
+Every release must include the complete project, a version bump, updated service-worker cache version, current documentation, and verification of the production build. A feature is not considered device-verified until it has been exercised in the supported browser/device environments.
