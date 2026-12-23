@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.14
+- Standardized exercise-title presentation across the library and removed equipment suffixes that merely repeat equipment already named in the title.
+- Applied consistent title capitalization to primary and secondary muscle labels in exercise details, library cards, and routine selection.
+- Removed the redundant “Muscles worked” heading while retaining the Muscle Focus eyebrow and Primary/Secondary labels.
+- Added shared formatting helpers and whole-catalog formatting tests so future catalog records follow the same display rules.
+
+
 ## 0.10.13
 - Corrected release metadata across the app, package files, documentation, and service-worker cache so deployed builds identify as v0.10.13.
 - Bound the Exercise Details “Add to workout” action directly to its selected exercise and captured the originating workout context, with an explicit pending state and visible error handling.

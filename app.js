@@ -1,5 +1,6 @@
 import { AppStore } from "./store.js";
 import { exerciseLibrary } from "./exercise-library.js";
+import { formatDisplayLabel, formatMuscleName } from "./exercise-formatting.js";
 import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise, appendRoutineExerciseLine } from "./workouts.js";
 
 const store = new AppStore();
@@ -16,18 +17,6 @@ let libraryReturnRoute = "active";
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
-}
-// Normalize visible labels while preserving canonical values used by filters and storage.
-function formatDisplayLabel(value) {
-  return String(value ?? "").replace(/\\b\\w/g, char => char.toUpperCase());
-}
-function getExerciseDisplayName(exercise) {
-  const equipment = String(exercise.equipment || "").trim().toLowerCase();
-  const variant = /barbell/.test(equipment) ? "Barbell"
-    : /dumbbell/.test(equipment) ? "Dumbbell"
-    : /cable/.test(equipment) ? "Cables" : "";
-  if (!variant || new RegExp(`\\\\b${variant.replace(/s$/, "s?")}\\\\b`, "i").test(exercise.name)) return exercise.name;
-  return `${exercise.name} (${variant})`;
 }
 function showToast(message) {
   const toast = $("#toast"); toast.textContent = message; toast.classList.add("show");
@@ -297,7 +286,7 @@ function renderExerciseLibrary() {
   $("#library-list").innerHTML = filtered.length ? filtered.map(ex => `
     <article class="library-card exercise-library-tile">
       <button class="library-card-main" type="button" data-action="exercise-details" data-id="${ex.id}" aria-label="View ${escapeHTML(ex.name)} details">
-        <span class="library-card-copy"><strong>${escapeHTML(getExerciseDisplayName(ex))}</strong><small>${escapeHTML(formatDisplayLabel(ex.muscle))}</small></span>
+        <span class="library-card-copy"><strong>${escapeHTML(ex.name)}</strong><small>${escapeHTML(formatDisplayLabel(ex.muscle))}</small></span>
       </button>
     </article>`).join("") : empty("No exercises match those filters. Try a different search.");
 }
@@ -386,7 +375,7 @@ function showExerciseDetails(exercise) {
   const priorSessions = performance.sessions;
   const last = performance.lastSession;
   const unit = currentWeightUnit();
-  const muscles = exercise.primaryMuscles?.length ? exercise.primaryMuscles : [exercise.muscle].filter(Boolean);
+  const muscles = exercise.primaryMuscleLabels?.length ? exercise.primaryMuscleLabels : (exercise.primaryMuscles?.length ? exercise.primaryMuscles.map(formatMuscleName) : [exercise.muscle].filter(Boolean).map(formatMuscleName));
   const overlay = document.createElement("section");
   overlay.className = "exercise-detail-screen";
   overlay.id = "exercise-detail-screen";
@@ -396,11 +385,14 @@ function showExerciseDetails(exercise) {
   // Source records sometimes store line breaks as literal \n sequences; normalize both forms.
   const safeInstructions = (exercise.instructions || "Instructions have not yet been added for this exercise.")
     .replace(/\\n/g, "\n").split(/\n+/).map(line => line.trim()).filter(Boolean);
-  const secondaryMuscles = (Array.isArray(exercise.secondaryMuscles)
-    ? exercise.secondaryMuscles
-    : String(exercise.secondary || "").split(/[,;|]/).map(value => value.trim()).filter(Boolean))
-    .filter(value => value && !/^(not specified|none|n\/a)/i.test(value));
-  const exerciseHeading = getExerciseDisplayName(exercise);
+  const secondaryMuscles = exercise.secondaryMuscleLabels?.length
+    ? exercise.secondaryMuscleLabels
+    : (Array.isArray(exercise.secondaryMuscles)
+      ? exercise.secondaryMuscles
+      : String(exercise.secondary || "").split(/[,;|]/).map(value => value.trim()).filter(Boolean))
+      .filter(value => value && !/^(not specified|none|n\/a)/i.test(value))
+      .map(formatMuscleName);
+  const exerciseHeading = exercise.name;
   overlay.innerHTML = `
     <header class="exercise-detail-header">
       <button class="icon-button" type="button" data-action="close-exercise-details" aria-label="Back to exercise library">←</button>
@@ -418,9 +410,9 @@ function showExerciseDetails(exercise) {
       </nav>
       <section class="exercise-detail-panel active" id="detail-panel-summary" role="tabpanel" aria-labelledby="detail-tab-summary" data-detail-panel="summary">
         <section class="exercise-detail-section">
-          <div class="exercise-detail-section-heading"><div><p class="eyebrow">MUSCLE FOCUS</p><h2>Muscles worked</h2></div></div>
-          <div class="exercise-muscle-group"><strong>Primary</strong><div class="exercise-muscle-chips">${muscles.map(muscle=>`<span>${escapeHTML(muscle)}</span>`).join("") || "<span>Not specified</span>"}</div></div>
-          ${secondaryMuscles.length ? `<div class="exercise-muscle-group"><strong>Secondary</strong><div class="exercise-muscle-chips">${secondaryMuscles.map(muscle=>`<span>${escapeHTML(formatDisplayLabel(muscle))}</span>`).join("")}</div></div>` : ""}
+          <div class="exercise-detail-section-heading"><p class="eyebrow">MUSCLE FOCUS</p></div>
+          <div class="exercise-muscle-group"><strong>Primary</strong><div class="exercise-muscle-chips">${muscles.map(muscle=>`<span>${escapeHTML(formatMuscleName(muscle))}</span>`).join("") || "<span>Not specified</span>"}</div></div>
+          ${secondaryMuscles.length ? `<div class="exercise-muscle-group"><strong>Secondary</strong><div class="exercise-muscle-chips">${secondaryMuscles.map(muscle=>`<span>${escapeHTML(muscle)}</span>`).join("")}</div></div>` : ""}
         </section>
         <section class="exercise-detail-section exercise-performance-section">
           <div class="exercise-detail-section-heading"><div><p class="eyebrow">YOUR TRAINING</p><h2>Performance History</h2></div><span class="exercise-detail-count">${priorSessions.length} sessions</span></div>

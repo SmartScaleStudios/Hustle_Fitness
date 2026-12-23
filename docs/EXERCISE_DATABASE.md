@@ -25,3 +25,15 @@ The source is licensed for redistribution, but its records have not been indepen
 
 ## Repeatable validation
 Run `npm run validate:exercises`. The script writes `data/validation-latest.json`.
+
+## Exercise naming and muscle-label display standard
+
+The exercise catalog retains its canonical source names and muscle identifiers. The app applies shared display formatting through `exercise-formatting.js` before presenting catalog records:
+
+- Exercise titles use consistent title casing and whitespace. Common connector words remain lowercase except when they begin a title; compound words after hyphens are capitalized.
+- A trailing parenthetical is removed only when it repeats the equipment already named in the title (for example, `Dumbbell Bench Press (Dumbbell)`). Grip, stance, style, response, and movement variations remain part of the title.
+- Primary and secondary muscle labels use title capitalization, while the underlying canonical muscle values remain unchanged for filtering and classification.
+- Exercise library cards, detail screens, and routine-library selection use the same normalized display fields.
+
+New catalog records inherit these rules automatically through the exercise-library adapter. Run `npm run test:exercise-formatting` to audit formatting across the complete source catalog.
+
