@@ -1,4 +1,4 @@
-# Hustle Fitness — PWA v0.12.0
+# Hustle Fitness — PWA v0.12.1
 
 A mobile-first fitness Progressive Web App built with HTML, CSS, vanilla JavaScript modules, browser storage, and a static exercise catalog. This release consolidates the audited remediation batches while keeping the current dependency-free architecture.
 
@@ -7,7 +7,7 @@ A mobile-first fitness Progressive Web App built with HTML, CSS, vanilla JavaScr
 - Home dashboard and navigation.
 - Workout sessions, starter workout, and a dedicated custom-workout builder with workout notes, library search, multiple exercise cards, reorder controls, per-set reps/weights, editing, and local workout history.
 - Exercise Library with 872 structurally complete candidate records (887 imported source records), lazy catalog loading, search, filters, paginated results, full-card tap targets, and exercise details.
-- Individual exercise history with selectable chart points, session details, keyboard support, and 1M / 3M / 6M / 1Y / All filters.
+- Individual exercise history with large, directly-bound selectable chart points, session details, touch and keyboard support, and 1M / 3M / 6M / 1Y / All filters.
 - Progress dashboard with an interactive training-volume line chart, selectable workout sessions, date/performance details, and the same time filters.
 - Food journal with decimal macro values and locale-independent local date keys. Unambiguous legacy date values are migrated while their original strings are retained.
 - Goals, settings, local recovery/export controls, canonical kg weight storage, and guarded PWA update handling.
@@ -18,7 +18,7 @@ The ZIP contains the complete source project, exercise data and provenance, docu
 
 ## Publish to your existing GitHub repository
 
-1. Extract this ZIP and open the `Hustle-Fitness-v0.12.0` folder.
+1. Extract this ZIP and open the `Hustle-Fitness-v0.12.1` folder.
 2. Upload the **contents inside that folder** to the root of your existing `Hustle_Fitness` repository, replacing files with the same names. Do not upload the outer folder as a nested directory.
 3. Preserve the included `.github/workflows/deploy.yml`. If your upload method omits hidden folders, keep the existing repository workflow or add the included workflow through GitHub's repository editor.
 4. In GitHub, set Pages to use **GitHub Actions** as its deployment source.
@@ -28,7 +28,7 @@ The workflow actions are pinned to reviewed full commit SHAs. The visible `deplo
 
 ## Verify the deployment
 
-After the Pages workflow succeeds, confirm the app displays **0.12.0** and these resources load:
+After the Pages workflow succeeds, confirm the app displays **0.12.1** and these resources load:
 
 - `https://smartscalestudios.github.io/Hustle_Fitness/`
 - `https://smartscalestudios.github.io/Hustle_Fitness/service-worker.js`

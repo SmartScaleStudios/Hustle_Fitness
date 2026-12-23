@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
+
+assert.match(app, /data-history-session-id=.*role="button" tabindex="0"/, "exercise history points must be keyboard-focusable controls");
+assert.match(app, /r="13" data-history-session-id/, "exercise history points must have mobile-friendly hit areas");
+assert.match(app, /point\.addEventListener\("click"/, "exercise history points must have a direct click handler");
+assert.match(app, /point\.addEventListener\("keydown"/, "exercise history points must support keyboard activation");
+assert.match(app, /renderExercisePerformanceChart\(screen, screen\.dataset\.historyPeriod \|\| period, point\.dataset\.historySessionId, true\)/, "selecting a point must update the selected session and restore focus");
+assert.match(styles, /\.exercise-history-line-point\{fill:transparent;stroke:transparent;[^}]*pointer-events:all/, "the full point hit area must receive pointer input");
+assert.match(styles, /\.exercise-history-line-point-visual\.selected/, "the selected data point must have a visible selected state");
+
+console.log("Exercise Details chart interaction tests passed.");

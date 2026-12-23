@@ -230,7 +230,7 @@ function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId
           ${points.map(({session,x,y}) => {
             const isSelected = session.id === selected.id;
             const description = `${fullDate(session.date)}: ${formatWeight(session.plotWeight)} ${unit}, ${session.heaviestSet.reps} reps`;
-            return `<circle class="exercise-history-line-point ${isSelected ? "selected" : ""}" cx="${x}" cy="${y}" r="${isSelected ? 6 : 4.5}" data-history-session-id="${escapeHTML(session.id)}" role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${escapeHTML(description)}"><title>${escapeHTML(description)}</title></circle>`;
+            return `<circle class="exercise-history-line-point" cx="${x}" cy="${y}" r="13" data-history-session-id="${escapeHTML(session.id)}" role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${escapeHTML(description)}"><title>${escapeHTML(description)}</title></circle><circle class="exercise-history-line-point-visual ${isSelected ? "selected" : ""}" cx="${x}" cy="${y}" r="${isSelected ? 6 : 4.5}" aria-hidden="true"/>`;
           }).join("")}
         </svg>
         <div class="exercise-history-line-dates">
@@ -244,7 +244,24 @@ function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId
       <div><span>HEAVIEST SET</span><strong>${formatWeight(displayWeight(selected.heaviestSet.weight))} ${escapeHTML(unit)} × ${selected.heaviestSet.reps} reps</strong></div>
     </div>`;
 
-  const selectedPoint = target.querySelector('[data-history-session-id].selected');
+  // Bind the exercise chart's own hit targets directly. This keeps point interaction
+  // reliable inside the dynamically-created details overlay and gives touch users
+  // a generous target without changing the visible graph styling.
+  target.querySelectorAll("[data-history-session-id]").forEach(point => {
+    point.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      renderExercisePerformanceChart(screen, screen.dataset.historyPeriod || period, point.dataset.historySessionId, true);
+    });
+    point.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      event.stopPropagation();
+      renderExercisePerformanceChart(screen, screen.dataset.historyPeriod || period, point.dataset.historySessionId, true);
+    });
+  });
+
+  const selectedPoint = target.querySelector('[data-history-session-id][aria-pressed="true"]');
   const scrollArea = target.querySelector(".exercise-history-line-chart-scroll");
   if (selectedPoint && scrollArea) {
     if (restorePointFocus) selectedPoint.focus({ preventScroll: true });

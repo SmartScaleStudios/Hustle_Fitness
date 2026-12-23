@@ -283,9 +283,10 @@ body.exercise-detail-open{overflow:hidden}
 .exercise-history-line-svg{display:block;height:180px;overflow:visible}
 .exercise-history-line-grid{stroke:var(--line);stroke-width:1}
 .exercise-history-line-path{fill:none;stroke:var(--red);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.exercise-history-line-point{fill:var(--surface);stroke:var(--red);stroke-width:2.5;cursor:pointer;outline:none}
-.exercise-history-line-point.selected{fill:var(--red);stroke:#f4b0b7;stroke-width:2}
-.exercise-history-line-point:focus{stroke:#fff;stroke-width:3}.progress-performance-section{margin-top:28px;padding:20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.02),transparent 72%),var(--surface)}.progress-performance-section .exercise-history-chart-heading{margin:0 0 16px}.progress-performance-section .exercise-history-chart-heading h2{margin:0 0 6px}.progress-performance-section .exercise-history-chart-heading p{margin:8px 0 0;font-size:12px}.update-actions{display:flex;gap:10px;flex-wrap:wrap}.update-actions [hidden]{display:none}@media(max-width:620px){.update-actions{width:100%;flex-direction:column}.progress-performance-section{padding:14px}}
+.exercise-history-line-point{fill:transparent;stroke:transparent;stroke-width:1;cursor:pointer;pointer-events:all;outline:none;touch-action:manipulation}
+.exercise-history-line-point:focus-visible{stroke:rgba(255,255,255,.5);stroke-width:1.5}
+.exercise-history-line-point-visual{fill:var(--surface);stroke:var(--red);stroke-width:2.5;pointer-events:none}
+.exercise-history-line-point-visual.selected{fill:var(--red);stroke:#f4b0b7;stroke-width:2}.progress-performance-section{margin-top:28px;padding:20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.02),transparent 72%),var(--surface)}.progress-performance-section .exercise-history-chart-heading{margin:0 0 16px}.progress-performance-section .exercise-history-chart-heading h2{margin:0 0 6px}.progress-performance-section .exercise-history-chart-heading p{margin:8px 0 0;font-size:12px}.update-actions{display:flex;gap:10px;flex-wrap:wrap}.update-actions [hidden]{display:none}@media(max-width:620px){.update-actions{width:100%;flex-direction:column}.progress-performance-section{padding:14px}}
 .exercise-history-line-dates{display:flex;justify-content:space-between;gap:0;padding:0 8px 0 4px;margin-top:-1px}
 .exercise-history-line-dates time{flex:1;min-width:0;text-align:center;white-space:nowrap;color:var(--muted);font-size:9px;font-variant-numeric:tabular-nums}
 @media(max-width:420px){.exercise-history-line-chart{min-height:198px}.exercise-history-line-svg{height:170px}.exercise-history-line-y-axis{bottom:51px}}

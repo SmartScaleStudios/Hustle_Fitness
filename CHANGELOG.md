@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.12.1 — Exercise Details chart interaction fix
+
+- Fixed Exercise Details graph point selection by binding click and keyboard handlers directly to each dynamically rendered point.
+- Increased invisible point hit areas for reliable mobile tapping while preserving the existing visible chart style.
+- Ensured selecting a point updates the session detail panel, selected-point styling, and keyboard focus just like the Progress chart.
+- Added automated regression coverage for direct point interaction, keyboard activation, hit areas, and selected-state styling.
+
 ## v0.12.0 — Custom workout builder and exercise history interaction
 
 - Replaced the custom-workout popup and multiline exercise syntax with a dedicated builder screen that keeps the existing Hustle Fitness theme and components.
