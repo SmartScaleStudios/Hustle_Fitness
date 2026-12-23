@@ -1,4 +1,4 @@
-# Hustle Fitness — PWA v0.10.14
+# Hustle Fitness — PWA v0.10.15
 
 A mobile-first fitness Progressive Web App. This release keeps the application files in the repository root so GitHub Pages can serve the site and service worker directly, without requiring Vite or another bundler. A tiny Node.js build script also creates `dist/` for the existing GitHub Actions Pages workflow.
 
@@ -13,7 +13,7 @@ A mobile-first fitness Progressive Web App. This release keeps the application f
 
 ## Publish to your existing GitHub repository
 
-1. Extract this ZIP. Open the `hustle-fitness-v0.10.14` folder.
+1. Extract this ZIP. Open the `hustle-fitness-v0.10.15` folder.
 2. Upload the **contents inside that folder** to the root of your existing `Hustle_Fitness` repository, replacing files with the same names. Do not upload the outer folder as a nested folder.
 3. Keep your existing `.github/workflows/deploy.yml` workflow in the repository. The included `package-lock.json` and dependency-free `npm run build` are designed to work with the existing workflow even when it runs `npm ci` and enables npm caching.
 4. In GitHub, Pages should use **GitHub Actions** as its deployment source if you are using the included `deploy-pages` workflow.
@@ -56,4 +56,4 @@ Workout, nutrition, goal, and preference data is stored in this browser's local 
 This is a development PWA, not a production fitness service. There is no account system, secure backend, cloud backup, verified food database, barcode scanning, or native App Store/Play Store package. The full approved workout roadmap is documented in `docs/APPROVED_WORKOUT_REQUIREMENTS.md`; not every item in that roadmap is implemented yet.
 
 
-Exercise data: see `docs/EXERCISE_DATABASE.md` for provenance, licensing, validation counts, and strict expert-verification status. Library display rules and the v0.10.14 catalog audit are documented in `docs/EXERCISE_FORMATTING_AUDIT.md`. Run `npm run test:exercise-formatting` to verify presentation rules across the complete catalog.
+Exercise data: see `docs/EXERCISE_DATABASE.md` for provenance, licensing, validation counts, and strict expert-verification status. Library display rules and the v0.10.15 catalog audit are documented in `docs/EXERCISE_FORMATTING_AUDIT.md`. Run `npm run test:exercise-formatting` to verify presentation rules across the complete catalog.

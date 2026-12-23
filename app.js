@@ -1,7 +1,7 @@
 import { AppStore } from "./store.js";
 import { exerciseLibrary } from "./exercise-library.js";
 import { formatDisplayLabel, formatMuscleName } from "./exercise-formatting.js";
-import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise, appendRoutineExerciseLine } from "./workouts.js";
+import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise, appendRoutineExerciseLine, localDateKey } from "./workouts.js";
 
 const store = new AppStore();
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -136,7 +136,7 @@ function fmt(value) { return Math.round(Number(value)||0).toLocaleString(); }
 function formatWeight(value) {
   return Number(value).toLocaleString(undefined, { maximumFractionDigits: 1 });
 }
-function todayKey() { return new Date().toLocaleDateString(); }
+function todayKey() { return localDateKey(); }
 
 function getHistoryRangeStart(period, now = new Date()) {
   const monthsByPeriod = { "1m": 1, "3m": 3, "6m": 6, "1y": 12 };
@@ -864,3 +864,4 @@ initializeLibraryFilters();
 navigate(location.hash.slice(1)||"home");
 
 $("#dialog-cancel").addEventListener("click",()=>$("#entry-dialog").close());
+$("#dialog-close").addEventListener("click",()=>$("#entry-dialog").close());

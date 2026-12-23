@@ -18,6 +18,7 @@ const emptyState = () => ({
   activeWorkout: null,
   workouts: [],
   routines: [],
+  quarantinedRecords: [],
   foods: [],
   goals: []
 });
@@ -26,19 +27,68 @@ function clone(value) {
   return structuredClone(value);
 }
 
+function isRecord(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function validateSet(set) {
+  return isRecord(set)
+    && (set.id === undefined || typeof set.id === "string" || typeof set.id === "number")
+    && (set.weight === undefined || Number.isFinite(Number(set.weight)))
+    && (set.reps === undefined || Number.isFinite(Number(set.reps)))
+    && (set.completed === undefined || typeof set.completed === "boolean");
+}
+
+function validateWorkout(workout) {
+  return isRecord(workout)
+    && (workout.id === undefined || typeof workout.id === "string")
+    && (workout.name === undefined || typeof workout.name === "string")
+    && (workout.exercises === undefined || (Array.isArray(workout.exercises)
+      && workout.exercises.every(exercise => isRecord(exercise)
+        && (exercise.name === undefined || typeof exercise.name === "string")
+        && (exercise.sets === undefined || (Array.isArray(exercise.sets) && exercise.sets.every(validateSet))))));
+}
+
+function validateRoutine(routine) {
+  return isRecord(routine)
+    && (routine.id === undefined || typeof routine.id === "string")
+    && (routine.name === undefined || typeof routine.name === "string")
+    && (routine.exercises === undefined || (Array.isArray(routine.exercises)
+      && routine.exercises.every(exercise => isRecord(exercise)
+        && (exercise.name === undefined || typeof exercise.name === "string")
+        && ["sets", "reps", "weight"].every(key => exercise[key] === undefined || Number.isFinite(Number(exercise[key]))))));
+}
+
+function normalizeRecords(records, validator, collection, quarantined) {
+  if (!Array.isArray(records)) return [];
+  return records.filter((record, index) => {
+    if (validator(record)) return true;
+    quarantined.push({ collection, index, reason: "Malformed nested record structure", record: clone(record) });
+    return false;
+  });
+}
+
 function normalizeState(value) {
   const base = emptyState();
-  if (!value || typeof value !== "object" || Array.isArray(value)) return base;
+  if (!isRecord(value)) return base;
+  const quarantined = Array.isArray(value.quarantinedRecords) ? clone(value.quarantinedRecords) : [];
+  const workouts = normalizeRecords(value.workouts, validateWorkout, "workouts", quarantined);
+  const routines = normalizeRecords(value.routines, validateRoutine, "routines", quarantined);
+  let activeWorkout = null;
+  if (value.activeWorkout !== null && value.activeWorkout !== undefined) {
+    if (validateWorkout(value.activeWorkout)) activeWorkout = value.activeWorkout;
+    else quarantined.push({ collection: "activeWorkout", index: 0, reason: "Malformed active workout structure", record: clone(value.activeWorkout) });
+  }
   return {
     ...base,
     ...value,
-    settings: { ...base.settings, ...(value.settings && typeof value.settings === "object" ? value.settings : {}) },
-    workouts: Array.isArray(value.workouts) ? value.workouts : [],
+    settings: { ...base.settings, ...(isRecord(value.settings) ? value.settings : {}) },
+    workouts,
+    routines,
+    quarantinedRecords: quarantined,
     foods: Array.isArray(value.foods) ? value.foods : [],
     goals: Array.isArray(value.goals) ? value.goals : [],
-    routines: Array.isArray(value.routines) ? value.routines : [],
-    activeWorkout: value.activeWorkout && typeof value.activeWorkout === "object" && !Array.isArray(value.activeWorkout)
-      ? value.activeWorkout : null
+    activeWorkout
   };
 }
 

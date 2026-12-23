@@ -44,6 +44,14 @@ export function createWorkoutExercise(exercise, idFactory = createId) {
     }))
   };
 }
+/** Format a local calendar date as a stable storage key without UTC shifting. */
+export function localDateKey(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 export const POUNDS_PER_KILOGRAM = 2.2046226218;
 
 /** Convert a user-facing weight to the app's canonical kilogram storage unit. */
