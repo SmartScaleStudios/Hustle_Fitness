@@ -20,6 +20,15 @@ export function createId(cryptoProvider = globalThis.crypto) {
   return `hf-${Date.now().toString(36)}-${fallbackIdCounter.toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
+
+/** Append one selected exercise as a real newline-delimited routine entry. */
+export function appendRoutineExerciseLine(existingText, line) {
+  const current = String(existingText ?? "").trim();
+  const nextLine = String(line ?? "").trim();
+  if (!nextLine) throw new TypeError("A routine exercise line is required.");
+  return current ? `${current}\n${nextLine}` : nextLine;
+}
+
 /** Create the standard three-set record used when an exercise is added from the library. */
 export function createWorkoutExercise(exercise, idFactory = createId) {
   if (!exercise || typeof exercise.name !== "string" || !exercise.name.trim()) {

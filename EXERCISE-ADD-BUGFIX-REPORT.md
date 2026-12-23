@@ -1,32 +1,31 @@
-# Exercise Library — Add to Workout Bug Fix
+# Exercise Library — Add to Workout Remediation
 
 ## Context
 
-The Add to workout failure was already present in v0.10.12 and was one of the reasons for the original audit. It is therefore an existing release-blocking defect, not a regression introduced by Batch 1.
+The exercise-add failure was present in v0.10.12 and was reported before this remediation. It is an existing release-blocking issue, not a regression introduced by Batch 1.
 
-## Source finding
+## Findings and corrections
 
-The exercise-library add path created the exercise ID and each set ID by calling `crypto.randomUUID()` directly in `app.js`. Unlike the workout factory in `workouts.js`, this path had no fallback when Web Crypto UUID generation was unavailable (for example, in a browser context that does not expose `crypto.randomUUID`). An exception at this point prevents the exercise from being appended to the active workout.
+- The custom-workout builder appended selected exercises using a literal `\\n` sequence rather than an actual line break. Multiple library selections could therefore be merged into one unparsable routine line. This now uses a shared, validated newline-append helper.
+- The Exercise Details primary action previously depended on the document-level delegated click handler and a second lookup through a generated `data-id`. The action is now bound directly to the detail screen's button and closes over the exact selected exercise and the context from which details were opened.
+- The add button now has a visible pending state, prevents duplicate clicks, and reports failures without silently dismissing the detail screen.
+- Active-workout additions verify that the new exercise actually entered the in-memory workout before navigating away. Storage failures remain visible and preserve the in-memory recovery path; conflict/recovery blocks do not falsely report an addition.
+- The shared exercise factory continues to generate one exercise and three independently identified sets.
 
-## Changes made
+The earlier report's claim that missing `crypto.randomUUID()` support was the root cause was not established and should not have been presented as the diagnosis. The UUID fallback remains a compatibility improvement, not the verified explanation for this reported interaction failure.
 
-- Added a shared `createId()` helper in `workouts.js`, preferring `crypto.randomUUID()` and falling back to a locally generated application ID if the API is unavailable or throws.
-- Added `createWorkoutExercise()` so library additions consistently create one exercise record and three initial sets.
-- Updated the exercise-library Add to workout path to use the shared exercise factory.
-- Replaced remaining direct `crypto.randomUUID()` calls in `app.js` with the shared ID helper so the same compatibility issue does not affect other record-creation actions.
-- Added regression tests for the exercise record shape, unique fallback IDs, unavailable UUID support, and a throwing UUID implementation.
+## Release metadata corrections
 
-## Verification
+The app's visible version, `VERSION`, `package.json`, `package-lock.json`, README, changelog, and service-worker cache identifier now consistently identify the release as v0.10.13. The build regenerates `dist/` from the corrected root files.
 
-Passed:
-- `node --check app.js`
-- `node --check workouts.js`
-- `npm test` (performance-history and data-integrity suites)
-- `npm run validate:exercises`
-- `npm run build`
+## Verification completed
 
-The exercise validator reports 872 structurally complete candidates and 0 strict expert-verified records. Structural validation is not expert verification.
+- `npm test` — performance-history, data-integrity, and exercise-add suites passed.
+- `npm run build` — passed; deployment output regenerated from the root source files.
+- `node --check app.js` and `node --check workouts.js` — passed.
+- `npm run validate:exercises` — to be run as part of final package verification; its structural-candidate count is not a claim of expert verification.
+- Root and `dist/` release version and service-worker cache identifiers were checked for consistency.
 
-## Remaining verification
+## Runtime verification limitation
 
-A real browser click-through has not been completed in this environment. The fix is source- and automated-test-verified, but the actual Add to workout interaction still needs runtime verification in Safari and Chrome. If the user's current deployed v0.10.12 app is served over HTTPS and has a modern Web Crypto implementation, the missing UUID fallback may not be the only contributing cause; the browser interaction must be checked before calling the issue fully resolved.
+A full interactive browser click-through could not be completed in this execution environment: Chromium's local HTTP navigation is blocked by the environment. Therefore, this package has passed source-level and automated tests, but the final live Safari/Chrome interaction still needs confirmation after deployment. No claim is made that the public GitHub Pages deployment has already been updated.

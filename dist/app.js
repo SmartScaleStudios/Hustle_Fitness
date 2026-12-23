@@ -1,6 +1,6 @@
 import { AppStore } from "./store.js";
 import { exerciseLibrary } from "./exercise-library.js";
-import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise } from "./workouts.js";
+import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise, appendRoutineExerciseLine } from "./workouts.js";
 
 const store = new AppStore();
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -343,28 +343,45 @@ function openExerciseLibrary(context = "active") {
   }
   navigate("library");
 }
-async function addLibraryExercise(exercise) {
-  if (libraryContext === "routine") {
+async function addLibraryExercise(exercise, context = libraryContext) {
+  if (context === "routine") {
     const textarea = $("#dialog-fields [name=exercises]");
     if (textarea) {
       const line = `${exercise.name} | ${exercise.muscle} | 3 | 10 | 0`;
-      textarea.value = textarea.value.trim() ? `${textarea.value.trim()}\\n${line}` : line;
+      textarea.value = appendRoutineExerciseLine(textarea.value, line);
       navigate("workouts");
       $("#entry-dialog").showModal();
       showToast(`${exercise.name} added to your workout draft.`);
     } else {
       navigate("workouts");
-      showToast("Open a workout draft first, then add an exercise.");
+      showToast("The workout draft is no longer available. Reopen the workout builder and try again.");
+      return false;
     }
-    return;
+    return true;
   }
-  const saved = await store.update(state => state.activeWorkout.exercises.push(
-    createWorkoutExercise(exercise)
-  ));
+  if (!store.state.activeWorkout || !Array.isArray(store.state.activeWorkout.exercises)) {
+    showToast("Start a workout before adding exercises.");
+    navigate("workouts");
+    return false;
+  }
+  const newExercise = createWorkoutExercise(exercise);
+  const saved = await store.update(state => {
+    if (!state.activeWorkout || !Array.isArray(state.activeWorkout.exercises)) {
+      throw new Error("The active workout is no longer available.");
+    }
+    state.activeWorkout.exercises.push(newExercise);
+  });
+  const addedInMemory = store.state.activeWorkout?.exercises?.some(item => item.id === newExercise.id) === true;
+  if (!addedInMemory) {
+    showToast(saveFailureMessage("Exercise addition"));
+    return false;
+  }
   navigate("active");
-  showToast(saved ? `${exercise.name} added to your workout.` : `${exercise.name} is in this tab but was not saved. Export a recovery copy.`);
+  showToast(saved ? `${exercise.name} added to your workout.` : `${exercise.name} was added in this tab but could not be saved. Export a recovery copy.`);
+  return true;
 }
 function showExerciseDetails(exercise) {
+  const detailContext = libraryContext;
   const performance = buildExercisePerformance(performanceWorkouts(), exercise.name);
   const priorSessions = performance.sessions;
   const last = performance.lastSession;
@@ -448,6 +465,23 @@ function showExerciseDetails(exercise) {
       event.stopPropagation();
       closeDetails();
     });
+  });
+  const addButton = overlay.querySelector('[data-action="detail-add-exercise"]');
+  addButton.addEventListener("click", async event => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (addButton.disabled) return;
+    addButton.disabled = true;
+    addButton.textContent = "Adding…";
+    try {
+      const added = await addLibraryExercise(exercise, detailContext);
+      if (added) closeDetails();
+    } catch (error) {
+      console.error("Could not add the selected exercise to the workout.", error);
+      showToast("The exercise could not be added. Your workout has not been discarded; please try again.");
+      addButton.disabled = false;
+      addButton.textContent = "＋ Add to workout";
+    }
   });
   const initialPeriod = "6m";
   $$('[data-history-period]', overlay).forEach(button => {
@@ -657,7 +691,6 @@ document.addEventListener("click",async event=>{
   if(kind==="add-exercise")openExerciseLibrary("active");
   if(kind==="exercise-details"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise)showExerciseDetails(exercise);}
   if(kind==="close-exercise-details"){const screen=$("#exercise-detail-screen");if(screen)screen.remove();document.body.classList.remove("exercise-detail-open");}
-  if(kind==="detail-add-exercise"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise){if(store.state.activeWorkout){await addLibraryExercise(exercise);}else{libraryContext="active";navigate("workouts");showToast("Start a workout to add this exercise.");}const screen=$("#exercise-detail-screen");if(screen)screen.remove();document.body.classList.remove("exercise-detail-open");}}
   if(kind==="select-library-exercise"){const exercise=exerciseLibrary.find(item=>item.id===id);if(exercise)await addLibraryExercise(exercise);}
   if(kind==="reset-library-filters"){
     ["library-muscle","library-equipment","library-type"].forEach(filterId=>{$("#"+filterId).value="all";});

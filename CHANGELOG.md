@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.13
+- Corrected release metadata across the app, package files, documentation, and service-worker cache so deployed builds identify as v0.10.13.
+- Bound the Exercise Details “Add to workout” action directly to its selected exercise and captured the originating workout context, with an explicit pending state and visible error handling.
+- Fixed custom-workout exercise insertion to use real newline separators so each selected exercise remains a separate valid routine entry.
+- Added focused automated tests for routine line insertion and active-workout exercise record creation.
+
 ## 0.10.12
 - Replaced the exercise strength-history vertical bar chart with a horizontal, selectable line graph.
 - Added keyboard selection support for individual workout data points.
