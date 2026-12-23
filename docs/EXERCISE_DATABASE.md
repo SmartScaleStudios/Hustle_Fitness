@@ -1,4 +1,4 @@
-# Exercise Database — v0.11.0
+# Exercise Database — v0.12.0
 
 ## Source and rights
 - Source: Free Exercise DB (Yuhonas), https://github.com/yuhonas/free-exercise-db

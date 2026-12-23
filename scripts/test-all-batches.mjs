@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = name => readFile(new URL(`../${name}`, import.meta.url), "utf8");
-const [app, html, css, library, store, sw, server, workflow, featureDocs, databaseDocs, deploymentDocs, reportDocs] = await Promise.all([
-  read("app.js"), read("index.html"), read("styles.css"), read("exercise-library.js"), read("store.js"),
+const [app, html, css, library, store, workouts, sw, server, workflow, featureDocs, databaseDocs, deploymentDocs, reportDocs] = await Promise.all([
+  read("app.js"), read("index.html"), read("styles.css"), read("exercise-library.js"), read("store.js"), read("workouts.js"),
   read("service-worker.js"), read("scripts/serve.mjs"), read(".github/workflows/deploy.yml"),
   read("docs/FEATURES.md"), read("docs/EXERCISE_DATABASE.md"), read("docs/DEPLOYMENT.md"), read("ALL-BATCHES-RELEASE-REPORT.md")
 ]);
@@ -15,7 +15,8 @@ assert.match(store, /STORAGE_LOCK_NAME/);
 assert.match(store, /weightStorageVersion/);
 
 // Batch 2 — routine formatting, explicit dialog cancellation, stable dates, and nested record safety.
-assert.match(app, /appendRoutineExerciseLine/);
+assert.match(workouts, /appendRoutineExerciseLine/);
+assert.match(app, /routineBuilderDraft/);
 assert.match(html, /type="button" id="dialog-close"/);
 assert.match(app, /step="any"/);
 assert.match(app, /localDateKey\(\)/);

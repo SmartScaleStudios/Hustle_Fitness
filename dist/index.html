@@ -61,6 +61,35 @@
         <div id="history-list" class="stack-list"></div>
       </section>
 
+      <section class="view routine-builder-view" id="view-routine-builder" data-view="routine-builder">
+        <div class="routine-builder-heading">
+          <button class="text-button" type="button" data-action="builder-cancel">← Back to workouts</button>
+          <p class="eyebrow">WORKOUT BUILDER</p>
+          <h1 id="routine-builder-title">Create custom workout</h1>
+          <p class="muted">Build your workout one exercise at a time.</p>
+        </div>
+        <section class="routine-builder-section routine-builder-details" aria-labelledby="routine-details-heading">
+          <div class="routine-builder-section-heading"><div><p class="eyebrow">THE BASICS</p><h2 id="routine-details-heading">Workout details</h2></div></div>
+          <label class="field-label" for="routine-builder-name">Workout Name <span class="required-indicator">Required</span>
+            <input class="field-input" id="routine-builder-name" name="routine-name" type="text" maxlength="80" required placeholder="e.g. Upper body strength" autocomplete="off">
+          </label>
+          <label class="field-label" for="routine-builder-notes">Workout Notes <span class="optional-indicator">Optional</span>
+            <textarea class="field-input routine-builder-notes" id="routine-builder-notes" name="routine-notes" rows="3" maxlength="1200" placeholder="Reminders, instructions, or anything you want to remember..."></textarea>
+          </label>
+        </section>
+        <section class="routine-builder-section routine-builder-exercises" aria-labelledby="routine-exercises-heading">
+          <div class="routine-builder-section-heading">
+            <div><p class="eyebrow">YOUR PROGRAM</p><h2 id="routine-exercises-heading">Exercises</h2><p class="muted" id="routine-builder-exercise-count">Add exercises to build your workout.</p></div>
+            <button class="button button-primary" type="button" data-action="builder-add-exercise">＋ Add Exercise</button>
+          </div>
+          <div id="routine-builder-exercise-list" class="routine-builder-exercise-list"></div>
+        </section>
+        <footer class="routine-builder-footer">
+          <button class="button button-secondary" type="button" data-action="builder-cancel">Cancel</button>
+          <button class="button button-primary" type="button" data-action="builder-save">Save Workout</button>
+        </footer>
+      </section>
+
       <section class="view" id="view-active" data-view="active">
         <div class="active-header"><button class="text-button" data-route="workouts">← Workouts</button><span class="tag" id="session-state">IN PROGRESS</span></div>
         <div class="active-title"><div><p class="eyebrow">ACTIVE SESSION</p><h1 id="session-name">Freestyle workout</h1><p class="muted" id="session-meta">0 exercises · 0 sets complete</p></div><div class="timer-block"><strong id="elapsed-time">00:00</strong><span>ELAPSED</span></div></div>
@@ -70,7 +99,7 @@
       </section>
 
       <section class="view" id="view-library" data-view="library">
-        <div class="page-heading"><button class="text-button" data-route="workouts">← Back to workouts</button><h1>Exercise library</h1></div>
+        <div class="page-heading"><button class="text-button" id="library-back-button" data-route="workouts">← Back to workouts</button><h1>Exercise library</h1></div>
         <div class="library-toolbar">
           <label class="library-search"><span>⌕</span><input id="library-search" type="search" placeholder="Search exercises..." autocomplete="off" aria-label="Search exercises"></label>
           <div class="library-filter-row">
@@ -129,7 +158,7 @@
       <section class="view" id="view-profile" data-view="profile">
         <div class="page-heading"><p class="eyebrow">APP PREFERENCES</p><h1>Settings</h1><p class="muted">Manage your app preferences and keep Hustle Fitness up to date.</p></div>
         <div class="profile-card"><div class="profile-avatar">HF</div><div><h2>Hustle Fitness</h2><p class="muted">Local development profile</p></div></div>
-        <div class="settings-list"><div><span>Exercise library</span><button class="link-button" data-route="library">Browse exercises →</button></div><div><span>Measurement units</span><select id="unit-setting"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></div><div><span>Data storage</span><strong>On this device</strong></div><div><span>Application version</span><strong>0.11.0</strong></div></div>
+        <div class="settings-list"><div><span>Exercise library</span><button class="link-button" data-route="library">Browse exercises →</button></div><div><span>Measurement units</span><select id="unit-setting"><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></div><div><span>Data storage</span><strong>On this device</strong></div><div><span>Application version</span><strong>0.12.0</strong></div></div>
         <section class="update-card" id="weight-migration-panel" hidden aria-labelledby="weight-migration-heading"><div><p class="eyebrow">ONE-TIME DATA CHECK</p><h2 id="weight-migration-heading">Confirm existing weight units</h2><p class="muted">Older workout records do not identify whether weights were entered in pounds or kilograms. Choose the unit those existing values represent. Hustle Fitness will preserve their displayed values and convert them to its internal format. Unit switching stays locked until this is confirmed.</p><label class="field-label" for="legacy-weight-unit">Existing saved weights are in</label><select class="field-select" id="legacy-weight-unit"><option value="" selected disabled>Choose the original unit…</option><option value="lb">Pounds (lb)</option><option value="kg">Kilograms (kg)</option></select></div><button class="button button-primary" type="button" data-action="migrate-legacy-weights">Confirm and migrate</button></section>
         <section class="update-card" id="data-integrity-panel" hidden aria-labelledby="data-integrity-heading"><div><p class="eyebrow">DATA PROTECTION</p><h2 id="data-integrity-heading">Saved data needs attention</h2><p class="muted" id="data-integrity-message" aria-live="polite">Your current data remains available in this tab.</p></div><div class="integrity-actions"><button class="button button-secondary" type="button" data-action="export-recovery-data">Export recovery copy</button><button class="button button-secondary" id="retry-save-button" type="button" data-action="retry-save">Retry save</button><button class="button button-secondary" id="reload-saved-data-button" type="button" data-action="reload-saved-data">Load saved version</button></div></section>
         <section class="update-card" aria-labelledby="update-heading"><div><p class="eyebrow">APP MAINTENANCE</p><h2 id="update-heading">App updates</h2><p class="muted" id="update-status" aria-live="polite">Hustle Fitness checks for updates automatically.</p></div><div class="update-actions"><button class="button button-secondary" id="refresh-app-button" type="button">Check for updates</button><button class="button button-primary" id="apply-update-button" type="button" hidden>Apply update</button></div></section>

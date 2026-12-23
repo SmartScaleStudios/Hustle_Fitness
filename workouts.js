@@ -112,8 +112,20 @@ export const starterExercises = [
 export function createWorkout(name = "Freestyle workout", exercises = []) {
   const now = new Date().toISOString();
   return { id: createId(), name, startedAt: now, pausedAt: null, pausedDurationMs: 0, status: "active",
-    exercises: exercises.map((exercise) => ({ id: createId(), name: exercise.name, muscle: exercise.muscle || "General",
-      sets: Array.from({ length: exercise.sets || 3 }, () => ({ id: createId(), weight: Number(exercise.weight ?? 0), weightUnit: "kg", reps: exercise.reps ?? 10, completed: false })) })) };
+    exercises: exercises.map((exercise) => {
+      const configuredSets = Array.isArray(exercise.setConfigurations) && exercise.setConfigurations.length
+        ? exercise.setConfigurations.map(set => ({
+            id: createId(),
+            weight: set.weightUnit === "lb" ? toKilograms(Number(set.weight) || 0, "lb") : Number(set.weight ?? 0),
+            weightUnit: "kg",
+            reps: Number(set.reps ?? 10),
+            completed: false
+          }))
+        : Array.from({ length: exercise.sets || 3 }, () => ({
+            id: createId(), weight: Number(exercise.weight ?? 0), weightUnit: "kg", reps: exercise.reps ?? 10, completed: false
+          }));
+      return { id: createId(), name: exercise.name, muscle: exercise.muscle || "General", sets: configuredSets };
+    }) };
 }
 export function elapsedSeconds(workout, now = Date.now()) {
   if (!workout) return 0;

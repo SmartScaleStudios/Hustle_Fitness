@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.12.0 — Custom workout builder and exercise history interaction
+
+- Replaced the custom-workout popup and multiline exercise syntax with a dedicated builder screen that keeps the existing Hustle Fitness theme and components.
+- Limited workout details to a required name and optional multiline notes; removed Workout Focus/category selection from the builder and custom workout cards.
+- Added exercise-library browsing/search from the builder, multiple exercise cards, removal, and up/down reordering.
+- Added per-set editable reps and weights, set addition/removal, and mobile-friendly set rows.
+- Saved per-set configurations in a backward-compatible routine shape and expanded saved routines into their exact configured sets when a workout starts; legacy routines continue to load and edit.
+- Kept Exercise Details strength-history points synchronized with the Progress chart's click and keyboard focus behavior.
+
 ## v0.11.0 — All audited remediation batches consolidated
 
 - Completed the previously identified local data persistence, corrupt-data recovery, multi-tab conflict, and canonical weight-unit protections.

@@ -65,7 +65,11 @@ function validateRoutine(routine) {
     && routine.exercises.every(exercise => isRecord(exercise)
       && typeof exercise.name === "string" && exercise.name.trim().length > 0
       && ["sets", "reps", "weight"].every(key => isOptionalFiniteNumber(exercise[key]))
-      && (exercise.weightUnit === undefined || exercise.weightUnit === "kg" || exercise.weightUnit === "lb"));
+      && (exercise.weightUnit === undefined || exercise.weightUnit === "kg" || exercise.weightUnit === "lb")
+      && (exercise.setConfigurations === undefined || (Array.isArray(exercise.setConfigurations)
+        && exercise.setConfigurations.length > 0 && exercise.setConfigurations.every(validateSet))))
+    && (routine.notes === undefined || typeof routine.notes === "string")
+    && (routine.description === undefined || typeof routine.description === "string");
 }
 
 function validateSimpleRecords(records, collection, quarantined) {

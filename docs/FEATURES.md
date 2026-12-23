@@ -1,14 +1,14 @@
 # Features and implementation roadmap
 
-## Implemented in v0.11.0
+## Implemented in v0.12.0
 
 - Mobile-first PWA shell with Home, Workouts, Exercise Library, Nutrition, Progress, Goals, and Settings.
 - Active workout foundation: start, starter session, exercise entry, editable sets, completion, elapsed timer, finish/discard, and local persistence.
-- Custom routines: create, edit, delete, start saved routines, and add multiple exercises from the library using separate newline-delimited entries.
+- Custom routines: dedicated mobile-friendly builder for workout name and optional notes; browse/search the exercise library; add, remove, and reorder multiple exercise cards; edit individual reps and weights per set; add/remove sets; save, edit, delete, and start saved routines. Legacy routines with shared set defaults are converted into matching individual sets when edited.
 - Exercise Library backed by 872 structurally complete candidate records from the source dataset; catalog fetch is lazy, parsed data is cached in memory, search is debounced, and 60 cards are rendered per page.
 - Full exercise-card tap/click targets with desktop hover/focus feedback and touch-friendly hit areas.
 - Exercise details with metadata, movement instructions, individual performance history, keyboard-accessible chart points, Escape close, focus trapping, and focus restoration.
-- Exercise-specific strength progression line chart with selectable session points and 1M / 3M / 6M / 1Y / All filters.
+- Exercise-specific strength progression line chart with clickable and keyboard-selectable session points, selected-session details, and 1M / 3M / 6M / 1Y / All filters.
 - Progress overview with interactive per-workout completed training-volume line chart and the same time filters.
 - Food journal with decimal nutrition inputs and local `YYYY-MM-DD` calendar keys, including conservative migration of recognizable legacy locale-formatted dates.
 - Goals with categories, descriptions, current/target values, units, deadlines, progress check-ins, editing, deletion, and filters.

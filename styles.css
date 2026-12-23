@@ -294,3 +294,74 @@ body.exercise-detail-open{overflow:hidden}
 [hidden]{display:none!important}
 .integrity-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #weight-migration-panel .field-label{display:block;margin-top:12px}
+
+/* Custom workout builder: uses the existing Hustle Fitness surfaces and controls. */
+.routine-builder-view{padding-bottom:20px}
+.routine-builder-heading{margin:6px 0 24px}
+.routine-builder-heading>.text-button{display:inline-block;margin-bottom:14px}
+.routine-builder-heading .eyebrow{margin-bottom:6px}
+.routine-builder-heading h1{font-size:clamp(29px,4vw,42px);margin-bottom:7px}
+.routine-builder-heading .muted{margin-bottom:0;font-size:13px}
+.routine-builder-section{padding:20px;margin-bottom:16px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.025),transparent 70%),var(--surface)}
+.routine-builder-section-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:17px}
+.routine-builder-section-heading h2{margin:0;font-size:21px}
+.routine-builder-section-heading .eyebrow{margin-bottom:4px}
+.routine-builder-section-heading .muted{font-size:12px;margin:5px 0 0}
+.routine-builder-details{display:grid;gap:14px}
+.routine-builder-details .routine-builder-section-heading{margin-bottom:0}
+.routine-builder-details .field-label{gap:7px;color:var(--text);font-size:12px;font-weight:700}
+.routine-builder-details .field-input{margin-top:1px;font-weight:450}
+.routine-builder-notes{min-height:88px;resize:vertical;line-height:1.5}
+.required-indicator,.optional-indicator{margin-left:5px;color:var(--muted);font-size:10px;font-weight:550}
+.routine-builder-exercise-list{display:grid;gap:12px}
+.routine-builder-exercise-card{overflow:hidden;border:1px solid rgba(255,255,255,.09);border-radius:15px;background:rgba(8,10,12,.42)}
+.routine-builder-exercise-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 15px;border-bottom:1px solid var(--line)}
+.routine-builder-exercise-title{display:flex;align-items:center;gap:11px;min-width:0}
+.routine-builder-exercise-title h3{margin:0;font-size:15px;overflow-wrap:anywhere}
+.routine-builder-exercise-title small{display:block;margin-top:2px;color:var(--muted);font-size:11px}
+.routine-builder-exercise-number{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:rgba(227,68,80,.12);color:#f19aa1;font-size:12px;font-weight:800}
+.routine-builder-card-actions{display:flex;gap:5px;flex:0 0 auto}
+.builder-icon-button,.builder-remove-set{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text);font-size:16px}
+.builder-icon-button:disabled,.builder-remove-set:disabled{opacity:.3;cursor:not-allowed}
+.builder-remove-button,.builder-remove-set{color:#f19aa1}
+.routine-set-table{padding:8px 14px 2px}
+.routine-set-header,.routine-set-row{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 36px;gap:9px;align-items:center}
+.routine-set-header{padding:4px 0 5px;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.9px}
+.routine-set-row{padding:5px 0}
+.routine-set-number{padding-left:4px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.routine-config-input{min-height:42px;text-align:center;font-variant-numeric:tabular-nums}
+.builder-remove-set{width:34px;height:38px;border:0;background:transparent;font-size:20px}
+.routine-builder-card-footer{display:flex;align-items:center;justify-content:space-between;padding:5px 15px 12px}
+.routine-builder-card-footer>span{color:var(--muted);font-size:10px}
+.routine-builder-card-footer .link-button{min-height:36px}
+.routine-builder-empty{padding:25px 16px;border:1px dashed var(--line);border-radius:14px;text-align:center;background:rgba(255,255,255,.012)}
+.routine-builder-empty strong{font-size:14px}
+.routine-builder-empty p{max-width:390px;margin:5px auto 15px;color:var(--muted);font-size:12px;line-height:1.5}
+.routine-builder-footer{position:sticky;bottom:calc(74px + env(safe-area-inset-bottom));z-index:8;display:flex;justify-content:flex-end;gap:10px;margin:18px 0 6px;padding:12px;border:1px solid rgba(255,255,255,.08);border-radius:15px;background:rgba(15,17,20,.94);box-shadow:0 8px 24px rgba(0,0,0,.24);backdrop-filter:blur(14px)}
+.routine-builder-footer .button{min-width:120px}
+@media(min-width:900px){.routine-builder-footer{bottom:10px}}
+@media(max-width:650px){
+  .routine-builder-heading{margin:0 0 19px}
+  .routine-builder-heading h1{font-size:30px}
+  .routine-builder-section{padding:15px;margin-bottom:12px;border-radius:15px}
+  .routine-builder-section-heading{align-items:center;gap:8px;margin-bottom:14px}
+  .routine-builder-section-heading h2{font-size:19px}
+  .routine-builder-section-heading>.button{min-height:43px;padding:9px 11px;font-size:11px;white-space:nowrap}
+  .routine-builder-details{gap:12px}
+  .routine-builder-notes{min-height:76px}
+  .routine-builder-exercise-heading{padding:12px 10px;gap:7px}
+  .routine-builder-exercise-title{gap:8px}
+  .routine-builder-exercise-title h3{font-size:13px}
+  .routine-builder-exercise-title small{font-size:10px}
+  .routine-builder-exercise-number{width:27px;height:27px;flex-basis:27px}
+  .routine-builder-card-actions{gap:3px}
+  .builder-icon-button{width:30px;height:32px;font-size:14px}
+  .routine-set-table{padding:7px 9px 2px}
+  .routine-set-header,.routine-set-row{grid-template-columns:25px minmax(0,1fr) minmax(0,1fr) 30px;gap:6px}
+  .routine-set-header{font-size:8px;letter-spacing:.6px}
+  .routine-config-input{min-height:42px;padding:7px 4px;font-size:13px}
+  .builder-remove-set{width:29px;height:38px}
+  .routine-builder-card-footer{padding:4px 10px 10px}
+  .routine-builder-footer{bottom:calc(76px + env(safe-area-inset-bottom));gap:8px;margin-top:12px;padding:9px;border-radius:13px}
+  .routine-builder-footer .button{flex:1;min-width:0;min-height:46px;padding:10px 8px}
+}
