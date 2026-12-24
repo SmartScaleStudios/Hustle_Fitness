@@ -676,13 +676,12 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
   const axisMaximum = maxVolume > 0 ? Math.ceil(maxVolume / axisStep) * axisStep : 1;
   const selected = sessions.find(session => session.id === selectedSessionId) || sessions.at(-1);
   progressSelectedSessionId = selected.id;
-  // The Progress view has a wide dashboard card. Size its plot to that available
-  // width (or the per-session scrolling width, whichever is larger) so a small
-  // number of workouts do not leave the graph stranded in the left corner.
-  // Exercise Details intentionally retains its own compact, horizontally
-  // scrollable sizing; only the overall Progress chart uses this responsive width.
+  // The overall Progress graph must fit the card without a horizontal scrollbar.
+  // Its SVG scales to the available content width; points are distributed evenly
+  // across that width regardless of how many sessions are in the selected range.
+  // Exercise Details keeps its separate scrollable chart sizing unchanged.
   const availableWidth = Math.max(320, Math.floor(target.clientWidth || target.parentElement?.clientWidth || 0));
-  const chartWidth = Math.max(availableWidth, sessions.length * 64);
+  const chartWidth = Math.max(240, availableWidth - 38);
   const chartHeight = 180;
   const plotLeft = 42, plotRight = chartWidth - 18, plotTop = 14, plotBottom = 144;
   const xFor = index => sessions.length === 1 ? (plotLeft + plotRight) / 2
@@ -696,12 +695,12 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
 
   target.innerHTML = `
     <div class="exercise-history-chart-axis-title">Training volume (${escapeHTML(unit)} × reps)</div>
-    <div class="exercise-history-line-chart-scroll" tabindex="0" aria-label="Interactive training volume line graph. Scroll horizontally to view more workout sessions.">
-      <div class="exercise-history-line-chart" style="width:${chartWidth}px">
+    <div class="progress-line-chart-scroll" aria-label="Interactive training volume line graph.">
+      <div class="exercise-history-line-chart progress-line-chart">
         <div class="exercise-history-line-y-axis" aria-hidden="true">
           <span>${formatVolume(axisMaximum)}</span><span>${formatVolume(axisMaximum / 2)}</span><span>0</span>
         </div>
-        <svg class="exercise-history-line-svg" viewBox="0 0 ${chartWidth} ${chartHeight}" role="group" aria-label="Completed training volume for each workout session">
+        <svg class="exercise-history-line-svg progress-line-chart-svg" viewBox="0 0 ${chartWidth} ${chartHeight}" role="group" aria-label="Completed training volume for each workout session">
           <line x1="${plotLeft}" y1="${plotTop}" x2="${plotRight}" y2="${plotTop}" class="exercise-history-line-grid"/>
           <line x1="${plotLeft}" y1="${(plotTop + plotBottom) / 2}" x2="${plotRight}" y2="${(plotTop + plotBottom) / 2}" class="exercise-history-line-grid"/>
           <line x1="${plotLeft}" y1="${plotBottom}" x2="${plotRight}" y2="${plotBottom}" class="exercise-history-line-grid"/>
@@ -712,7 +711,7 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
             return `<circle class="exercise-history-line-point" cx="${x}" cy="${y}" r="13" data-progress-session-id="${escapeHTML(session.id)}" role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${escapeHTML(description)}"><title>${escapeHTML(description)}</title></circle><circle class="exercise-history-line-point-visual ${isSelected ? "selected" : ""}" cx="${x}" cy="${y}" r="${isSelected ? 6 : 4.5}" aria-hidden="true"/>`;
           }).join("")}
         </svg>
-        <div class="exercise-history-line-dates">
+        <div class="exercise-history-line-dates progress-line-chart-dates">
           ${points.map(({session}) => `<time datetime="${session.date.toISOString()}">${escapeHTML(shortDate(session.date))}</time>`).join("")}
         </div>
       </div>
@@ -740,13 +739,7 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
   });
 
   const selectedPoint = target.querySelector('[data-progress-session-id][aria-pressed="true"]');
-  const scrollArea = target.querySelector(".exercise-history-line-chart-scroll");
-  if (selectedPoint && scrollArea) {
-    if (restorePointFocus) selectedPoint.focus({ preventScroll: true });
-    const desiredLeft = selectedPoint.getBoundingClientRect().left - scrollArea.getBoundingClientRect().left
-      + scrollArea.scrollLeft - (scrollArea.clientWidth - selectedPoint.getBoundingClientRect().width) / 2;
-    scrollArea.scrollLeft = Math.max(0, desiredLeft);
-  }
+  if (selectedPoint && restorePointFocus) selectedPoint.focus({ preventScroll: true });
 }
 function renderGoals() {
   const goals=store.state.goals;

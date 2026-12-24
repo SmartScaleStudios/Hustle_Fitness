@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.5 — Progress chart fits the screen
+- Removed horizontal scrolling from the overall Progress chart.
+- Scales the chart SVG to the available card width and distributes all session points across the visible plot area.
+- Preserved the working Exercise Details chart, Progress point selection, filters, and training-volume calculations.
+
 ## 0.12.4 — Progress chart layout correction
 - Fixed the overall Progress chart rendering at a narrow, fixed width when only a few workout sessions are present.
 - The Progress chart now expands to the available card width, while retaining horizontal scrolling when history contains more sessions than fit.

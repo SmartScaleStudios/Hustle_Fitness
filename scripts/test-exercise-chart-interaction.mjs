@@ -19,7 +19,11 @@ assert.match(app, /point\.addEventListener\("click"[\s\S]*?renderProgressChart\(
 assert.match(app, /point\.addEventListener\("keydown"[\s\S]*?renderProgressChart\(progressHistoryPeriod, point\.dataset\.progressSessionId, true\)/, "Progress points must support direct keyboard activation");
 assert.match(app, /exercise-history-line-point-visual \${isSelected \? "selected" : ""}/, "Progress graph must use the same separate selected visual marker as Exercise Details");
 
-// Overall Progress must fill its available card width when there are only a few sessions.
+// Overall Progress must fit the card at every history length without a horizontal scrollbar.
 const progressChart = app.slice(app.indexOf("function renderProgressChart("), app.indexOf("function renderGoals("));
 assert.match(progressChart, /const availableWidth = Math\.max\(320, Math\.floor\(target\.clientWidth \|\| target\.parentElement\?\.clientWidth \|\| 0\)\)/, "Progress chart must measure its available layout width");
-assert.match(progressChart, /const chartWidth = Math\.max\(availableWidth, sessions\.length \* 64\)/, "Progress chart must expand to fill the card while preserving horizontal scrolling for long histories");
+assert.match(progressChart, /const chartWidth = Math\.max\(240, availableWidth - 38\)/, "Progress SVG coordinate space must account for the y-axis gutter and fit the card");
+assert.match(progressChart, /progress-line-chart-scroll/, "Progress chart must use its own non-scrollable responsive wrapper");
+assert.match(progressChart, /progress-line-chart-svg/, "Progress SVG must scale to the available card width");
+assert.match(styles, /\.progress-line-chart-scroll\{[^}]*overflow:hidden/, "Progress chart must not display a horizontal scrollbar");
+assert.match(styles, /\.progress-line-chart-svg\{[^}]*width:100%/, "Progress SVG must scale responsively to the card width");
