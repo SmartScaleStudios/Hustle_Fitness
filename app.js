@@ -676,7 +676,13 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
   const axisMaximum = maxVolume > 0 ? Math.ceil(maxVolume / axisStep) * axisStep : 1;
   const selected = sessions.find(session => session.id === selectedSessionId) || sessions.at(-1);
   progressSelectedSessionId = selected.id;
-  const chartWidth = Math.max(320, sessions.length * 64);
+  // The Progress view has a wide dashboard card. Size its plot to that available
+  // width (or the per-session scrolling width, whichever is larger) so a small
+  // number of workouts do not leave the graph stranded in the left corner.
+  // Exercise Details intentionally retains its own compact, horizontally
+  // scrollable sizing; only the overall Progress chart uses this responsive width.
+  const availableWidth = Math.max(320, Math.floor(target.clientWidth || target.parentElement?.clientWidth || 0));
+  const chartWidth = Math.max(availableWidth, sessions.length * 64);
   const chartHeight = 180;
   const plotLeft = 42, plotRight = chartWidth - 18, plotTop = 14, plotBottom = 144;
   const xFor = index => sessions.length === 1 ? (plotLeft + plotRight) / 2

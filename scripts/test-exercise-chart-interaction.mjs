@@ -18,3 +18,8 @@ assert.match(app, /r="13" data-progress-session-id/, "Progress points must use t
 assert.match(app, /point\.addEventListener\("click"[\s\S]*?renderProgressChart\(progressHistoryPeriod, point\.dataset\.progressSessionId, true\)/, "Progress points must have direct click handlers that update the selected session");
 assert.match(app, /point\.addEventListener\("keydown"[\s\S]*?renderProgressChart\(progressHistoryPeriod, point\.dataset\.progressSessionId, true\)/, "Progress points must support direct keyboard activation");
 assert.match(app, /exercise-history-line-point-visual \${isSelected \? "selected" : ""}/, "Progress graph must use the same separate selected visual marker as Exercise Details");
+
+// Overall Progress must fill its available card width when there are only a few sessions.
+const progressChart = app.slice(app.indexOf("function renderProgressChart("), app.indexOf("function renderGoals("));
+assert.match(progressChart, /const availableWidth = Math\.max\(320, Math\.floor\(target\.clientWidth \|\| target\.parentElement\?\.clientWidth \|\| 0\)\)/, "Progress chart must measure its available layout width");
+assert.match(progressChart, /const chartWidth = Math\.max\(availableWidth, sessions\.length \* 64\)/, "Progress chart must expand to fill the card while preserving horizontal scrolling for long histories");

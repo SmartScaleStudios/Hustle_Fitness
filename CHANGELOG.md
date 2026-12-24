@@ -1,3 +1,10 @@
+# Changelog
+
+## 0.12.4 — Progress chart layout correction
+- Fixed the overall Progress chart rendering at a narrow, fixed width when only a few workout sessions are present.
+- The Progress chart now expands to the available card width, while retaining horizontal scrolling when history contains more sessions than fit.
+- Preserved the working Exercise Details graph and its compact sizing, point interaction, selection, and history calculations.
+
 ## v0.12.2 — Progress graph interaction parity
 
 - Updated the Progress page graph to use the same large transparent point hit areas, visible selected markers, direct click handlers, and keyboard activation as the working Exercise Details graph.
