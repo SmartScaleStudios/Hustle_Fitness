@@ -98,3 +98,70 @@ assert.equal(onePointTarget.points.length, 1);
 assert.match(onePointTarget.html, /viewBox="0 0 322 180"/);
 
 console.log("Shared history line-chart rendering and interaction tests passed.");
+
+// Progress uses calendar-aligned X-axis ticks for each selected timeframe.
+function renderWithDateAxis(period, start, end, axisSessions) {
+  const axisTarget = new FakeTarget(832);
+  renderHistoryLineChart(axisTarget, {
+    sessions: axisSessions,
+    selectedSessionId: axisSessions.at(-1).id,
+    axisTitle: "Training volume (lb × reps)",
+    ariaLabel: "Completed training volume for each workout session",
+    pointDescription: session => `${session.date.toDateString()}: ${session.chartValue}`,
+    selectedDetails: session => [{ label: "SESSION DATE", value: session.date.toDateString() }],
+    onSelect() {},
+    dateAxis: { period, start, end }
+  });
+  const ticks = [...axisTarget.html.matchAll(/<time class="([^"]*)" datetime="([^"]*)" style="left:([0-9.]+)%">([^<]+)<\/time>/g)]
+    .map(match => ({ className: match[1], date: match[2], position: Number(match[3]), label: match[4] }));
+  const plottedPoints = [...axisTarget.html.matchAll(/<circle class="exercise-history-line-point" cx="([0-9.]+)" cy="([0-9.]+)"[^>]*data-line-session-id="([^"]+)"/g)]
+    .map(match => ({ x: Number(match[1]), y: Number(match[2]), id: match[3] }));
+  return { target: axisTarget, ticks, plottedPoints };
+}
+
+const progressSessions = [
+  { id: "same-day-am", date: new Date(2026, 6, 15, 9, 0), timestamp: new Date(2026, 6, 15, 9, 0).getTime(), chartValue: 100 },
+  { id: "same-day-pm", date: new Date(2026, 6, 15, 18, 0), timestamp: new Date(2026, 6, 15, 18, 0).getTime(), chartValue: 160 },
+  { id: "later-session", date: new Date(2026, 11, 22, 12, 0), timestamp: new Date(2026, 11, 22, 12, 0).getTime(), chartValue: 220 },
+  { id: "latest-session", date: new Date(2026, 11, 23, 12, 0), timestamp: new Date(2026, 11, 23, 12, 0).getTime(), chartValue: 260 }
+];
+
+const oneMonthAxis = renderWithDateAxis(
+  "1m", new Date(2026, 10, 23, 12), new Date(2026, 11, 23, 12), progressSessions.slice(2)
+);
+assert.equal(oneMonthAxis.ticks.length, 5, "1M should use weekly date ticks across the selected month");
+assert.ok(oneMonthAxis.ticks.every(tick => /[A-Za-z]{3} \d{1,2}/.test(tick.label)), "1M tick labels should include month and day");
+
+const threeMonthAxis = renderWithDateAxis(
+  "3m", new Date(2026, 8, 23, 12), new Date(2026, 11, 23, 12), progressSessions
+);
+assert.equal(threeMonthAxis.ticks.length, 3, "3M should use monthly ticks instead of labeling every workout");
+assert.deepEqual(threeMonthAxis.ticks.map(tick => tick.label), ["Oct", "Nov", "Dec"]);
+
+const sixMonthAxis = renderWithDateAxis(
+  "6m", new Date(2026, 5, 23, 12), new Date(2026, 11, 23, 12), progressSessions
+);
+assert.deepEqual(sixMonthAxis.ticks.map(tick => tick.label), ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], "6M should display one month label per month");
+assert.equal(new Set(sixMonthAxis.ticks.map(tick => tick.label)).size, sixMonthAxis.ticks.length, "6M axis labels must be unique");
+assert.equal(sixMonthAxis.plottedPoints.length, progressSessions.length, "multiple workouts on the same day must remain separate data points");
+assert.notEqual(sixMonthAxis.plottedPoints[0].x, sixMonthAxis.plottedPoints[1].x, "same-day workouts with distinct timestamps should retain their actual time order");
+assert.ok(sixMonthAxis.ticks.every((tick, index, all) => index === 0 || tick.position > all[index - 1].position), "month ticks should be positioned in chronological order");
+
+const oneYearAxis = renderWithDateAxis(
+  "1y", new Date(2025, 11, 23, 12), new Date(2026, 11, 23, 12), progressSessions
+);
+assert.equal(oneYearAxis.ticks.length, 4, "1Y should use quarterly markers to keep the axis readable");
+assert.deepEqual(oneYearAxis.ticks.map(tick => tick.label), ["Jan 26", "Apr 26", "Jul 26", "Oct 26"]);
+
+const allLongAxis = renderWithDateAxis(
+  "all", new Date(2023, 0, 15, 12), new Date(2026, 11, 23, 12), progressSessions
+);
+assert.deepEqual(allLongAxis.ticks.map(tick => tick.label), ["2023", "2024", "2025", "2026"], "long all-time histories should use year labels, including the first history year");
+
+const allShortAxis = renderWithDateAxis(
+  "all", new Date(2026, 6, 15, 12), new Date(2026, 11, 23, 12), progressSessions
+);
+assert.deepEqual(allShortAxis.ticks.map(tick => tick.label), ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], "short all-time histories should use monthly labels, including the first history month");
+assert.equal(sixMonthAxis.ticks.length, 6, "Progress date labels should reflect six month ticks, not individual workout records");
+
+console.log("Adaptive Progress date-axis tests passed.");

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.7 — Adaptive Progress chart date axis
+- Added calendar-based X-axis ticks that adapt to the active Progress timeframe: weekly for 1M, monthly for 3M and 6M, quarterly for 1Y, and monthly/quarterly/yearly intervals for All based on history length.
+- Positioned Progress workout points using their actual completion timestamps rather than evenly spacing sessions by array index.
+- Kept multiple workouts on the same date as separate selectable data points while generating date labels independently of workout count, preventing duplicate labels.
+- Preserved Exercise Details chart labeling, shared chart styling/interactions, timeframe filters, training-volume calculations, and stored workout history.
+
 ## 0.12.6 — Shared line chart for all progression views
 - Replaced the separate Exercise Details and Progress SVG implementations with one shared line-chart renderer.
 - Both graphs now use the exact same responsive chart geometry, y-axis, gridlines, red line, visible point markers, transparent touch targets, date labels, selected-session panel, and click/keyboard behavior.

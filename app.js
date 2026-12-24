@@ -604,8 +604,11 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
     })
     .filter(session => session.id && Number.isFinite(session.timestamp))
     .sort((a, b) => a.timestamp - b.timestamp);
-  const rangeStart = getHistoryRangeStart(period);
+  const now = new Date();
+  const rangeStart = getHistoryRangeStart(period, now);
   const sessions = history.filter(session => !rangeStart || session.timestamp >= rangeStart.getTime());
+  const axisStart = rangeStart || new Date(history[0]?.timestamp ?? now.getTime());
+  const axisEnd = new Date(Math.max(now.getTime(), history.at(-1)?.timestamp ?? now.getTime()));
   const unit = currentWeightUnit();
   const labels = { "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", all: "all time" };
 
@@ -638,7 +641,8 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
       { label: session.name, value: `${formatWeight(session.chartValue)} ${unit} × reps` }
     ],
     onSelect: id => renderProgressChart(progressHistoryPeriod, id, true),
-    restorePointFocus
+    restorePointFocus,
+    dateAxis: { period, start: axisStart, end: axisEnd }
   });
 }
 

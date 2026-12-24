@@ -10,6 +10,8 @@ const exerciseChart = app.slice(app.indexOf("function renderExercisePerformanceC
 const progressChart = app.slice(app.indexOf("function renderProgressChart("), app.indexOf("function renderGoals()"));
 assert.match(exerciseChart, /renderHistoryLineChart\(target/);
 assert.match(progressChart, /renderHistoryLineChart\(target/);
+assert.match(progressChart, /dateAxis: \{ period, start: axisStart, end: axisEnd \}/, "Progress must pass the selected filter and actual date domain to the shared renderer");
+assert.doesNotMatch(exerciseChart, /dateAxis:/, "Exercise Details keeps its existing per-session date labels");
 assert.match(renderer, /r="13" data-line-session-id=/, "all charts must use the same large point hit areas");
 assert.match(renderer, /role="button" tabindex="0" aria-pressed=/, "all graph points must be keyboard-focusable controls");
 assert.match(renderer, /point\.addEventListener\("click"/);
