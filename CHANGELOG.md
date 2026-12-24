@@ -1,3 +1,9 @@
+## v0.12.2 — Progress graph interaction parity
+
+- Updated the Progress page graph to use the same large transparent point hit areas, visible selected markers, direct click handlers, and keyboard activation as the working Exercise Details graph.
+- Preserved Progress-specific training-volume data, filters, labels, and selected-session details.
+- Added regression assertions for interaction parity.
+
 # Changelog
 
 ## v0.12.1 — Exercise Details chart interaction fix

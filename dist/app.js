@@ -703,7 +703,7 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
           ${points.map(({session,x,y}) => {
             const isSelected = session.id === selected.id;
             const description = `${fullDate(session.date)}: ${formatVolume(session.plotVolume)} ${unit} times reps — ${session.name}`;
-            return `<circle class="exercise-history-line-point ${isSelected ? "selected" : ""}" cx="${x}" cy="${y}" r="${isSelected ? 6 : 4.5}" data-progress-session-id="${escapeHTML(session.id)}" role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${escapeHTML(description)}"><title>${escapeHTML(description)}</title></circle>`;
+            return `<circle class="exercise-history-line-point" cx="${x}" cy="${y}" r="13" data-progress-session-id="${escapeHTML(session.id)}" role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${escapeHTML(description)}"><title>${escapeHTML(description)}</title></circle><circle class="exercise-history-line-point-visual ${isSelected ? "selected" : ""}" cx="${x}" cy="${y}" r="${isSelected ? 6 : 4.5}" aria-hidden="true"/>`;
           }).join("")}
         </svg>
         <div class="exercise-history-line-dates">
@@ -717,7 +717,23 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
       <div><span>${escapeHTML(selected.name)}</span><strong>${formatVolume(displayWeight(selected.volumeKg))} ${escapeHTML(unit)} × reps</strong></div>
     </div>`;
 
-  const selectedPoint = target.querySelector(`[data-progress-session-id="${CSS.escape(selected.id)}"]`);
+  // Match Exercise Details exactly: a generous transparent hit target, a separate
+  // visible marker, and direct handlers bound to the freshly-rendered SVG points.
+  target.querySelectorAll("[data-progress-session-id]").forEach(point => {
+    point.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      renderProgressChart(progressHistoryPeriod, point.dataset.progressSessionId, true);
+    });
+    point.addEventListener("keydown", event => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      event.stopPropagation();
+      renderProgressChart(progressHistoryPeriod, point.dataset.progressSessionId, true);
+    });
+  });
+
+  const selectedPoint = target.querySelector('[data-progress-session-id][aria-pressed="true"]');
   const scrollArea = target.querySelector(".exercise-history-line-chart-scroll");
   if (selectedPoint && scrollArea) {
     if (restorePointFocus) selectedPoint.focus({ preventScroll: true });

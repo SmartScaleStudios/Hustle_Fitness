@@ -12,7 +12,7 @@ const [version, packageJson, lockJson, indexHtml, serviceWorker, readme, formatt
   readFile(new URL("../dist/exercise-formatting.js", import.meta.url), "utf8")
 ]);
 
-const expected = "0.12.1"
+const expected = "0.12.2"
 assert.equal(version.trim(), expected, "VERSION must match the release");
 assert.equal(packageJson.version, expected, "package.json must match the release");
 assert.equal(lockJson.version, expected, "package-lock.json must match the release");
@@ -21,7 +21,7 @@ assert.match(indexHtml, new RegExp(`<strong>${expected.replaceAll(".", "\\.")}</
 assert.match(serviceWorker, new RegExp(`hustle-fitness-shell-v${expected.replaceAll(".", "\\.")}`), "the service-worker cache must be versioned for this release");
 assert.match(readme, new RegExp(`PWA v${expected.replaceAll(".", "\\.")}`), "README release heading must match");
 assert.match(serviceWorker, /\.\/exercise-formatting\.js/, "service worker must cache the shared formatting module");
-assert.match(indexHtml, /<strong>0\.12\.1<\/strong>/, "the root app must display the current release version");
+assert.match(indexHtml, /<strong>0\.12\.2<\/strong>/, "the root app must display the current release version");
 assert.match(await readFile(new URL("../dist/app.js", import.meta.url), "utf8"), /exercise-formatting\.js/, "the production app must import the formatting module");
 assert.match(formattingModule, /export function normalizeExerciseTitle/, "the source formatting helper must be present");
 assert.ok(distFormattingModule.length > 0, "the production build must include the formatting module");

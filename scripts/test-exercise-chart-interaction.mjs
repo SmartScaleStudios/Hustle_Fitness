@@ -12,4 +12,9 @@ assert.match(app, /renderExercisePerformanceChart\(screen, screen\.dataset\.hist
 assert.match(styles, /\.exercise-history-line-point\{fill:transparent;stroke:transparent;[^}]*pointer-events:all/, "the full point hit area must receive pointer input");
 assert.match(styles, /\.exercise-history-line-point-visual\.selected/, "the selected data point must have a visible selected state");
 
-console.log("Exercise Details chart interaction tests passed.");
+console.log("Exercise chart interaction parity tests passed.");
+
+assert.match(app, /r="13" data-progress-session-id/, "Progress points must use the same mobile-friendly hit areas as Exercise Details");
+assert.match(app, /point\.addEventListener\("click"[\s\S]*?renderProgressChart\(progressHistoryPeriod, point\.dataset\.progressSessionId, true\)/, "Progress points must have direct click handlers that update the selected session");
+assert.match(app, /point\.addEventListener\("keydown"[\s\S]*?renderProgressChart\(progressHistoryPeriod, point\.dataset\.progressSessionId, true\)/, "Progress points must support direct keyboard activation");
+assert.match(app, /exercise-history-line-point-visual \${isSelected \? "selected" : ""}/, "Progress graph must use the same separate selected visual marker as Exercise Details");

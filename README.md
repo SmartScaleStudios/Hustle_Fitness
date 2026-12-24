@@ -1,4 +1,4 @@
-# Hustle Fitness — PWA v0.12.1
+# Hustle Fitness — PWA v0.12.2
 
 A mobile-first fitness Progressive Web App built with HTML, CSS, vanilla JavaScript modules, browser storage, and a static exercise catalog. This release consolidates the audited remediation batches while keeping the current dependency-free architecture.
 
@@ -18,7 +18,7 @@ The ZIP contains the complete source project, exercise data and provenance, docu
 
 ## Publish to your existing GitHub repository
 
-1. Extract this ZIP and open the `Hustle-Fitness-v0.12.1` folder.
+1. Extract this ZIP and open the `Hustle-Fitness-v0.12.2` folder.
 2. Upload the **contents inside that folder** to the root of your existing `Hustle_Fitness` repository, replacing files with the same names. Do not upload the outer folder as a nested directory.
 3. Preserve the included `.github/workflows/deploy.yml`. If your upload method omits hidden folders, keep the existing repository workflow or add the included workflow through GitHub's repository editor.
 4. In GitHub, set Pages to use **GitHub Actions** as its deployment source.
@@ -28,7 +28,7 @@ The workflow actions are pinned to reviewed full commit SHAs. The visible `deplo
 
 ## Verify the deployment
 
-After the Pages workflow succeeds, confirm the app displays **0.12.1** and these resources load:
+After the Pages workflow succeeds, confirm the app displays **0.12.2** and these resources load:
 
 - `https://smartscalestudios.github.io/Hustle_Fitness/`
 - `https://smartscalestudios.github.io/Hustle_Fitness/service-worker.js`
