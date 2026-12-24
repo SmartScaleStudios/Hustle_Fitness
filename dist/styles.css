@@ -276,19 +276,19 @@ body.exercise-detail-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.exercise-history-bar-fill{transition:none}}
 
 
-/* Exercise strength history uses a horizontal, selectable line chart. */
-.exercise-history-line-chart-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 0 2px}
-.exercise-history-line-chart{position:relative;min-height:205px;padding-left:38px}
+/* Shared, responsive SVG line chart used by Exercise Details and Progress. */
+.exercise-history-line-chart-scroll{width:100%;max-width:100%;overflow:hidden;padding:4px 0 2px;box-sizing:border-box;overscroll-behavior-x:contain}
+.exercise-history-line-chart{position:relative;width:100%;min-width:0;min-height:205px;padding-left:38px;box-sizing:border-box}
 .exercise-history-line-y-axis{position:absolute;left:0;top:8px;bottom:51px;display:flex;flex-direction:column;justify-content:space-between;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
-.exercise-history-line-svg{display:block;height:180px;overflow:visible}
+.exercise-history-line-svg{display:block;width:100%;max-width:100%;height:180px;overflow:visible;touch-action:pan-y}
 .exercise-history-line-grid{stroke:var(--line);stroke-width:1}
 .exercise-history-line-path{fill:none;stroke:var(--red);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .exercise-history-line-point{fill:transparent;stroke:transparent;stroke-width:1;cursor:pointer;pointer-events:all;outline:none;touch-action:manipulation}
 .exercise-history-line-point:focus-visible{stroke:rgba(255,255,255,.5);stroke-width:1.5}
 .exercise-history-line-point-visual{fill:var(--surface);stroke:var(--red);stroke-width:2.5;pointer-events:none}
 .exercise-history-line-point-visual.selected{fill:var(--red);stroke:#f4b0b7;stroke-width:2}.progress-performance-section{margin-top:28px;padding:20px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.02),transparent 72%),var(--surface)}.progress-performance-section .exercise-history-chart-heading{margin:0 0 16px}.progress-performance-section .exercise-history-chart-heading h2{margin:0 0 6px}.progress-performance-section .exercise-history-chart-heading p{margin:8px 0 0;font-size:12px}.update-actions{display:flex;gap:10px;flex-wrap:wrap}.update-actions [hidden]{display:none}@media(max-width:620px){.update-actions{width:100%;flex-direction:column}.progress-performance-section{padding:14px}}
-.exercise-history-line-dates{display:flex;justify-content:space-between;gap:0;padding:0 8px 0 4px;margin-top:-1px}
-.exercise-history-line-dates time{flex:1;min-width:0;text-align:center;white-space:nowrap;color:var(--muted);font-size:9px;font-variant-numeric:tabular-nums}
+.exercise-history-line-dates{display:flex;width:100%;box-sizing:border-box;justify-content:space-between;gap:0;padding:0 8px 0 4px;margin-top:-1px}
+.exercise-history-line-dates time{flex:1 1 0;min-width:0;text-align:center;white-space:nowrap;overflow:hidden;color:var(--muted);font-size:9px;font-variant-numeric:tabular-nums}
 @media(max-width:420px){.exercise-history-line-chart{min-height:198px}.exercise-history-line-svg{height:170px}.exercise-history-line-y-axis{bottom:51px}}
 
 /* Settings data-protection panels stay usable on narrow mobile screens. */
@@ -368,8 +368,4 @@ body.exercise-detail-open{overflow:hidden}
 }
 
 
-/* The overall Progress graph is responsive and must never introduce horizontal scrolling. */
-.progress-line-chart-scroll{width:100%;max-width:100%;overflow:hidden;padding:4px 0 2px;box-sizing:border-box}
-.progress-line-chart{width:100%;max-width:100%;box-sizing:border-box}
-.progress-line-chart-svg{width:100%;max-width:100%;height:180px}
-.progress-line-chart-dates{width:100%;box-sizing:border-box}
+/* Exercise Details and Progress share the same full-width history graph styles. */

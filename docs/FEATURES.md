@@ -9,6 +9,7 @@
 - Full exercise-card tap/click targets with desktop hover/focus feedback and touch-friendly hit areas.
 - Exercise details with metadata, movement instructions, individual performance history, keyboard-accessible chart points, Escape close, focus trapping, and focus restoration.
 - Exercise-specific strength progression line chart with clickable and keyboard-selectable session points, selected-session details, and 1M / 3M / 6M / 1Y / All filters.
+- Exercise Details and overall Progress use the same shared responsive SVG line-chart renderer, including identical plot geometry, point markers, touch targets, selected-state behavior, date labels, and session-detail layout; only their underlying metrics differ.
 - Progress overview with interactive per-workout completed training-volume line chart and the same time filters.
 - Food journal with decimal nutrition inputs and local `YYYY-MM-DD` calendar keys, including conservative migration of recognizable legacy locale-formatted dates.
 - Goals with categories, descriptions, current/target values, units, deadlines, progress check-ins, editing, deletion, and filters.

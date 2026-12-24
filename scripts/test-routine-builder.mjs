@@ -4,7 +4,7 @@ import { AppStore } from "../store.js";
 import { createWorkout } from "../workouts.js";
 
 const read = name => readFile(new URL(`../${name}`, import.meta.url), "utf8");
-const [app, html, css] = await Promise.all([read("app.js"), read("index.html"), read("styles.css")]);
+const [app, html, css, historyChart] = await Promise.all([read("app.js"), read("index.html"), read("styles.css"), read("history-line-chart.js")]);
 
 // Dedicated creation page has only the requested workout-level fields and no focus selector.
 assert.match(html, /id="view-routine-builder"/);
@@ -73,8 +73,9 @@ assert.deepEqual(started.exercises[0].sets.map(set => [set.reps, set.weight]), [
 const legacyStarted = createWorkout(legacyRoutine.name, reloaded.state.routines[1].exercises);
 assert.deepEqual(legacyStarted.exercises[0].sets.map(set => [set.reps, set.weight]), [[8, 40], [8, 40]]);
 
-// Chart points keep the same selected-session focus behavior on both chart screens.
-assert.match(app, /renderExercisePerformanceChart\(screen,screen\.dataset\.historyPeriod \|\| "6m",historyPoint\.dataset\.historySessionId, true\)/);
-assert.match(app, /renderProgressChart\(progressHistoryPeriod, progressPoint\.dataset\.progressSessionId, true\)/);
+// Both chart screens use one renderer so point selection and focus behavior cannot drift.
+assert.match(app, /renderHistoryLineChart\(target/);
+assert.match(historyChart, /point\.addEventListener\("click"/);
+assert.match(historyChart, /point\.addEventListener\("keydown"/);
 
 console.log("Custom workout builder tests passed.");

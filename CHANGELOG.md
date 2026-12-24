@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.6 — Shared line chart for all progression views
+- Replaced the separate Exercise Details and Progress SVG implementations with one shared line-chart renderer.
+- Both graphs now use the exact same responsive chart geometry, y-axis, gridlines, red line, visible point markers, transparent touch targets, date labels, selected-session panel, and click/keyboard behavior.
+- Kept the underlying metrics separate: Exercise Details plots the selected exercise's heaviest completed set; Progress plots total completed training volume per workout.
+- Removed the old chart-specific event handlers and progress-only CSS sizing overrides so the shared component controls the complete experience.
+- Added the new renderer to the production build and service-worker app shell.
+
 ## 0.12.5 — Progress chart fits the screen
 - Removed horizontal scrolling from the overall Progress chart.
 - Scales the chart SVG to the available card width and distributes all session points across the visible plot area.
@@ -15,8 +22,6 @@
 - Updated the Progress page graph to use the same large transparent point hit areas, visible selected markers, direct click handlers, and keyboard activation as the working Exercise Details graph.
 - Preserved Progress-specific training-volume data, filters, labels, and selected-session details.
 - Added regression assertions for interaction parity.
-
-# Changelog
 
 ## v0.12.1 — Exercise Details chart interaction fix
 

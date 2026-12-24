@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = name => readFile(new URL(`../${name}`, import.meta.url), "utf8");
-const [app, html, css, library, store, workouts, sw, server, workflow, featureDocs, databaseDocs, deploymentDocs, reportDocs] = await Promise.all([
+const [app, html, css, library, store, workouts, sw, server, workflow, featureDocs, databaseDocs, deploymentDocs, reportDocs, historyChart] = await Promise.all([
   read("app.js"), read("index.html"), read("styles.css"), read("exercise-library.js"), read("store.js"), read("workouts.js"),
   read("service-worker.js"), read("scripts/serve.mjs"), read(".github/workflows/deploy.yml"),
-  read("docs/FEATURES.md"), read("docs/EXERCISE_DATABASE.md"), read("docs/DEPLOYMENT.md"), read("ALL-BATCHES-RELEASE-REPORT.md")
+  read("docs/FEATURES.md"), read("docs/EXERCISE_DATABASE.md"), read("docs/DEPLOYMENT.md"), read("ALL-BATCHES-RELEASE-REPORT.md"), read("history-line-chart.js")
 ]);
 
 // Batch 1 — data integrity and unit safety.
@@ -47,9 +47,10 @@ assert.match(server, /segment\.startsWith\("\."\)/);
 assert.match(html, /id="progress-strength-chart"/);
 for (const period of ["1m", "3m", "6m", "1y", "all"]) assert.match(html, new RegExp(`data-progress-period="${period}"`));
 assert.match(app, /function renderProgressChart/);
-assert.match(app, /data-progress-session-id/);
-assert.match(app, /<path d="\$\{linePath\}" class="exercise-history-line-path"\/>/);
-assert.match(app, /data-progress-session-id.*role="button" tabindex="0"/);
+assert.match(app, /renderHistoryLineChart\(target/);
+assert.match(historyChart, /data-line-session-id/);
+assert.match(historyChart, /<path d="\$\{linePath\}" class="exercise-history-line-path"\/>/);
+assert.match(historyChart, /role="button" tabindex="0" aria-pressed=/);
 
 // Batch 6 — final build and release configuration.
 const manifest = JSON.parse(await read("manifest.webmanifest"));
