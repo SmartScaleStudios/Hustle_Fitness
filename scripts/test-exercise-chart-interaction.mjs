@@ -6,12 +6,15 @@ const renderer = await readFile(new URL("../history-line-chart.js", import.meta.
 const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
 
 assert.match(app, /import \{ renderHistoryLineChart \} from "\.\/history-line-chart\.js"/);
+assert.match(app, /import \{ getHistoryChartView \} from "\.\/history-chart-range\.js"/);
 const exerciseChart = app.slice(app.indexOf("function renderExercisePerformanceChart("), app.indexOf("function renderHome()"));
 const progressChart = app.slice(app.indexOf("function renderProgressChart("), app.indexOf("function renderGoals()"));
 assert.match(exerciseChart, /renderHistoryLineChart\(target/);
 assert.match(progressChart, /renderHistoryLineChart\(target/);
-assert.match(progressChart, /dateAxis: \{ period, start: axisStart, end: axisEnd \}/, "Progress must pass the selected filter and actual date domain to the shared renderer");
-assert.doesNotMatch(exerciseChart, /dateAxis:/, "Exercise Details keeps its existing per-session date labels");
+assert.match(exerciseChart, /getHistoryChartView\(performance\.sessions, period, now\)/, "Exercise Details must use the shared relative-date filter calculation");
+assert.match(progressChart, /getHistoryChartView\(history, period, now\)/, "Progress must use the same relative-date filter calculation");
+assert.match(exerciseChart, /restorePointFocus,\s*dateAxis\s*\}/, "Exercise Details must pass the shared date domain to the shared chart renderer");
+assert.match(progressChart, /restorePointFocus,\s*dateAxis\s*\}/, "Progress must pass the same date domain to the shared chart renderer");
 assert.match(renderer, /r="13" data-line-session-id=/, "all charts must use the same large point hit areas");
 assert.match(renderer, /role="button" tabindex="0" aria-pressed=/, "all graph points must be keyboard-focusable controls");
 assert.match(renderer, /point\.addEventListener\("click"/);

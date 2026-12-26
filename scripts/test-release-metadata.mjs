@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [version, packageJson, lockJson, indexHtml, serviceWorker, readme, formattingModule, distFormattingModule, historyChartModule, distHistoryChartModule] = await Promise.all([
+const [version, packageJson, lockJson, indexHtml, serviceWorker, readme, formattingModule, distFormattingModule, historyChartModule, distHistoryChartModule, rangeModule, distRangeModule] = await Promise.all([
   readFile(new URL("../VERSION", import.meta.url), "utf8"),
   readFile(new URL("../package.json", import.meta.url), "utf8").then(JSON.parse),
   readFile(new URL("../package-lock.json", import.meta.url), "utf8").then(JSON.parse),
@@ -11,10 +11,12 @@ const [version, packageJson, lockJson, indexHtml, serviceWorker, readme, formatt
   readFile(new URL("../exercise-formatting.js", import.meta.url), "utf8"),
   readFile(new URL("../dist/exercise-formatting.js", import.meta.url), "utf8"),
   readFile(new URL("../history-line-chart.js", import.meta.url), "utf8"),
-  readFile(new URL("../dist/history-line-chart.js", import.meta.url), "utf8")
+  readFile(new URL("../dist/history-line-chart.js", import.meta.url), "utf8"),
+  readFile(new URL("../history-chart-range.js", import.meta.url), "utf8"),
+  readFile(new URL("../dist/history-chart-range.js", import.meta.url), "utf8")
 ]);
 
-const expected = "0.12.7"
+const expected = "0.12.8"
 assert.equal(version.trim(), expected, "VERSION must match the release");
 assert.equal(packageJson.version, expected, "package.json must match the release");
 assert.equal(lockJson.version, expected, "package-lock.json must match the release");
@@ -24,11 +26,15 @@ assert.match(serviceWorker, new RegExp(`hustle-fitness-shell-v${expected.replace
 assert.match(readme, new RegExp(`PWA v${expected.replaceAll(".", "\\.")}`), "README release heading must match");
 assert.match(serviceWorker, /\.\/exercise-formatting\.js/, "service worker must cache the shared formatting module");
 assert.match(serviceWorker, /\.\/history-line-chart\.js/, "service worker must cache the shared line-chart module");
+assert.match(serviceWorker, /\.\/history-chart-range\.js/, "service worker must cache the shared relative-date range module");
 assert.match(historyChartModule, /export function renderHistoryLineChart/);
 assert.ok(distHistoryChartModule.length > 0, "production build must include the shared line-chart module");
-assert.match(indexHtml, /<strong>0\.12\.7<\/strong>/, "the root app must display the current release version");
+assert.match(rangeModule, /export function getHistoryChartView/);
+assert.ok(distRangeModule.length > 0, "production build must include the shared relative-date range module");
+assert.match(indexHtml, /<strong>0\.12\.8<\/strong>/, "the root app must display the current release version");
 assert.match(await readFile(new URL("../dist/app.js", import.meta.url), "utf8"), /exercise-formatting\.js/, "the production app must import the formatting module");
 assert.match(await readFile(new URL("../dist/app.js", import.meta.url), "utf8"), /history-line-chart\.js/, "the production app must import the shared line chart module");
+assert.match(await readFile(new URL("../dist/app.js", import.meta.url), "utf8"), /history-chart-range\.js/, "the production app must import the shared relative-date range module");
 assert.match(formattingModule, /export function normalizeExerciseTitle/, "the source formatting helper must be present");
 assert.ok(distFormattingModule.length > 0, "the production build must include the formatting module");
 assert.match(indexHtml, /Content-Security-Policy/, "the release must declare a restrictive script policy");

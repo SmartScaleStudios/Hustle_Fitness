@@ -2,6 +2,7 @@ import { AppStore } from "./store.js";
 import { loadExerciseLibrary } from "./exercise-library.js";
 import { formatDisplayLabel, formatMuscleName } from "./exercise-formatting.js";
 import { renderHistoryLineChart } from "./history-line-chart.js";
+import { getHistoryChartView } from "./history-chart-range.js";
 import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise, localDateKey, parseLocaleDateKey } from "./workouts.js";
 
 const store = new AppStore();
@@ -160,28 +161,13 @@ function formatWeight(value) {
 }
 function todayKey() { return localDateKey(); }
 
-function getHistoryRangeStart(period, now = new Date()) {
-  const monthsByPeriod = { "1m": 1, "3m": 3, "6m": 6, "1y": 12 };
-  const months = monthsByPeriod[period];
-  if (!months) return null;
-
-  // Clamp the day after moving back a calendar month (e.g. March 31 -> February 28).
-  const cutoff = new Date(now);
-  const originalDay = cutoff.getDate();
-  cutoff.setDate(1);
-  cutoff.setMonth(cutoff.getMonth() - months);
-  const finalDay = new Date(cutoff.getFullYear(), cutoff.getMonth() + 1, 0).getDate();
-  cutoff.setDate(Math.min(originalDay, finalDay));
-  return cutoff;
-}
-
 function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId = null, restorePointFocus = false) {
   const target = screen.querySelector("#exercise-strength-chart");
   const performance = screen.exercisePerformance;
   if (!target || !performance) return;
 
-  const rangeStart = getHistoryRangeStart(period, new Date());
-  const sessions = performance.sessions.filter(session => !rangeStart || session.timestamp >= rangeStart.getTime());
+  const now = new Date();
+  const { sessions, dateAxis } = getHistoryChartView(performance.sessions, period, now);
   const unit = currentWeightUnit();
   const labels = { "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", all: "all time" };
   screen.dataset.historyPeriod = period;
@@ -214,7 +200,8 @@ function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId
       { label: "HEAVIEST SET", value: `${formatWeight(session.chartValue)} ${unit} × ${session.heaviestSet.reps} reps` }
     ],
     onSelect: id => renderExercisePerformanceChart(screen, screen.dataset.historyPeriod || period, id, true),
-    restorePointFocus
+    restorePointFocus,
+    dateAxis
   });
 }
 
@@ -605,10 +592,7 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
     .filter(session => session.id && Number.isFinite(session.timestamp))
     .sort((a, b) => a.timestamp - b.timestamp);
   const now = new Date();
-  const rangeStart = getHistoryRangeStart(period, now);
-  const sessions = history.filter(session => !rangeStart || session.timestamp >= rangeStart.getTime());
-  const axisStart = rangeStart || new Date(history[0]?.timestamp ?? now.getTime());
-  const axisEnd = new Date(Math.max(now.getTime(), history.at(-1)?.timestamp ?? now.getTime()));
+  const { sessions, dateAxis } = getHistoryChartView(history, period, now);
   const unit = currentWeightUnit();
   const labels = { "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", all: "all time" };
 
@@ -642,7 +626,7 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
     ],
     onSelect: id => renderProgressChart(progressHistoryPeriod, id, true),
     restorePointFocus,
-    dateAxis: { period, start: axisStart, end: axisEnd }
+    dateAxis
   });
 }
 

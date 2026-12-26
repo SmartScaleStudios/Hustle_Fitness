@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.8 — Exercise Details relative-date filter parity
+- Compared Exercise Details and Progress chart implementations and identified that only Progress passed the selected timeframe and relative calendar domain to the shared renderer.
+- Added one shared history range helper used by both charts for identical 1M / 3M / 6M / 1Y / All filtering and matching X-axis date domains.
+- Applied Progress adaptive calendar ticks and timestamp-based point placement to Exercise Details without changing its metric, chart appearance, point interactions, or selected-session details.
+- Added regression tests for the shared range helper, corresponding filter windows, same-day sessions, and both chart integrations.
+
 ## 0.12.7 — Adaptive Progress chart date axis
 - Added calendar-based X-axis ticks that adapt to the active Progress timeframe: weekly for 1M, monthly for 3M and 6M, quarterly for 1Y, and monthly/quarterly/yearly intervals for All based on history length.
 - Positioned Progress workout points using their actual completion timestamps rather than evenly spacing sessions by array index.

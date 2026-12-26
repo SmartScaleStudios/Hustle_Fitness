@@ -5,7 +5,7 @@ import path from "node:path";
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outputDirectory = path.join(projectRoot, "dist");
 const publicFiles = [
-  "index.html", "styles.css", "app.js", "store.js", "workouts.js", "exercise-library.js", "exercise-formatting.js", "history-line-chart.js",
+  "index.html", "styles.css", "app.js", "store.js", "workouts.js", "exercise-library.js", "exercise-formatting.js", "history-line-chart.js", "history-chart-range.js",
   "manifest.webmanifest", "service-worker.js", "icon.svg", "icon-192.png", "icon-512.png"
 ];
 
