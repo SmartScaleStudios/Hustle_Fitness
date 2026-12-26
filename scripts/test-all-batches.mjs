@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = name => readFile(new URL(`../${name}`, import.meta.url), "utf8");
-const [app, html, css, library, store, workouts, sw, server, workflow, featureDocs, databaseDocs, deploymentDocs, reportDocs, historyChart] = await Promise.all([
+const [app, html, css, library, store, workouts, sw, server, workflow, featureDocs, databaseDocs, deploymentDocs, reportDocs, historyChart, instructions, tabs] = await Promise.all([
   read("app.js"), read("index.html"), read("styles.css"), read("exercise-library.js"), read("store.js"), read("workouts.js"),
   read("service-worker.js"), read("scripts/serve.mjs"), read(".github/workflows/deploy.yml"),
-  read("docs/FEATURES.md"), read("docs/EXERCISE_DATABASE.md"), read("docs/DEPLOYMENT.md"), read("ALL-BATCHES-RELEASE-REPORT.md"), read("history-line-chart.js")
+  read("docs/FEATURES.md"), read("docs/EXERCISE_DATABASE.md"), read("docs/DEPLOYMENT.md"), read("ALL-BATCHES-RELEASE-REPORT.md"), read("history-line-chart.js"),
+  read("exercise-instructions.js"), read("exercise-detail-tabs.js")
 ]);
 
 // Batch 1 — data integrity and unit safety.
@@ -51,6 +52,15 @@ assert.match(app, /renderHistoryLineChart\(target/);
 assert.match(historyChart, /data-line-session-id/);
 assert.match(historyChart, /<path d="\$\{linePath\}" class="exercise-history-line-path"\/>/);
 assert.match(historyChart, /role="button" tabindex="0" aria-pressed=/);
+
+// Exercise Details preserves each catalog instruction as a structured step and owns its tab interaction.
+assert.match(library, /instructions:\s*normalizeExerciseInstructions\(exercise\.instructions\)/);
+assert.match(app, /normalizeExerciseInstructions\(exercise\.instructions\)/);
+assert.match(app, /bindExerciseDetailTabs\(overlay\)/);
+assert.match(instructions, /export function normalizeExerciseInstructions/);
+assert.match(tabs, /export function bindExerciseDetailTabs/);
+assert.match(sw, /\.\/exercise-instructions\.js/);
+assert.match(sw, /\.\/exercise-detail-tabs\.js/);
 
 // Batch 6 — final build and release configuration.
 const manifest = JSON.parse(await read("manifest.webmanifest"));

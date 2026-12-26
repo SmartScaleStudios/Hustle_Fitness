@@ -1,6 +1,8 @@
 import { AppStore } from "./store.js";
 import { loadExerciseLibrary } from "./exercise-library.js";
 import { formatDisplayLabel, formatMuscleName } from "./exercise-formatting.js";
+import { normalizeExerciseInstructions } from "./exercise-instructions.js";
+import { bindExerciseDetailTabs } from "./exercise-detail-tabs.js";
 import { renderHistoryLineChart } from "./history-line-chart.js";
 import { getHistoryChartView } from "./history-chart-range.js";
 import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise, localDateKey, parseLocaleDateKey } from "./workouts.js";
@@ -398,9 +400,7 @@ function showExerciseDetails(exercise) {
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
   overlay.setAttribute("aria-labelledby", "exercise-detail-title");
-  // Source records sometimes store line breaks as literal \n sequences; normalize both forms.
-  const safeInstructions = (exercise.instructions || "Instructions have not yet been added for this exercise.")
-    .replace(/\\n/g, "\n").split(/\n+/).map(line => line.trim()).filter(Boolean);
+  const safeInstructions = normalizeExerciseInstructions(exercise.instructions);
   const secondaryMuscles = exercise.secondaryMuscleLabels?.length
     ? exercise.secondaryMuscleLabels
     : (Array.isArray(exercise.secondaryMuscles)
@@ -451,7 +451,9 @@ function showExerciseDetails(exercise) {
       <section class="exercise-detail-panel" id="detail-panel-howto" role="tabpanel" aria-labelledby="detail-tab-howto" data-detail-panel="howto" hidden>
         <section class="exercise-detail-section">
           <div class="exercise-detail-section-heading"><div><p class="eyebrow">THE MOVEMENT</p><h2>How to perform</h2></div></div>
-          <ol class="exercise-instruction-list">${safeInstructions.map((line,index)=>`<li><span>${index+1}</span><p>${escapeHTML(line)}</p></li>`).join("")}</ol>
+          ${safeInstructions.length
+            ? `<ol class="exercise-instruction-list">${safeInstructions.map((line,index)=>`<li><span>${index+1}</span><p>${escapeHTML(line)}</p></li>`).join("")}</ol>`
+            : `<p class="exercise-detail-muted">Instructions have not yet been added for this exercise.</p>`}
         </section>
         <section class="exercise-detail-section exercise-detail-tips"><p class="eyebrow">TRAINING NOTE</p><p>Use a controlled range of motion and choose a load that lets you maintain good technique throughout each set.</p></section>
       </section>
@@ -462,6 +464,7 @@ function showExerciseDetails(exercise) {
     </footer>`;
   overlay.exercisePerformance = performance;
   document.body.append(overlay);
+  bindExerciseDetailTabs(overlay);
   document.body.classList.add("exercise-detail-open");
   if (appShell) appShell.inert = true;
   const closeDetails = (restoreFocus = true) => {
@@ -911,13 +914,6 @@ document.addEventListener("click",async event=>{
   }
   const route=event.target.closest("[data-route]");if(route){navigate(route.dataset.route);return;}
   const goalTab=event.target.closest("[data-goal-filter]");if(goalTab){goalFilter=goalTab.dataset.goalFilter;renderGoals();return;}
-  const detailTab=event.target.closest("[data-detail-tab]");if(detailTab){
-    const screen=$("#exercise-detail-screen");if(!screen)return;
-    const selected=detailTab.dataset.detailTab;
-    $$('[data-detail-tab]',screen).forEach(tab=>{const active=tab.dataset.detailTab===selected;tab.classList.toggle("active",active);tab.setAttribute("aria-selected",String(active));});
-    $$('[data-detail-panel]',screen).forEach(panel=>{const active=panel.dataset.detailPanel===selected;panel.classList.toggle("active",active);panel.hidden=!active;});
-    return;
-  }
   const action=event.target.closest("[data-action]");if(!action)return;
   const {action:kind,id,exerciseId,setId}=action.dataset;
   if(kind==="builder-cancel") { cancelRoutineBuilder(); return; }
