@@ -1,4 +1,4 @@
-## Working tree — Adaptive exercise tracking
+## 0.12.14 — Adaptive exercise tracking
 
 - Replaced per-record tracking exceptions with a reusable characteristics-based classifier for the full catalog and future exercises.
 - Connected per-exercise configs to active logging, routine templates, history details, exercise metric charts, overall progress metric selection, and non-weight unit preferences.

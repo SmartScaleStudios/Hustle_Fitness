@@ -1,4 +1,4 @@
-# Hustle Fitness — PWA v0.12.13
+# Hustle Fitness — PWA v0.12.14
 
 A mobile-first fitness Progressive Web App built with HTML, CSS, vanilla JavaScript modules, browser storage, and a static exercise catalog. This release establishes the backward-compatible exercise tracking configuration and metric foundation while preserving existing workout records and interfaces.
 
@@ -23,12 +23,12 @@ This is a catalog deduplication, not professional anatomical or coaching verific
 
 The ZIP contains the complete source project, exercise data and provenance, audit files, documentation, regression tests, deployment workflow, icons, and generated `dist/` output. The build copies the public app modules plus the `data/` directory into `dist/`.
 
-1. Extract this ZIP and open the `Hustle-Fitness-v0.12.13` folder.
+1. Extract this ZIP and open the `Hustle-Fitness-v0.12.14` folder.
 2. Upload the **contents inside that folder** to the root of your existing repository, replacing files with the same names. Do not upload the outer folder as a nested directory.
 3. Preserve `.github/workflows/deploy.yml` and use GitHub Actions as the Pages deployment source.
 4. Confirm the workflow completes successfully before opening the deployed app.
 
-After deployment, confirm the app displays **0.12.13** and `data/exercises.json` loads. If an older installed copy remains, use Settings to check for an update and apply only after finishing active work.
+After deployment, confirm the app displays **0.12.14** and `data/exercises.json` loads. If an older installed copy remains, use Settings to check for an update and apply only after finishing active work.
 
 ## Local commands
 
