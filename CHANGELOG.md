@@ -1,3 +1,9 @@
+## 0.12.16 — Adaptive tracking correctness and history isolation
+
+- Tightened average pace and speed calculations so every completed interval must provide both distance and duration; partial or mismatched source metrics no longer produce misleading calculated values.
+- Made exercise IDs authoritative when assembling exercise-specific history. Same-name exercise variants no longer merge when both records contain distinct IDs; legacy records without IDs continue to use name matching.
+- Added regression coverage for incomplete/mismatched distance-time intervals and same-name exercise ID separation.
+
 ## 0.12.15 — Complete adaptive exercise tracking and analytics
 
 - Connected the exercise-owned tracking configurations to the active workout logger and saved-workout builder. Strength, timed, distance/time, bodyweight, and timed-repetition exercises use reusable metric definitions rather than a fixed Weight + Reps form.

@@ -101,9 +101,12 @@ export function buildExerciseMetricHistory(workouts, exercise, preferences = DEF
     const timestamp = new Date(workout?.completedAt || workout?.date || workout?.startedAt || NaN).getTime();
     if (!Number.isFinite(timestamp) || !Array.isArray(workout?.exercises)) return;
     const matching = workout.exercises.filter(item => {
-      const idMatches = exerciseId && (String(item.exerciseId || item.sourceExerciseId || "") === exerciseId);
-      const nameMatches = String(item?.name || "").trim().toLocaleLowerCase() === exerciseName;
-      return idMatches || nameMatches;
+      const itemExerciseId = String(item?.exerciseId || item?.sourceExerciseId || "");
+      // An explicit ID is authoritative. Name fallback is reserved for older
+      // workouts that predate exercise IDs, preventing same-name variants
+      // from leaking into one another's performance history.
+      if (exerciseId && itemExerciseId) return itemExerciseId === exerciseId;
+      return String(item?.name || "").trim().toLocaleLowerCase() === exerciseName;
     });
     if (!matching.length) return;
 

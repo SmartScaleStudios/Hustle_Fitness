@@ -274,8 +274,10 @@ export function calculateDerivedMetrics(record = {}) {
   const records = recordsForCalculation(record);
   const completedRecords = records.filter(entry => entry?.completed !== false);
   const sourceRecords = completedRecords.length ? completedRecords : [];
-  const distanceValues = sourceRecords.map(entry => readEntryMetric(entry, "distance", "m")).filter(Boolean);
-  const durationValues = sourceRecords.map(entry => readEntryMetric(entry, "duration", "s")).filter(Boolean);
+  const distanceTimePairs = sourceRecords.map(entry => ({
+    distance: readEntryMetric(entry, "distance", "m"),
+    duration: readEntryMetric(entry, "duration", "s")
+  }));
   const repValues = sourceRecords.map(entry => readEntryMetric(entry, "reps", "reps")).filter(Boolean);
   const weightRepPairs = sourceRecords.map(entry => ({
     weight: readEntryMetric(entry, "weight", "kg"),
@@ -284,24 +286,33 @@ export function calculateDerivedMetrics(record = {}) {
 
   // Direct session-level metric records are supported for single-entry activities.
   if (!records.length && record.metrics && typeof record.metrics === "object") {
-    const distance = readEntryMetric(record, "distance", "m");
-    const duration = readEntryMetric(record, "duration", "s");
-    if (distance) distanceValues.push(distance);
-    if (duration) durationValues.push(duration);
+    distanceTimePairs.push({
+      distance: readEntryMetric(record, "distance", "m"),
+      duration: readEntryMetric(record, "duration", "s")
+    });
     const reps = readEntryMetric(record, "reps", "reps");
     if (reps) repValues.push(reps);
   }
 
   const result = {};
-  const distancesM = distanceValues.map(value => toBase("distance", value.value, value.unit)).filter(Number.isFinite);
-  const durationsS = durationValues.map(value => toBase("duration", value.value, value.unit)).filter(Number.isFinite);
-  const totalDistanceM = distancesM.reduce((sum, value) => sum + value, 0);
-  const totalDurationS = durationsS.reduce((sum, value) => sum + value, 0);
-
-  if (distancesM.length && durationsS.length && totalDistanceM > 0 && totalDurationS > 0) {
-    result.pace = { value: totalDurationS / (totalDistanceM / 1000), unit: "sec/km", source: "calculated" };
-    result.speed = { value: totalDistanceM / totalDurationS, unit: "m/s", source: "calculated" };
+  // Pace and speed must be based on complete distance/time pairs. Summing
+  // independently available distances and durations can produce a plausible
+  // but incorrect result when one interval is missing one side of the pair.
+  const hasCompleteDistanceTime = distanceTimePairs.length > 0
+    && distanceTimePairs.every(pair => pair.distance?.value > 0 && pair.duration?.value > 0);
+  if (hasCompleteDistanceTime) {
+    const totalDistanceM = distanceTimePairs.reduce((sum, pair) =>
+      sum + toBase("distance", pair.distance.value, pair.distance.unit), 0);
+    const totalDurationS = distanceTimePairs.reduce((sum, pair) =>
+      sum + toBase("duration", pair.duration.value, pair.duration.unit), 0);
+    if (totalDistanceM > 0 && totalDurationS > 0) {
+      result.pace = { value: totalDurationS / (totalDistanceM / 1000), unit: "sec/km", source: "calculated" };
+      result.speed = { value: totalDistanceM / totalDurationS, unit: "m/s", source: "calculated" };
+    }
   }
+  const durationValues = distanceTimePairs.map(pair => pair.duration).filter(Boolean);
+  const durationsS = durationValues.map(value => toBase("duration", value.value, value.unit)).filter(Number.isFinite);
+  const totalDurationS = durationsS.reduce((sum, value) => sum + value, 0);
 
   if (weightRepPairs.length) {
     const volumes = weightRepPairs.map(pair => toBase("weight", pair.weight.value, pair.weight.unit) * pair.reps.value);

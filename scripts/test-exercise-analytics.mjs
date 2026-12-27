@@ -73,8 +73,32 @@ approx(runHistory.sessions[0].displayValues.pace.value, 6);
 approx(runHistory.sessions[0].displayValues.speed.value, 10);
 assert.equal(JSON.stringify(run), runSnapshot, "Analytics must not mutate stored workout records.");
 
+// Pace/speed must not be derived from incomplete distance/time intervals.
+const incompleteIntervals = calculateDerivedMetrics({ sets: [
+  { completed: true, metrics: { distance: { value: 1000, unit: "m" }, duration: { value: 300, unit: "s" } } },
+  { completed: true, metrics: { distance: { value: 500, unit: "m" } } }
+] });
+assert.equal(incompleteIntervals.pace, undefined, "Pace must be withheld when any completed interval lacks duration.");
+assert.equal(incompleteIntervals.speed, undefined, "Speed must be withheld when any completed interval lacks duration.");
+const mismatchedIntervals = calculateDerivedMetrics({ sets: [
+  { completed: true, metrics: { distance: { value: 1000, unit: "m" } } },
+  { completed: true, metrics: { duration: { value: 300, unit: "s" } } }
+] });
+assert.equal(mismatchedIntervals.pace, undefined, "Distance from one interval must not be paired with another interval's duration.");
+assert.equal(mismatchedIntervals.speed, undefined, "Mismatched source metrics must not produce average speed.");
+
 // Strength history reads legacy weight/repetition records and derives volume and Epley 1RM.
 const strengthConfig = createTrackingConfig("strength");
+// Explicit exercise IDs take precedence over same-name legacy/forked exercises.
+const sameNameHistory = buildExerciseMetricHistory([
+  { id: "variant-session", completedAt: "2026-01-06T12:00:00.000Z", exercises: [
+    { exerciseId: "bench-variant-b", name: "Bench Press", sets: [{ completed: true, weight: 250, weightUnit: "lb", reps: 1 }] },
+    { exerciseId: "bench-press", name: "Bench Press", sets: [{ completed: true, weight: 100, weightUnit: "lb", reps: 8 }] }
+  ] }
+], { id: "bench-press", name: "Bench Press", trackingConfig: strengthConfig }, imperial);
+assert.equal(sameNameHistory.sessions.length, 1);
+approx(sameNameHistory.sessions[0].values.weight, 100 / 2.2046226218);
+assert.equal(sameNameHistory.sessions[0].entries.length, 1, "Same-name exercise variants must not be merged when explicit IDs differ.");
 const bench = {
   id: "bench-1", name: "Push day", completedAt: "2026-01-03T12:00:00.000Z",
   exercises: [{ id: "bench-ex", exerciseId: "bench-press", name: "Bench Press", trackingConfig: strengthConfig, sets: [

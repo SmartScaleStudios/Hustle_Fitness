@@ -1,4 +1,4 @@
-# Adaptive exercise tracking — v0.12.15
+# Adaptive exercise tracking — v0.12.16
 
 ## Purpose and application architecture
 
@@ -76,4 +76,4 @@ There is no destructive migration for this feature. Older entries without distan
 
 The automated suite covers all five tracking categories and named representative catalog exercises: Barbell Bench Press, Barbell Squat, Barbell Deadlift, Plank, Running, Bicycling, Swimming, push-ups, pull-ups, and Rope Jumping. It also covers unit conversions, pace/speed, strength volume and estimated 1RM, repetitions, duration aggregates, template compatibility, metric-aware history, old localStorage preservation, build output, and service-worker inclusion.
 
-See `RELEASE-REPORT-v0.12.15.md` for the exact final commands and environment limitations.
+See `RELEASE-REPORT-v0.12.16.md` for the exact final commands and environment limitations.
