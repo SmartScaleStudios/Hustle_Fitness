@@ -144,17 +144,38 @@ export function createTrackingConfig(category, overrides = {}) {
 }
 
 /**
- * Fallback classification for catalog/custom exercises that predate configs.
- * It uses existing structured catalog fields, never an exercise name.
+ * Classify an exercise from its descriptive and structured characteristics.
+ * The rules use movement concepts rather than an exercise-name allowlist, so
+ * catalog additions receive a useful format automatically.
  */
 export function createDefaultTrackingConfig(exercise = {}) {
-  const sourceCategory = String(exercise.category || "strength").toLowerCase();
+  const name = String(exercise.name || "").toLowerCase();
+  const descriptiveText = [exercise.description, exercise.purpose].filter(Boolean).join(" ").toLowerCase();
+  const text = `${name} ${descriptiveText}`;
+  const instructionText = (Array.isArray(exercise.instructions) ? exercise.instructions : [exercise.instructions]).filter(Boolean).join(" ").toLowerCase();
+  const sourceCategory = String(exercise.category || "").toLowerCase();
   const equipment = String(exercise.equipment || "").toLowerCase();
-  let category = "strength";
-  if (sourceCategory === "cardio") category = "distance_time";
-  else if (sourceCategory === "stretching") category = "timed";
-  else if (sourceCategory === "plyometrics") category = "timed_repetition";
-  else if (sourceCategory === "strength" && ["body only", "exercise ball"].includes(equipment)) category = "bodyweight";
+  const matches = pattern => pattern.test(text);
+
+  // Sustained static positions are most useful as duration records, even when
+  // the source database labels them as strength movements.
+  const staticHold = String(exercise.force || "").toLowerCase() === "static"
+    || matches(/\b(plank|wall sit|isometric|static hold|stretch(?:ing)?)\b/)
+    || /\b(hold|maintain) (this|that|the) position\b|\bas long as possible\b/.test(instructionText);
+  const locomotion = matches(/\b(run(?:ning)?|jog(?:ging)?|walk(?:ing)?|cycl(?:e|ing)|stationary bike|exercise bike|bicycl(?:e|ing)|swim(?:ming)?|row(?:ing)?|ski(?:ing)?|elliptical|treadmill|stair(?:case|mill)|distance|lap|track)\b/);
+  const cyclicalConditioning = matches(/\b(burpee|jump(?:ing)? jack|rope jump(?:ing)?|mountain climber|shadow box(?:ing)?|boxing drill|plyometric)s?\b/);
+  const externalLoad = matches(/\b(weighted|dumbbell|barbell|kettlebell|cable|loaded|resistance band)\b/)
+    || /^(barbell|dumbbell|kettlebells?|cable|machine|bands)$/i.test(equipment);
+  const bodyOnly = /^(body only|bodyweight|none)$/i.test(equipment);
+
+  let category;
+  if (staticHold || sourceCategory === "stretching") category = "timed";
+  else if (locomotion) category = "distance_time";
+  else if (cyclicalConditioning || sourceCategory === "plyometrics") category = "timed_repetition";
+  else if (sourceCategory === "cardio") category = "distance_time";
+  else if (externalLoad) category = "strength";
+  else if (bodyOnly) category = "bodyweight";
+  else category = "strength";
   return createTrackingConfig(category);
 }
 
@@ -302,6 +323,7 @@ export function calculateDerivedMetrics(record = {}) {
     result.pace = { value: totalDurationS / (totalDistanceM / 1000), unit: "sec/km", source: "calculated" };
     result.speed = { value: totalDistanceM / totalDurationS, unit: "m/s", source: "calculated" };
   }
+  if (distancesM.length) result.total_distance = { value: totalDistanceM, unit: "m", source: "calculated" };
 
   if (weightRepPairs.length) {
     const volumes = weightRepPairs.map(pair => toBase("weight", pair.weight.value, pair.weight.unit) * pair.reps.value);

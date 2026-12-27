@@ -1,4 +1,4 @@
-import { getExerciseTrackingConfig } from "./exercise-tracking.js";
+import { getExerciseTrackingConfig, METRIC_DEFINITIONS } from "./exercise-tracking.js";
 
 /**
  * Workout domain operations.
@@ -36,15 +36,24 @@ export function createWorkoutExercise(exercise, idFactory = createId) {
   if (!exercise || typeof exercise.name !== "string" || !exercise.name.trim()) {
     throw new TypeError("A valid exercise with a name is required.");
   }
+  const trackingConfig = getExerciseTrackingConfig(exercise);
+  const useLegacyStrengthFields = trackingConfig.category === "strength";
+  const makeSet = () => ({
+    id: idFactory(),
+    completed: false,
+    ...(useLegacyStrengthFields
+      ? { weight: 0, weightUnit: "kg", reps: 10 }
+      : { metrics: Object.fromEntries(trackingConfig.primaryMetrics
+          .filter(metricId => METRIC_DEFINITIONS[metricId]?.kind === "recorded")
+          .map(metricId => [metricId, { value: 0, unit: METRIC_DEFINITIONS[metricId].canonicalUnit }])) })
+  });
   return {
     id: idFactory(),
     name: exercise.name,
     muscle: exercise.muscle || "General",
-    trackingConfig: getExerciseTrackingConfig(exercise),
+    trackingConfig,
     expanded: true,
-    sets: Array.from({ length: 3 }, () => ({
-      id: idFactory(), weight: 0, weightUnit: "kg", reps: 10, completed: false
-    }))
+    sets: Array.from({ length: trackingConfig.supportsSets ? 3 : 1 }, makeSet)
   };
 }
 /** Format a local calendar date as a stable storage key without UTC shifting. */
@@ -117,22 +126,30 @@ export function createWorkout(name = "Freestyle workout", exercises = []) {
   return { id: createId(), name, startedAt: now, pausedAt: null, pausedDurationMs: 0, status: "active",
     routineId: null, workoutNotes: "", sessionNote: "",
     exercises: exercises.map((exercise) => {
+      const trackingConfig = getExerciseTrackingConfig(exercise);
+      const useLegacyStrengthFields = trackingConfig.category === "strength";
       const configuredSets = Array.isArray(exercise.setConfigurations) && exercise.setConfigurations.length
         ? exercise.setConfigurations.map(set => ({
             id: createId(),
-            weight: set.weightUnit === "lb" ? toKilograms(Number(set.weight) || 0, "lb") : Number(set.weight ?? 0),
-            weightUnit: "kg",
-            reps: Number(set.reps ?? 10),
-            completed: false
+            completed: false,
+            ...(useLegacyStrengthFields
+              ? { weight: set.weightUnit === "lb" ? toKilograms(Number(set.weight) || 0, "lb") : Number(set.weight ?? 0), weightUnit: "kg", reps: Number(set.reps ?? 10) }
+              : { metrics: structuredClone(set.metrics || {}) })
           }))
-        : Array.from({ length: exercise.sets || 3 }, () => ({
-            id: createId(), weight: Number(exercise.weight ?? 0), weightUnit: "kg", reps: exercise.reps ?? 10, completed: false
+        : Array.from({ length: exercise.sets || (trackingConfig.supportsSets ? 3 : 1) }, () => ({
+            id: createId(),
+            completed: false,
+            ...(useLegacyStrengthFields
+              ? { weight: Number(exercise.weight ?? 0), weightUnit: "kg", reps: exercise.reps ?? 10 }
+              : { metrics: Object.fromEntries(trackingConfig.primaryMetrics
+                  .filter(metricId => METRIC_DEFINITIONS[metricId]?.kind === "recorded")
+                  .map(metricId => [metricId, { value: 0, unit: METRIC_DEFINITIONS[metricId].canonicalUnit }])) })
           }));
       return {
         id: createId(),
         name: exercise.name,
         muscle: exercise.muscle || "General",
-        trackingConfig: getExerciseTrackingConfig(exercise),
+        trackingConfig,
         sets: configuredSets
       };
     }) };

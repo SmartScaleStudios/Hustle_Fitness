@@ -1,10 +1,16 @@
+## Working tree — Adaptive exercise tracking
+
+- Replaced per-record tracking exceptions with a reusable characteristics-based classifier for the full catalog and future exercises.
+- Connected per-exercise configs to active logging, routine templates, history details, exercise metric charts, overall progress metric selection, and non-weight unit preferences.
+- Kept legacy weight/repetition records and routines readable and editable without rewriting local storage.
+
 ## 0.12.13 — Adaptive exercise tracking foundation
 
 - Added a reusable metric registry and per-exercise tracking configuration schema for strength, timed, distance/time, bodyweight, and timed-repetition activities.
-- Added explicit tracking configurations for all 887 exercise catalog records, using structured exercise metadata for defaults and stable source IDs for a small number of reviewed exceptions (including Plank, Burpees, Rope Jumping, Mountain Climbers, and Air Bike). Runtime tracking behavior consumes configuration data and does not branch on exercise names.
+- Added tracking configurations for all 887 exercise catalog records, using structured exercise metadata and a reusable movement-characteristics classifier.
 - Added shared metric unit conversion for kg/lb, m/km/mi, seconds/minutes/hours, min/km/min/mi, and km/h/mph, plus registry entries for future heart rate, calories, elevation, cadence, and power metrics.
 - Added reusable derived calculations for running/cycling pace and speed, strength training volume and estimated one-rep max, total/best repetitions, and accumulated/longest duration.
-- Carried exercise tracking configurations through library selection, workout creation, and saved workout templates without changing the existing workout logging UI or legacy weight/repetition records.
+- Carried exercise tracking configurations through library selection, workout creation, and saved workout templates while preserving legacy weight/repetition records.
 - Extended local data validation to preserve and validate optional tracking configurations and generic metric entries. Added default non-weight unit preferences without changing the existing weight preference.
 - Preserved all existing saved localStorage data and legacy record formats; no data reset or destructive migration was introduced.
 - Added dedicated regression coverage for configurations, conversions, derived calculations, compatibility, and storage round-trips.

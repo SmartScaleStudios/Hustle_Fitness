@@ -617,19 +617,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "distance_time",
-      "format": "distance_time",
+      "category": "bodyweight",
+      "format": "sets",
       "primaryMetrics": [
-        "distance",
-        "duration"
+        "reps"
       ],
       "optionalMetrics": [
-        "pace",
-        "speed"
+        "total_reps",
+        "best_set"
       ],
       "requiredMetrics": [
-        "distance",
-        "duration"
+        "reps"
       ],
       "supportedUnits": {
         "weight": [
@@ -667,9 +665,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "distance",
-      "supportsSets": false,
-      "supportsIntervals": true,
+      "defaultGraphMetric": "total_reps",
+      "supportsSets": true,
+      "supportsIntervals": false,
       "allowAdditionalMetrics": true
     }
   },
@@ -1568,19 +1566,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -1618,9 +1616,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -1657,19 +1655,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -1707,9 +1705,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -2951,6 +2949,92 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
+      "category": "timed",
+      "format": "timed_sets",
+      "primaryMetrics": [
+        "duration"
+      ],
+      "optionalMetrics": [
+        "total_duration",
+        "longest_hold"
+      ],
+      "requiredMetrics": [
+        "duration"
+      ],
+      "supportedUnits": {
+        "weight": [
+          "kg",
+          "lb"
+        ],
+        "distance": [
+          "m",
+          "km",
+          "mi"
+        ],
+        "duration": [
+          "s",
+          "min",
+          "h"
+        ],
+        "pace": [
+          "min/km",
+          "min/mi"
+        ],
+        "speed": [
+          "km/h",
+          "mph"
+        ],
+        "estimated_1rm": [
+          "kg",
+          "lb"
+        ],
+        "total_volume": [
+          "kg·reps",
+          "lb·reps"
+        ],
+        "elevation": [
+          "m",
+          "ft"
+        ]
+      },
+      "defaultGraphMetric": "duration",
+      "supportsSets": true,
+      "supportsIntervals": true,
+      "allowAdditionalMetrics": true
+    }
+  },
+  {
+    "id": "yuhonas-Ball_Leg_Curl",
+    "name": "Ball Leg Curl",
+    "primaryMuscles": [
+      "hamstrings"
+    ],
+    "secondaryMuscles": [
+      "calves",
+      "glutes"
+    ],
+    "equipment": "exercise ball",
+    "level": "beginner",
+    "mechanic": "isolation",
+    "force": "pull",
+    "category": "strength",
+    "instructions": [
+      "Begin on the floor laying on your back with your feet on top of the ball.",
+      "Position the ball so that when your legs are extended your ankles are on top of the ball. This will be your starting position.",
+      "Raise your hips off of the ground, keeping your weight on the shoulder blades and your feet.",
+      "Flex the knees, pulling the ball as close to you as you can, contracting the hamstrings.",
+      "After a brief pause, return to the starting position."
+    ],
+    "source": {
+      "dataset": "Free Exercise DB",
+      "sourceId": "Ball_Leg_Curl",
+      "license": "Unlicense",
+      "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
+    },
+    "recordStatus": "source_complete_candidate",
+    "qualityIssues": [],
+    "trackingConfig": {
+      "version": 1,
       "category": "strength",
       "format": "sets",
       "primaryMetrics": [
@@ -3002,92 +3086,6 @@
         ]
       },
       "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
-      "allowAdditionalMetrics": true
-    }
-  },
-  {
-    "id": "yuhonas-Ball_Leg_Curl",
-    "name": "Ball Leg Curl",
-    "primaryMuscles": [
-      "hamstrings"
-    ],
-    "secondaryMuscles": [
-      "calves",
-      "glutes"
-    ],
-    "equipment": "exercise ball",
-    "level": "beginner",
-    "mechanic": "isolation",
-    "force": "pull",
-    "category": "strength",
-    "instructions": [
-      "Begin on the floor laying on your back with your feet on top of the ball.",
-      "Position the ball so that when your legs are extended your ankles are on top of the ball. This will be your starting position.",
-      "Raise your hips off of the ground, keeping your weight on the shoulder blades and your feet.",
-      "Flex the knees, pulling the ball as close to you as you can, contracting the hamstrings.",
-      "After a brief pause, return to the starting position."
-    ],
-    "source": {
-      "dataset": "Free Exercise DB",
-      "sourceId": "Ball_Leg_Curl",
-      "license": "Unlicense",
-      "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
-    },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": [],
-    "trackingConfig": {
-      "version": 1,
-      "category": "bodyweight",
-      "format": "sets",
-      "primaryMetrics": [
-        "reps"
-      ],
-      "optionalMetrics": [
-        "total_reps",
-        "best_set"
-      ],
-      "requiredMetrics": [
-        "reps"
-      ],
-      "supportedUnits": {
-        "weight": [
-          "kg",
-          "lb"
-        ],
-        "distance": [
-          "m",
-          "km",
-          "mi"
-        ],
-        "duration": [
-          "s",
-          "min",
-          "h"
-        ],
-        "pace": [
-          "min/km",
-          "min/mi"
-        ],
-        "speed": [
-          "km/h",
-          "mph"
-        ],
-        "estimated_1rm": [
-          "kg",
-          "lb"
-        ],
-        "total_volume": [
-          "kg·reps",
-          "lb·reps"
-        ],
-        "elevation": [
-          "m",
-          "ft"
-        ]
-      },
-      "defaultGraphMetric": "total_reps",
       "supportsSets": true,
       "supportsIntervals": false,
       "allowAdditionalMetrics": true
@@ -4873,19 +4871,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -4923,9 +4921,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -5841,19 +5839,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -5891,9 +5889,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -6978,19 +6976,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -7028,9 +7026,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -7243,19 +7241,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -7293,9 +7291,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -7332,19 +7330,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -7382,9 +7380,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -7420,19 +7418,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -7470,9 +7468,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -7507,19 +7505,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -7557,9 +7555,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -8202,19 +8200,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -8252,9 +8250,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -8374,17 +8372,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -8422,9 +8422,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -13702,19 +13702,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "timed_repetition",
-      "format": "timed_repetitions",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "reps",
+        "distance",
         "duration"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set",
-        "total_duration"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -13752,8 +13752,8 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
-      "supportsSets": true,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
       "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
@@ -15479,16 +15479,18 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
+      "category": "strength",
       "format": "sets",
       "primaryMetrics": [
+        "weight",
         "reps"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_volume",
+        "estimated_1rm"
       ],
       "requiredMetrics": [
+        "weight",
         "reps"
       ],
       "supportedUnits": {
@@ -15527,7 +15529,7 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "weight",
       "supportsSets": true,
       "supportsIntervals": false,
       "allowAdditionalMetrics": true
@@ -15742,19 +15744,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -15792,9 +15792,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -16258,19 +16258,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -16308,9 +16306,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -16769,17 +16767,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -16817,9 +16815,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -19040,17 +19038,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -19088,9 +19086,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -19911,19 +19909,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -19961,9 +19959,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -20692,19 +20690,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -20742,9 +20740,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -22747,16 +22745,18 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
+      "category": "strength",
       "format": "sets",
       "primaryMetrics": [
+        "weight",
         "reps"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_volume",
+        "estimated_1rm"
       ],
       "requiredMetrics": [
+        "weight",
         "reps"
       ],
       "supportedUnits": {
@@ -22795,7 +22795,7 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "weight",
       "supportsSets": true,
       "supportsIntervals": false,
       "allowAdditionalMetrics": true
@@ -22830,17 +22830,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -22878,9 +22878,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -23431,19 +23431,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -23481,9 +23479,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -31030,19 +31028,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -31080,9 +31078,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -31117,19 +31115,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -31167,9 +31165,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -31375,19 +31373,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "timed_repetition",
-      "format": "timed_repetitions",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "reps",
         "duration"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set",
-        "total_duration"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -31425,7 +31421,7 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
       "supportsIntervals": true,
       "allowAdditionalMetrics": true
@@ -31460,17 +31456,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -31508,9 +31504,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -31543,17 +31539,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -31591,9 +31587,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -31629,17 +31625,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -31677,9 +31673,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -34933,19 +34929,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -34983,9 +34979,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -35190,19 +35186,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -35240,9 +35236,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -36745,19 +36741,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -36795,9 +36791,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -36917,19 +36913,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -36967,9 +36963,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -37874,19 +37870,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -37924,9 +37920,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -38466,19 +38462,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -38516,9 +38512,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -39911,19 +39907,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -39961,9 +39957,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -41026,19 +41022,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -41076,9 +41072,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -42412,19 +42408,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -42462,9 +42458,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -43362,19 +43358,19 @@
     ],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -43412,9 +43408,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -43804,19 +43800,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -43854,9 +43850,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -47012,16 +47008,18 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
+      "category": "strength",
       "format": "sets",
       "primaryMetrics": [
+        "weight",
         "reps"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_volume",
+        "estimated_1rm"
       ],
       "requiredMetrics": [
+        "weight",
         "reps"
       ],
       "supportedUnits": {
@@ -47060,7 +47058,7 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "weight",
       "supportsSets": true,
       "supportsIntervals": false,
       "allowAdditionalMetrics": true
@@ -47347,19 +47345,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -47397,9 +47393,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -47977,19 +47973,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -48027,9 +48021,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -48605,19 +48599,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -48655,9 +48647,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -48862,17 +48854,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -48910,9 +48902,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -49472,16 +49464,18 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
+      "category": "strength",
       "format": "sets",
       "primaryMetrics": [
+        "weight",
         "reps"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_volume",
+        "estimated_1rm"
       ],
       "requiredMetrics": [
+        "weight",
         "reps"
       ],
       "supportedUnits": {
@@ -49520,7 +49514,7 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "weight",
       "supportsSets": true,
       "supportsIntervals": false,
       "allowAdditionalMetrics": true
@@ -49731,17 +49725,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -49779,9 +49773,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -52425,19 +52419,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -52475,9 +52467,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -57588,19 +57580,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -57638,9 +57630,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -58083,17 +58075,17 @@
     ],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -58131,9 +58123,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -60567,19 +60559,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -60617,9 +60609,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -60910,19 +60902,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -60960,9 +60952,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -61353,19 +61345,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -61403,9 +61395,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -62053,19 +62045,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -62103,9 +62095,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -62583,19 +62575,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -62633,9 +62625,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -62769,19 +62761,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -62819,9 +62809,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -66544,19 +66534,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -66594,9 +66584,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -67730,19 +67720,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -67780,9 +67768,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -70857,19 +70845,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -70907,9 +70895,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -71471,19 +71459,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -71521,9 +71509,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -73347,19 +73335,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -73397,9 +73385,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -73689,19 +73677,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -73739,9 +73727,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -73775,19 +73763,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -73825,9 +73813,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -73861,19 +73849,19 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "distance_time",
+      "format": "distance_time",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "pace",
+        "speed"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "distance",
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -73911,9 +73899,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
-      "supportsSets": true,
-      "supportsIntervals": false,
+      "defaultGraphMetric": "distance",
+      "supportsSets": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },
@@ -74383,16 +74371,18 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
+      "category": "strength",
       "format": "sets",
       "primaryMetrics": [
+        "weight",
         "reps"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_volume",
+        "estimated_1rm"
       ],
       "requiredMetrics": [
+        "weight",
         "reps"
       ],
       "supportedUnits": {
@@ -74431,7 +74421,7 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "weight",
       "supportsSets": true,
       "supportsIntervals": false,
       "allowAdditionalMetrics": true
@@ -74468,16 +74458,18 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "bodyweight",
+      "category": "strength",
       "format": "sets",
       "primaryMetrics": [
+        "weight",
         "reps"
       ],
       "optionalMetrics": [
-        "total_reps",
-        "best_set"
+        "total_volume",
+        "estimated_1rm"
       ],
       "requiredMetrics": [
+        "weight",
         "reps"
       ],
       "supportedUnits": {
@@ -74516,7 +74508,7 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "total_reps",
+      "defaultGraphMetric": "weight",
       "supportsSets": true,
       "supportsIntervals": false,
       "allowAdditionalMetrics": true
@@ -76483,19 +76475,17 @@
     "qualityIssues": [],
     "trackingConfig": {
       "version": 1,
-      "category": "strength",
-      "format": "sets",
+      "category": "timed",
+      "format": "timed_sets",
       "primaryMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "optionalMetrics": [
-        "total_volume",
-        "estimated_1rm"
+        "total_duration",
+        "longest_hold"
       ],
       "requiredMetrics": [
-        "weight",
-        "reps"
+        "duration"
       ],
       "supportedUnits": {
         "weight": [
@@ -76533,9 +76523,9 @@
           "ft"
         ]
       },
-      "defaultGraphMetric": "weight",
+      "defaultGraphMetric": "duration",
       "supportsSets": true,
-      "supportsIntervals": false,
+      "supportsIntervals": true,
       "allowAdditionalMetrics": true
     }
   },

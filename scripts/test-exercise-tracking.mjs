@@ -17,6 +17,8 @@ import { AppStore, STORAGE_KEY } from "../store.js";
 import { createWorkout, createWorkoutExercise } from "../workouts.js";
 
 const catalog = JSON.parse(await readFile(new URL("../data/exercises.json", import.meta.url), "utf8"));
+const appSource = await readFile(new URL("../app.js", import.meta.url), "utf8");
+const appHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
 assert.equal(catalog.length, 887, "the complete source catalog remains present");
 assert.ok(catalog.every(exercise => isValidTrackingConfig(exercise.trackingConfig)), "every source record has a valid explicit config");
 assert.deepEqual(TRACKING_CATEGORIES, ["strength", "timed", "distance_time", "bodyweight", "timed_repetition"]);
@@ -55,6 +57,18 @@ assert.deepEqual(metadataA, metadataB);
 assert.equal(metadataA.category, "bodyweight");
 assert.equal(createDefaultTrackingConfig({ name: "Weighted Press", category: "strength", equipment: "barbell" }).category, "strength");
 assert.equal(createDefaultTrackingConfig({ name: "A cardio movement", category: "cardio", equipment: "machine" }).category, "distance_time");
+assert.equal(createDefaultTrackingConfig({ name: "Wall Sit", category: "strength", equipment: "body only", force: "static" }).category, "timed");
+assert.equal(createDefaultTrackingConfig({ name: "Weighted Squats", category: "strength", equipment: "body only" }).category, "strength");
+assert.equal(createDefaultTrackingConfig({ name: "Future Treadmill Run", category: "cardio", equipment: "machine" }).category, "distance_time");
+assert.equal(createDefaultTrackingConfig({ name: "Future Exercise", category: "strength", equipment: "barbell" }).category, "strength");
+assert.equal(createDefaultTrackingConfig({ name: "Unfamiliar Static Movement", category: "strength", equipment: "body only", instructions: ["Hold this position until the interval ends."] }).category, "timed");
+const automaticPlank = createWorkoutExercise({ name: "Wall Sit", category: "strength", equipment: "body only", force: "static" });
+assert.deepEqual(Object.keys(automaticPlank.sets[0].metrics), ["duration"], "timed exercises only receive their relevant recorded metric");
+assert.equal(Object.hasOwn(automaticPlank.sets[0], "weight"), false, "generic timed sets do not carry irrelevant strength fields");
+const automaticRun = createWorkoutExercise({ name: "Future Treadmill Run", category: "cardio", equipment: "machine" });
+assert.deepEqual(Object.keys(automaticRun.sets[0].metrics), ["distance", "duration"], "distance workouts only receive distance and duration inputs");
+const automaticStrength = createWorkoutExercise({ name: "Weighted Squats", category: "strength", equipment: "body only" });
+assert.deepEqual([automaticStrength.sets[0].weight, automaticStrength.sets[0].reps], [0, 10], "weighted strength exercises keep legacy weight/reps data fields");
 
 const customized = createTrackingConfig("distance_time", { defaultGraphMetric: "speed" });
 assert.equal(isValidTrackingConfig(customized), true);
@@ -128,6 +142,18 @@ const workout = createWorkout("Template", [{
   trackingConfig: find("Running, Treadmill").trackingConfig
 }]);
 assert.equal(workout.exercises[0].trackingConfig.category, "distance_time");
+assert.equal(workout.exercises[0].sets.length, 1, "distance/time exercises start with one interval entry");
+assert.deepEqual(Object.keys(workout.exercises[0].sets[0].metrics), ["distance", "duration"], "distance/time entries store only configured recorded metrics");
+const startedRoutine = createWorkout("Run day", [{
+  name: "Running, Treadmill",
+  trackingConfig: find("Running, Treadmill").trackingConfig,
+  setConfigurations: [{ metrics: { distance: { value: 5000, unit: "m" }, duration: { value: 1500, unit: "s" } } }]
+}]);
+assert.deepEqual(startedRoutine.exercises[0].sets[0].metrics.distance, { value: 5000, unit: "m" }, "generic template metrics transfer into active workouts");
+assert.match(appSource, /data-metric-field=/, "active workout inputs are generated from configured metrics");
+assert.match(appSource, /data-detail-history-metric/, "exercise history exposes metric selection");
+assert.match(appSource, /data-progress-metric/, "overall progress exposes metric selection");
+for (const metricId of ["distance", "duration", "pace", "speed"]) assert.match(appHtml, new RegExp(`id=\\"unit-preference-${metricId}\\"`), `${metricId} has a settings control`);
 
 // Store validation round-trips the new config/metric records and legacy workout data.
 class MemoryStorage {
@@ -166,7 +192,7 @@ const saved = await store.update(state => {
       weight: 0,
       weightUnit: "kg",
       trackingConfig: find("Running, Treadmill").trackingConfig,
-      setConfigurations: [{ id: "legacy-set-config", weight: 0, weightUnit: "kg", reps: 1 }]
+      setConfigurations: [{ id: "legacy-set-config", metrics: { distance: { value: 5000, unit: "m" }, duration: { value: 1500, unit: "s" } } }]
     }]
   });
 });
@@ -175,6 +201,7 @@ const reloaded = new AppStore(storage, { channel: null, eventTarget: null, locks
 assert.equal(reloaded.state.workouts[0].exercises[0].trackingConfig.category, "strength");
 assert.equal(reloaded.state.workouts[0].exercises[0].entries[0].metrics.heart_rate.value, 120);
 assert.equal(reloaded.state.routines[0].exercises[0].trackingConfig.category, "distance_time", "saved routine config survives a storage reload");
+assert.equal(reloaded.state.routines[0].exercises[0].setConfigurations[0].metrics.distance.value, 5000, "generic routine metrics survive a storage reload");
 assert.equal(reloaded.state.workouts[0].exercises[0].sets[0].weight, 100, "old historical values remain byte-value compatible");
 store.close();
 reloaded.close();

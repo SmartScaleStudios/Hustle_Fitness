@@ -2,7 +2,7 @@ import { AppStore } from "./store.js";
 import { loadExerciseLibrary } from "./exercise-library.js";
 import { formatDisplayLabel, formatMuscleName } from "./exercise-formatting.js";
 import { normalizeExerciseInstructions } from "./exercise-instructions.js";
-import { getExerciseTrackingConfig } from "./exercise-tracking.js";
+import { getExerciseTrackingConfig, createTrackingConfig, getAvailableMetrics, METRIC_DEFINITIONS, convertMetricValue, calculateDerivedMetrics } from "./exercise-tracking.js";
 import { bindExerciseDetailTabs } from "./exercise-detail-tabs.js";
 import { renderHistoryLineChart } from "./history-line-chart.js";
 import { getHistoryChartView } from "./history-chart-range.js";
@@ -33,6 +33,7 @@ let libraryVisibleLimit = 60;
 let closeActiveExerciseDetails = null;
 let progressHistoryPeriod = "6m";
 let progressSelectedSessionId = null;
+let progressGraphMetric = "total_volume";
 const LIBRARY_PAGE_SIZE = 60;
 
 function escapeHTML(value) {
@@ -96,6 +97,54 @@ function displayRecordWeight(value, sourceUnit) {
   return Number(value) || 0;
 }
 function storedWeight(value) { return toKilograms(Number(value) || 0, currentWeightUnit()); }
+function metricUnit(metricId) {
+  if (metricId === "weight") return currentWeightUnit();
+  if (metricId === "estimated_1rm") return currentWeightUnit();
+  if (metricId === "total_volume") return `${currentWeightUnit()}·reps`;
+  if (metricId === "total_duration") return metricUnit("duration");
+  if (metricId === "total_reps") return "reps";
+  const preferred = store.state.settings?.unitPreferences?.[metricId];
+  return METRIC_DEFINITIONS[metricId]?.units.includes(preferred) ? preferred : METRIC_DEFINITIONS[metricId]?.canonicalUnit;
+}
+function metricStoredValue(metricId, value, unit = metricUnit(metricId)) {
+  return convertMetricValue(metricId, Number(value) || 0, unit, METRIC_DEFINITIONS[metricId].canonicalUnit);
+}
+function hasLegacySetValues(exercise) {
+  return (exercise?.sets || exercise?.setConfigurations || []).some(set => set && !set.metrics && (set.weight !== undefined || set.reps !== undefined));
+}
+function recordedMetricIds(exercise) {
+  if (hasLegacySetValues(exercise) && (!exercise?.trackingConfig || exercise.trackingConfig.category !== "strength")) return ["weight", "reps"];
+  const config = getExerciseTrackingConfig(exercise);
+  return config.primaryMetrics.filter(metricId => METRIC_DEFINITIONS[metricId]?.kind === "recorded");
+}
+function metricFromSet(set, metricId) {
+  if (metricId === "weight" && set.weight !== undefined) return { value: Number(set.weight) || 0, unit: set.weightUnit || "kg" };
+  if (metricId === "reps" && set.reps !== undefined) return { value: Number(set.reps) || 0, unit: "reps" };
+  const raw = set.metrics?.[metricId] ?? set[metricId];
+  if (raw === undefined || raw === null || raw === "") return null;
+  return typeof raw === "object" ? { value: Number(raw.value), unit: raw.unit || METRIC_DEFINITIONS[metricId].canonicalUnit } : { value: Number(raw), unit: set[`${metricId}Unit`] || METRIC_DEFINITIONS[metricId].canonicalUnit };
+}
+function metricInputValue(set, metricId) {
+  const record = metricFromSet(set, metricId);
+  if (!record || !Number.isFinite(record.value)) return "";
+  return convertMetricValue(metricId, record.value, record.unit, metricUnit(metricId));
+}
+function metricInputLabel(metricId) {
+  return metricId === "weight" ? `Weight (${metricUnit(metricId)})`
+    : metricId === "distance" ? `Distance (${metricUnit(metricId)})`
+      : metricId === "duration" ? `Duration (${metricUnit(metricId)})`
+        : METRIC_DEFINITIONS[metricId]?.label || metricId;
+}
+function makeMetricSet(exercise, previous = null) {
+  const metrics = {};
+  for (const metricId of recordedMetricIds(exercise)) {
+    const previousValue = previous ? metricFromSet(previous, metricId) : null;
+    metrics[metricId] = previousValue
+      ? { value: metricStoredValue(metricId, previousValue.value, previousValue.unit), unit: METRIC_DEFINITIONS[metricId].canonicalUnit }
+      : { value: 0, unit: METRIC_DEFINITIONS[metricId].canonicalUnit };
+  }
+  return { id: createId(), completed: false, metrics };
+}
 function performanceWorkouts() {
   const workouts = structuredClone(store.state.workouts);
   workouts.forEach(workout => workout.exercises?.forEach(exercise => exercise.sets?.forEach(set => {
@@ -170,14 +219,69 @@ function formatWeight(value) {
 }
 function todayKey() { return localDateKey(); }
 
+function buildExerciseMetricHistory(workouts, exerciseName, metricId) {
+  const targetName = String(exerciseName || "").trim().toLocaleLowerCase();
+  const sessions = [];
+  workouts.forEach((workout, workoutIndex) => {
+    const timestamp = new Date(workout.completedAt || workout.date || workout.startedAt || NaN).getTime();
+    if (!Number.isFinite(timestamp)) return;
+    const matching = (workout.exercises || []).filter(item => String(item.name || "").trim().toLocaleLowerCase() === targetName);
+    if (!matching.length) return;
+    const values = [];
+    for (const exercise of matching) {
+      const derived = calculateDerivedMetrics(exercise);
+      const derivedValue = metricId === "distance" ? derived.total_distance : metricId === "duration" ? derived.total_duration : derived[metricId];
+      if (derivedValue && Number.isFinite(Number(derivedValue.value))) {
+        values.push(Number(derivedValue.value));
+        continue;
+      }
+      const records = Array.isArray(exercise.entries) && exercise.entries.length ? exercise.entries : exercise.sets || [];
+      for (const entry of records) {
+        if (entry.completed === false) continue;
+        const record = metricFromSet(entry, metricId);
+        if (!record || !Number.isFinite(record.value)) continue;
+        values.push(convertMetricValue(metricId, record.value, record.unit, METRIC_DEFINITIONS[metricId].canonicalUnit));
+      }
+    }
+    if (!values.length) return;
+    const aggregate = ["distance", "duration", "total_distance", "total_duration", "total_reps", "total_volume"].includes(metricId)
+      ? values.reduce((sum, value) => sum + value, 0)
+      : Math.max(...values);
+    sessions.push({ id: String(workout.id || `workout-${timestamp}-${workoutIndex}`), timestamp, date: new Date(timestamp), value: aggregate });
+  });
+  sessions.sort((a, b) => a.timestamp - b.timestamp);
+  return { metricId, sessions };
+}
+
+function workoutMetricValue(workout, metricId) {
+  const values = [];
+  for (const exercise of workout.exercises || []) {
+    const derived = calculateDerivedMetrics(exercise);
+    const calculated = metricId === "distance" ? derived.total_distance : metricId === "duration" ? derived.total_duration : derived[metricId];
+    if (calculated && Number.isFinite(Number(calculated.value))) { values.push(Number(calculated.value)); continue; }
+    if (metricId === "weight" || metricId === "reps") {
+      for (const set of exercise.sets || exercise.entries || []) {
+        if (set.completed === false) continue;
+        const record = metricFromSet(set, metricId);
+        if (record && Number.isFinite(record.value)) values.push(convertMetricValue(metricId, record.value, record.unit, METRIC_DEFINITIONS[metricId].canonicalUnit));
+      }
+    }
+  }
+  if (!values.length) return null;
+  return ["total_volume", "total_reps", "total_duration", "distance"].includes(metricId)
+    ? values.reduce((sum, value) => sum + value, 0)
+    : Math.max(...values);
+}
+
 function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId = null, restorePointFocus = false) {
   const target = screen.querySelector("#exercise-strength-chart");
-  const performance = screen.exercisePerformance;
+  const performance = buildExerciseMetricHistory(performanceWorkouts(), screen.exerciseName, screen.dataset.historyMetric || screen.trackingConfig.defaultGraphMetric);
   if (!target || !performance) return;
 
   const now = new Date();
   const { sessions, dateAxis } = getHistoryChartView(performance.sessions, period, now);
-  const unit = currentWeightUnit();
+  const metricId = performance.metricId;
+  const unit = metricUnit(metricId);
   const labels = { "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", all: "all time" };
   screen.dataset.historyPeriod = period;
 
@@ -191,7 +295,7 @@ function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId
 
   const plotSessions = sessions.map(session => ({
     ...session,
-    chartValue: displayWeight(session.heaviestSet.weight)
+    chartValue: convertMetricValue(metricId, session.value, METRIC_DEFINITIONS[metricId].canonicalUnit, unit)
   }));
   const selected = plotSessions.find(session => session.id === selectedSessionId) || plotSessions.at(-1);
   const fullDate = date => date.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
@@ -199,14 +303,14 @@ function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId
   renderHistoryLineChart(target, {
     sessions: plotSessions,
     selectedSessionId: selected.id,
-    axisTitle: `Weight (${unit})`,
-    ariaLabel: "Heaviest completed weight for each workout session",
+    axisTitle: `${METRIC_DEFINITIONS[metricId].label} (${unit})`,
+    ariaLabel: `${METRIC_DEFINITIONS[metricId].label} for each workout session`,
     formatValue: formatWeight,
     pointDescription: (session, formatDate, format) =>
-      `${formatDate(session.date)}: ${format(session.chartValue)} ${unit}, ${session.heaviestSet.reps} reps`,
+      `${formatDate(session.date)}: ${format(session.chartValue)} ${unit}`,
     selectedDetails: session => [
       { label: "SESSION DATE", value: fullDate(session.date) },
-      { label: "HEAVIEST SET", value: `${formatWeight(session.chartValue)} ${unit} × ${session.heaviestSet.reps} reps` }
+      { label: METRIC_DEFINITIONS[metricId].label.toUpperCase(), value: `${formatWeight(session.chartValue)} ${unit}` }
     ],
     onSelect: id => renderExercisePerformanceChart(screen, screen.dataset.historyPeriod || period, id, true),
     restorePointFocus,
@@ -259,11 +363,11 @@ function renderActiveWorkout() {
   $("#exercise-list").innerHTML = workout.exercises.map((exercise,index) => `
     <article class="exercise-card ${exercise.expanded !== false ? "expanded" : ""}" data-exercise="${exercise.id}">
       <button class="exercise-head" data-action="toggle-exercise" data-id="${exercise.id}">
-        <span><strong>${escapeHTML(exercise.name)}</strong><small>${escapeHTML(exercise.muscle)} · ${exercise.sets.filter(s=>s.completed).length}/${exercise.sets.length} sets complete</small></span>
+        <span><strong>${escapeHTML(exercise.name)}</strong><small>${escapeHTML(exercise.muscle)} · ${exercise.sets.filter(s=>s.completed).length}/${exercise.sets.length} ${exercise.sets.length === 1 ? "entry" : "entries"}</small></span>
         <span class="tag">${exercise.sets.every(s=>s.completed) ? "✓ DONE" : `${index+1} / ${workout.exercises.length}`}</span>
       </button>
-      ${exercise.expanded !== false ? `<div class="exercise-body"><div class="set-header"><span>SET</span><span>WEIGHT (${store.state.settings.unit})</span><span>REPS</span><span>DONE</span><span></span></div>
-      ${exercise.sets.map((set,i)=>`<div class="set-row" data-set="${set.id}"><span class="set-number">${i+1}</span><input class="set-input" type="number" min="0" step="0.5" aria-label="Set ${i+1} weight" data-field="weight" data-exercise-id="${exercise.id}" data-set-id="${set.id}" value="${escapeHTML(displayRecordWeight(set.weight, set.weightUnit))}"><input class="set-input" type="number" min="0" step="1" aria-label="Set ${i+1} reps" data-field="reps" data-exercise-id="${exercise.id}" data-set-id="${set.id}" value="${escapeHTML(set.reps)}"><button class="complete-set ${set.completed?"done":""}" data-action="toggle-set" data-exercise-id="${exercise.id}" data-set-id="${set.id}" aria-label="${set.completed?"Mark incomplete":"Complete set"}">${set.completed?"✓":"○"}</button><button class="remove-set" data-action="remove-set" data-exercise-id="${exercise.id}" data-set-id="${set.id}" aria-label="Remove set">×</button></div>`).join("")}
+      ${exercise.expanded !== false ? `<div class="exercise-body"><div class="set-header" style="grid-template-columns:36px repeat(${recordedMetricIds(exercise).length},minmax(0,1fr)) 40px 36px"><span>${getExerciseTrackingConfig(exercise).supportsSets ? "SET" : "INTERVAL"}</span>${recordedMetricIds(exercise).map(metricId => `<span>${escapeHTML(metricInputLabel(metricId).toUpperCase())}</span>`).join("")}<span>DONE</span><span></span></div>
+      ${exercise.sets.map((set,i)=>`<div class="set-row" data-set="${set.id}" style="grid-template-columns:36px repeat(${recordedMetricIds(exercise).length},minmax(0,1fr)) 40px 36px"><span class="set-number">${i+1}</span>${recordedMetricIds(exercise).map(metricId => `<input class="set-input" type="number" min="0" step="${metricId === "reps" ? "1" : "0.1"}" inputmode="decimal" aria-label="Entry ${i+1} ${escapeHTML(metricInputLabel(metricId))}" data-metric-field="${metricId}" data-exercise-id="${exercise.id}" data-set-id="${set.id}" value="${escapeHTML(metricId === "weight" && set.weight !== undefined ? displayRecordWeight(set.weight, set.weightUnit) : metricInputValue(set, metricId))}">`).join("")}<button class="complete-set ${set.completed?"done":""}" data-action="toggle-set" data-exercise-id="${exercise.id}" data-set-id="${set.id}" aria-label="${set.completed?"Mark incomplete":"Complete entry"}">${set.completed?"✓":"○"}</button><button class="remove-set" data-action="remove-set" data-exercise-id="${exercise.id}" data-set-id="${set.id}" aria-label="Remove entry">×</button></div>`).join("")}
       <div class="exercise-actions"><button class="link-button" data-action="add-set" data-exercise-id="${exercise.id}">＋ Add set</button><button class="link-button" data-action="remove-exercise" data-id="${exercise.id}">Remove exercise</button></div></div>` : ""}
     </article>`).join("");
   renderElapsed();
@@ -363,9 +467,15 @@ function openWorkoutHistoryDetails(workoutId) {
   const summary = `${completedAt.toLocaleDateString(undefined, { dateStyle: "long" })} · ${workout.exercises.length} exercises · ${workout.completedSets || 0} completed sets · ${fmt((workout.durationSeconds || 0) / 60)} min`;
   const workoutNote = String(workout.workoutNotes || "").trim();
   const exerciseDetails = workout.exercises.map(exercise => {
-    const sets = exercise.sets.map((set, index) => {
-      const weight = formatWeight(displayRecordWeight(set.weight, set.weightUnit));
-      return `<li><span>Set ${index + 1}</span><strong>${escapeHTML(weight)} ${escapeHTML(currentWeightUnit())} × ${escapeHTML(set.reps)} reps</strong><small>${set.completed ? "Completed" : "Not completed"}</small></li>`;
+    const entries = Array.isArray(exercise.sets) ? exercise.sets : (exercise.entries || []);
+    const sets = entries.map((set, index) => {
+      const values = recordedMetricIds(exercise).map(metricId => {
+        const record = metricFromSet(set, metricId);
+        if (!record) return "";
+        const value = convertMetricValue(metricId, record.value, record.unit, metricUnit(metricId));
+        return `${formatWeight(value)} ${metricUnit(metricId)} ${METRIC_DEFINITIONS[metricId].label.toLowerCase()}`;
+      }).filter(Boolean).join(" · ");
+      return `<li><span>Entry ${index + 1}</span><strong>${escapeHTML(values || "No metrics recorded")}</strong><small>${set.completed ? "Completed" : "Not completed"}</small></li>`;
     }).join("");
     return `<article class="history-exercise"><h3>${escapeHTML(exercise.name)}</h3><ul>${sets}</ul></article>`;
   }).join("");
@@ -563,9 +673,16 @@ async function addLibraryExercise(exercise, context = libraryContext) {
 }
 function showExerciseDetails(exercise) {
   const detailContext = libraryContext;
+  const trackingConfig = getExerciseTrackingConfig(exercise);
   const performance = buildExercisePerformance(performanceWorkouts(), exercise.name);
-  const priorSessions = performance.sessions;
-  const last = performance.lastSession;
+  const legacyHistory = store.state.workouts.some(workout => (workout.exercises || []).some(item => item.name === exercise.name && hasLegacySetValues(item)));
+  const genericHistory = store.state.workouts.some(workout => (workout.exercises || []).some(item => item.name === exercise.name && (item.entries?.some(entry => entry.metrics) || item.sets?.some(set => set.metrics))));
+  const historyMetrics = [...getAvailableMetrics(trackingConfig), ...(legacyHistory ? ["weight", "reps"] : [])];
+  const initialMetric = legacyHistory && !genericHistory && trackingConfig.category !== "strength" ? "weight" : trackingConfig.defaultGraphMetric;
+  const metricHistory = buildExerciseMetricHistory(performanceWorkouts(), exercise.name, initialMetric);
+  const priorSessions = metricHistory.sessions;
+  const last = priorSessions.at(-1);
+  const lastStrengthSession = performance.lastSession;
   const unit = currentWeightUnit();
   const muscles = exercise.primaryMuscleLabels?.length ? exercise.primaryMuscleLabels : (exercise.primaryMuscles?.length ? exercise.primaryMuscles.map(formatMuscleName) : [exercise.muscle].filter(Boolean).map(formatMuscleName));
   const returnFocusTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -608,13 +725,13 @@ function showExerciseDetails(exercise) {
         </section>
         <section class="exercise-detail-section exercise-performance-section">
           <div class="exercise-detail-section-heading"><div><p class="eyebrow">YOUR TRAINING</p><h2>Performance History</h2></div><span class="exercise-detail-count">${priorSessions.length} sessions</span></div>
-          <div class="exercise-history-stat-grid">
+          ${trackingConfig.category === "strength" ? `<div class="exercise-history-stat-grid">
             <article><span>ESTIMATED 1RM</span><strong>${performance.estimatedOneRepMax === null ? "—" : `${formatWeight(displayWeight(performance.estimatedOneRepMax))} ${escapeHTML(unit)}`}</strong><small>Epley estimate</small></article>
             <article><span>HEAVIEST WEIGHT</span><strong>${performance.heaviestWeight === null ? "—" : `${formatWeight(displayWeight(performance.heaviestWeight))} ${escapeHTML(unit)}`}</strong><small>All time</small></article>
-            <article><span>LAST SESSION</span><strong>${last ? `${formatWeight(displayWeight(last.heaviestSet.weight))} × ${last.heaviestSet.reps}` : "—"}</strong><small>${last ? `${escapeHTML(unit)} · ${escapeHTML(last.date.toLocaleDateString(undefined,{month:"short",day:"numeric"}))}` : "No session yet"}</small></article>
-          </div>
-          <div class="exercise-history-chart-heading"><div><p class="eyebrow">STRENGTH PROGRESSION</p><h3>Top weight by session</h3></div></div>
-          <div class="exercise-history-periods" role="group" aria-label="Filter strength progression by time period">
+            <article><span>LAST SESSION</span><strong>${lastStrengthSession ? `${formatWeight(displayWeight(lastStrengthSession.heaviestSet.weight))} × ${lastStrengthSession.heaviestSet.reps}` : "—"}</strong><small>${lastStrengthSession ? `${escapeHTML(unit)} · ${escapeHTML(lastStrengthSession.date.toLocaleDateString(undefined,{month:"short",day:"numeric"}))}` : "No session yet"}</small></article>
+          </div>` : `<div class="exercise-history-stat-grid"><article><span>TRACKING FORMAT</span><strong>${escapeHTML(trackingConfig.primaryMetrics.map(metricId => METRIC_DEFINITIONS[metricId]?.label || metricId).join(" + "))}</strong><small>Exercise-specific metrics</small></article><article><span>BEST RECORDED</span><strong>${priorSessions.length ? `${formatWeight(Math.max(...priorSessions.map(session => convertMetricValue(initialMetric, session.value, METRIC_DEFINITIONS[initialMetric].canonicalUnit, metricUnit(initialMetric)))))} ${escapeHTML(metricUnit(initialMetric))}` : "—"}</strong><small>${escapeHTML(METRIC_DEFINITIONS[initialMetric]?.label || initialMetric)}</small></article><article><span>LAST SESSION</span><strong>${last ? `${formatWeight(convertMetricValue(initialMetric, last.value, METRIC_DEFINITIONS[initialMetric].canonicalUnit, metricUnit(initialMetric)))} ${escapeHTML(metricUnit(initialMetric))}` : "—"}</strong><small>${last ? escapeHTML(last.date.toLocaleDateString(undefined,{month:"short",day:"numeric"})) : "No session yet"}</small></article></div>`}
+          <div class="exercise-history-chart-heading"><div><p class="eyebrow">PROGRESSION</p><h3>Performance by session</h3></div><label class="field-label">Metric<select class="field-select" data-detail-history-metric aria-label="Choose exercise history metric">${historyMetrics.map(metricId => `<option value="${escapeHTML(metricId)}" ${metricId === initialMetric ? "selected" : ""}>${escapeHTML(METRIC_DEFINITIONS[metricId].label)}</option>`).join("")}</select></label></div>
+          <div class="exercise-history-periods" role="group" aria-label="Filter performance by time period">
             <button type="button" class="exercise-history-period active" data-history-period="1m" aria-label="1 month">1M</button>
             <button type="button" class="exercise-history-period" data-history-period="3m" aria-label="3 months">3M</button>
             <button type="button" class="exercise-history-period" data-history-period="6m" aria-label="6 months">6M</button>
@@ -639,7 +756,11 @@ function showExerciseDetails(exercise) {
       <button class="button button-primary" type="button" data-action="detail-add-exercise" data-id="${escapeHTML(exercise.id)}">＋ Add to workout</button>
     </footer>`;
   overlay.exercisePerformance = performance;
+  overlay.exerciseName = exercise.name;
+  overlay.trackingConfig = trackingConfig;
+  overlay.dataset.historyMetric = initialMetric;
   document.body.append(overlay);
+  renderExercisePerformanceChart(overlay);
   bindExerciseDetailTabs(overlay);
   document.body.classList.add("exercise-detail-open");
   if (appShell) appShell.inert = true;
@@ -750,12 +871,16 @@ function renderProgress() {
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   });
+  const metricControl = $("[data-progress-metric]");
+  if (metricControl) metricControl.value = progressGraphMetric;
   renderProgressChart(progressHistoryPeriod, progressSelectedSessionId);
 }
 
 function renderProgressChart(period = "6m", selectedSessionId = null, restorePointFocus = false) {
   const target = $("#progress-strength-chart");
   if (!target) return;
+  const metricId = progressGraphMetric;
+  const unit = metricUnit(metricId);
 
   const history = store.state.workouts
     .map(workout => {
@@ -765,14 +890,13 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
         name: String(workout.name || "Workout"),
         timestamp,
         date: new Date(timestamp),
-        volumeKg: workoutVolumeKilograms(workout)
+        metricValue: workoutMetricValue(workout, metricId)
       };
     })
-    .filter(session => session.id && Number.isFinite(session.timestamp))
+    .filter(session => session.id && Number.isFinite(session.timestamp) && Number.isFinite(session.metricValue))
     .sort((a, b) => a.timestamp - b.timestamp);
   const now = new Date();
   const { sessions, dateAxis } = getHistoryChartView(history, period, now);
-  const unit = currentWeightUnit();
   const labels = { "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", all: "all time" };
 
   if (!sessions.length) {
@@ -785,7 +909,7 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
 
   const plotSessions = sessions.map(session => ({
     ...session,
-    chartValue: displayWeight(session.volumeKg)
+    chartValue: convertMetricValue(metricId, session.metricValue, METRIC_DEFINITIONS[metricId].canonicalUnit, unit)
   }));
   const selected = plotSessions.find(session => session.id === selectedSessionId) || plotSessions.at(-1);
   progressSelectedSessionId = selected.id;
@@ -794,14 +918,14 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
   renderHistoryLineChart(target, {
     sessions: plotSessions,
     selectedSessionId: selected.id,
-    axisTitle: `Training volume (${unit} × reps)`,
-    ariaLabel: "Completed training volume for each workout session",
+    axisTitle: `${METRIC_DEFINITIONS[metricId].label} (${unit})`,
+    ariaLabel: `${METRIC_DEFINITIONS[metricId].label} for each workout session`,
     formatValue: formatWeight,
     pointDescription: (session, formatDate, format) =>
-      `${formatDate(session.date)}: ${format(session.chartValue)} ${unit} times reps — ${session.name}`,
+      `${formatDate(session.date)}: ${format(session.chartValue)} ${unit} — ${session.name}`,
     selectedDetails: session => [
       { label: "SESSION DATE", value: fullDate(session.date) },
-      { label: session.name, value: `${formatWeight(session.chartValue)} ${unit} × reps` }
+      { label: session.name, value: `${formatWeight(session.chartValue)} ${unit}` }
     ],
     onSelect: id => renderProgressChart(progressHistoryPeriod, id, true),
     restorePointFocus,
@@ -839,13 +963,13 @@ function render() {
   if(currentRoute==="nutrition") renderNutrition();
   if(currentRoute==="progress") renderProgress();
   if(currentRoute==="goals") renderGoals();
-  if(currentRoute==="profile") { $("#unit-setting").value=store.state.settings.unit; updateDataIntegrityPanel(); }
+  if(currentRoute==="profile") { $("#unit-setting").value=store.state.settings.unit; for (const metricId of ["distance", "duration", "pace", "speed"]) { const control = $(`#unit-preference-${metricId}`); if (control) control.value = store.state.settings.unitPreferences?.[metricId] || metricUnit(metricId); } updateDataIntegrityPanel(); }
 }
 
 async function startWorkout(starter=false, routine=null) {
   if(store.state.activeWorkout){navigate("active");return;}
   const source = routine
-    ? routine.exercises.map(ex => ({ ...ex, weight: ex.weightUnit === "kg" ? Number(ex.weight) : toKilograms(Number(ex.weight) || 0, ex.weightUnit === "lb" ? "lb" : currentWeightUnit()) }))
+    ? routine.exercises.map(ex => ({ ...ex, trackingConfig: hasLegacySetValues(ex) ? createTrackingConfig("strength") : (ex.trackingConfig || createTrackingConfig("strength")), weight: ex.weightUnit === "kg" ? Number(ex.weight) : toKilograms(Number(ex.weight) || 0, ex.weightUnit === "lb" ? "lb" : currentWeightUnit()) }))
     : (starter ? starterExercises.map(ex => ({ ...ex, weight: toKilograms(ex.weight, "lb") })) : []);
   const workout=attachWorkoutTemplate(createWorkout(routine?.name || (starter?"Strength foundation":"Freestyle workout"),source), routine);
   const saved = await store.update(s=>{s.activeWorkout=workout;});
@@ -853,16 +977,21 @@ async function startWorkout(starter=false, routine=null) {
   showToast(saved ? "Workout started and saved." : saveFailureMessage("Workout"));
 }
 function createRoutineBuilderExercise(exercise) {
+  const trackingConfig = getExerciseTrackingConfig(exercise);
+  const genericSet = () => makeMetricSet({ trackingConfig });
   return {
     id: createId(),
     name: String(exercise.name || "").trim(),
     muscle: exercise.muscle || exercise.primaryMuscleLabels?.[0] || "General",
-    trackingConfig: getExerciseTrackingConfig(exercise),
-    setConfigurations: Array.from({ length: 3 }, () => ({ id: createId(), weight: 0, weightUnit: "kg", reps: 10 }))
+    trackingConfig,
+    setConfigurations: Array.from({ length: trackingConfig.supportsSets ? 3 : 1 }, () => trackingConfig.category === "strength"
+      ? ({ id: createId(), weight: 0, weightUnit: "kg", reps: 10 })
+      : genericSet())
   };
 }
 
 function routineExerciseToBuilder(exercise) {
+  const trackingConfig = hasLegacySetValues(exercise) ? createTrackingConfig("strength") : getExerciseTrackingConfig(exercise);
   const configuredSets = Array.isArray(exercise.setConfigurations) && exercise.setConfigurations.length
     ? exercise.setConfigurations
     : Array.from({ length: Math.max(1, Math.min(30, Number(exercise.sets) || 3)) }, () => ({
@@ -874,13 +1003,13 @@ function routineExerciseToBuilder(exercise) {
     id: exercise.id || createId(),
     name: exercise.name,
     muscle: exercise.muscle || "General",
-    trackingConfig: getExerciseTrackingConfig(exercise),
-    setConfigurations: configuredSets.map(set => ({
+    trackingConfig,
+    setConfigurations: configuredSets.map(set => trackingConfig.category === "strength" ? ({
       id: set.id || createId(),
       weight: set.weightUnit === "lb" ? toKilograms(Number(set.weight) || 0, "lb") : Number(set.weight) || 0,
       weightUnit: "kg",
       reps: Math.max(1, Number(set.reps) || 10)
-    }))
+    }) : ({ id: set.id || createId(), metrics: structuredClone(set.metrics || makeMetricSet({ trackingConfig }).metrics) }))
   };
 }
 
@@ -920,12 +1049,11 @@ function renderRoutineBuilder() {
         </div>
       </header>
       <div class="routine-set-table">
-        <div class="routine-set-header"><span>SET</span><span>REPS</span><span>WEIGHT (${escapeHTML(unit)})</span><span></span></div>
+        <div class="routine-set-header" style="grid-template-columns:34px repeat(${recordedMetricIds(exercise).length},minmax(0,1fr)) 36px"><span>${getExerciseTrackingConfig(exercise).supportsSets ? "SET" : "INTERVAL"}</span>${recordedMetricIds(exercise).map(metricId => `<span>${escapeHTML(metricInputLabel(metricId).toUpperCase())}</span>`).join("")}<span></span></div>
         ${exercise.setConfigurations.map((set, setIndex) => `
-          <div class="routine-set-row">
+          <div class="routine-set-row" style="grid-template-columns:34px repeat(${recordedMetricIds(exercise).length},minmax(0,1fr)) 36px">
             <span class="routine-set-number">${setIndex + 1}</span>
-            <input class="set-input routine-config-input" type="number" min="1" step="1" inputmode="numeric" data-builder-field="reps" data-exercise-id="${escapeHTML(exercise.id)}" data-set-id="${escapeHTML(set.id)}" aria-label="${escapeHTML(exercise.name)} set ${setIndex + 1} reps" value="${escapeHTML(set.reps)}">
-            <input class="set-input routine-config-input" type="number" min="0" step="0.5" inputmode="decimal" data-builder-field="weight" data-exercise-id="${escapeHTML(exercise.id)}" data-set-id="${escapeHTML(set.id)}" aria-label="${escapeHTML(exercise.name)} set ${setIndex + 1} weight in ${escapeHTML(unit)}" value="${escapeHTML(formatWeight(displayRecordWeight(set.weight, set.weightUnit)))}">
+            ${recordedMetricIds(exercise).map(metricId => `<input class="set-input routine-config-input" type="number" min="0" step="${metricId === "reps" ? "1" : "0.1"}" inputmode="decimal" data-builder-field="${metricId}" data-exercise-id="${escapeHTML(exercise.id)}" data-set-id="${escapeHTML(set.id)}" aria-label="${escapeHTML(exercise.name)} entry ${setIndex + 1} ${escapeHTML(metricInputLabel(metricId))}" value="${escapeHTML(metricId === "weight" && set.weight !== undefined ? formatWeight(displayRecordWeight(set.weight, set.weightUnit)) : metricInputValue(set, metricId))}">`).join("")}
             <button class="builder-remove-set" type="button" data-action="builder-remove-set" data-exercise-id="${escapeHTML(exercise.id)}" data-set-id="${escapeHTML(set.id)}" aria-label="Remove set ${setIndex + 1} from ${escapeHTML(exercise.name)}" ${exercise.setConfigurations.length === 1 ? "disabled" : ""}>×</button>
           </div>`).join("")}
       </div>
@@ -947,24 +1075,23 @@ async function saveRoutineBuilder() {
     return;
   }
   for (const exercise of draft.exercises) {
+    const requiredMetrics = getExerciseTrackingConfig(exercise).requiredMetrics;
     if (!exercise.name || !exercise.setConfigurations.length || exercise.setConfigurations.some(set =>
-      set.reps === "" || set.weight === "" || !Number.isFinite(Number(set.reps)) || Number(set.reps) < 1 || !Number.isFinite(Number(set.weight)) || Number(set.weight) < 0)) {
-      showToast(`Check the reps and weight values for ${exercise.name || "each exercise"}.`);
+      requiredMetrics.some(metricId => { const value = metricFromSet(set, metricId); return !value || !Number.isFinite(value.value) || value.value <= 0; }))) {
+      showToast(`Enter the required tracking values for ${exercise.name || "each exercise"}.`);
       return;
     }
   }
   const exercises = draft.exercises.map(exercise => {
-    const setConfigurations = exercise.setConfigurations.map(set => ({
-      id: set.id || createId(),
-      reps: Number(set.reps),
-      weight: Number(set.weight),
-      weightUnit: "kg"
-    }));
+    const trackingConfig = getExerciseTrackingConfig(exercise);
+    const setConfigurations = exercise.setConfigurations.map(set => trackingConfig.category === "strength" ? ({
+      id: set.id || createId(), reps: Number(set.reps), weight: Number(set.weight), weightUnit: "kg"
+    }) : ({ id: set.id || createId(), metrics: structuredClone(set.metrics || {}) }));
     return {
       id: exercise.id,
       name: exercise.name,
       muscle: exercise.muscle || "General",
-      trackingConfig: getExerciseTrackingConfig(exercise),
+      trackingConfig,
       sets: setConfigurations.length,
       reps: setConfigurations[0].reps,
       weight: setConfigurations[0].weight,
@@ -1010,7 +1137,11 @@ function addExercise() {
     {name:"sets",label:"Planned sets",type:"number",min:1}
   ],async values=>{
     if(!values.name.trim()) return false;
-    const saved = await store.update(s=>{s.activeWorkout.exercises.push({id:createId(),name:values.name.trim(),muscle:values.muscle.trim()||"General",expanded:true,sets:Array.from({length:Math.max(1,Math.min(30,+values.sets||3))},()=>({id:createId(),weight:0,weightUnit:"kg",reps:10,completed:false}))});});
+    const exercise = createWorkoutExercise({ name: values.name.trim(), muscle: values.muscle.trim() || "General" });
+    exercise.sets = Array.from({ length: Math.max(1, Math.min(30, +values.sets || 3)) }, () => exercise.trackingConfig.category === "strength"
+      ? { id: createId(), weight: 0, weightUnit: "kg", reps: 10, completed: false }
+      : makeMetricSet(exercise));
+    const saved = await store.update(s=>{s.activeWorkout.exercises.push(exercise);});
     renderActiveWorkout();showToast(saved ? "Exercise added." : saveFailureMessage("Exercise"));return true;
   });
 }
@@ -1131,7 +1262,8 @@ document.addEventListener("click",async event=>{
     const exercise = routineBuilderDraft?.exercises.find(item => item.id === id);
     if (exercise && exercise.setConfigurations.length < 30) {
       const last = exercise.setConfigurations.at(-1);
-      exercise.setConfigurations.push({ id: createId(), reps: Number(last?.reps) || 10, weight: Number(last?.weight) || 0, weightUnit: "kg" });
+      if (getExerciseTrackingConfig(exercise).category === "strength") exercise.setConfigurations.push({ id: createId(), reps: Number(last?.reps) || 10, weight: Number(last?.weight) || 0, weightUnit: "kg" });
+      else exercise.setConfigurations.push(makeMetricSet(exercise, last));
       renderRoutineBuilder();
     }
     return;
@@ -1187,8 +1319,9 @@ document.addEventListener("click",async event=>{
   if(kind==="finish-workout")await finishWorkout();
   if(kind==="discard-workout"&&confirm("Are you sure you want to discard this workout?")){await flushActiveSessionNoteSave();const saved=await store.update(s=>s.activeWorkout=null);navigate("workouts");showToast(saved?"Workout discarded.":saveFailureMessage("Workout discard"));}
   if(kind==="toggle-exercise"){await store.update(s=>s.activeWorkout.exercises.forEach(ex=>ex.expanded=ex.id===id?!ex.expanded:false));renderActiveWorkout();}
-  if(kind==="add-set"){await store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);const last=ex.sets.at(-1);const weight=last?toKilograms(Number(last.weight)||0,last.weightUnit==="kg"?"kg":last.weightUnit==="lb"?"lb":currentWeightUnit()):0;ex.sets.push({id:createId(),weight,weightUnit:"kg",reps:last?.reps||10,completed:false});});renderActiveWorkout();}
+  if(kind==="add-set"){await store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);const last=ex.sets.at(-1);if(getExerciseTrackingConfig(ex).category==="strength"||hasLegacySetValues(ex)){const weight=last?toKilograms(Number(last.weight)||0,last.weightUnit==="kg"?"kg":last.weightUnit==="lb"?"lb":currentWeightUnit()):0;ex.sets.push({id:createId(),weight,weightUnit:"kg",reps:last?.reps||10,completed:false});}else ex.sets.push(makeMetricSet(ex,last));});renderActiveWorkout();}
   if(kind==="remove-set"){await store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);ex.sets=ex.sets.filter(set=>set.id!==setId);});renderActiveWorkout();}
+  if(kind==="toggle-set"){const exercise=store.state.activeWorkout?.exercises.find(ex=>ex.id===exerciseId);const set=exercise?.sets.find(x=>x.id===setId);if(exercise&&set&&!set.completed&&exercise.trackingConfig&&exercise.trackingConfig.category!=="strength"&&!hasLegacySetValues(exercise)&&exercise.trackingConfig.requiredMetrics.some(metricId=>{const value=metricFromSet(set,metricId);return !value||!Number.isFinite(value.value)||value.value<=0;})){showToast("Enter the required exercise metrics before completing this entry.");return;}}
   if(kind==="toggle-set"){await store.update(s=>{const set=s.activeWorkout.exercises.find(e=>e.id===exerciseId).sets.find(x=>x.id===setId);set.completed=!set.completed;});renderActiveWorkout();}
   if(kind==="remove-exercise"){if(confirm("Remove this exercise from the active workout?")){await store.update(s=>s.activeWorkout.exercises=s.activeWorkout.exercises.filter(ex=>ex.id!==id));renderActiveWorkout();}}
   if(kind==="update-goal"){const goal=store.state.goals.find(g=>g.id===id);openForm("GOAL CHECK-IN",`Update ${goal.name}`,"Save progress",[{name:"current",label:`Current progress (${goal.unit})`,type:"number",min:0,required:true}],async v=>{if(!Number.isFinite(+v.current)||+v.current<0)return false;const saved=await store.update(s=>s.goals.find(g=>g.id===id).current=+v.current);renderGoals();showToast(saved?"Goal progress updated.":saveFailureMessage("Goal progress"));return true;});$("#dialog-fields [name=current]").value=goal.current;}
@@ -1224,20 +1357,34 @@ document.addEventListener("input", event => {
   const set = exercise?.setConfigurations.find(item => item.id === target.dataset.setId);
   if (!set) return;
   if (target.value.trim() === "") {
-    set[builderField] = "";
+    if (set.metrics) delete set.metrics[builderField];
+    else set[builderField] = "";
     return;
   }
   const value = Number(target.value);
   if (!Number.isFinite(value)) return;
-  if (builderField === "weight") {
+  if (builderField === "weight" && !set.metrics) {
     set.weight = storedWeight(value);
     set.weightUnit = "kg";
-  } else {
-    set.reps = value;
+  } else if (builderField === "reps" && !set.metrics) set.reps = value;
+  else {
+    set.metrics ||= {};
+    set.metrics[builderField] = { value: metricStoredValue(builderField, value), unit: METRIC_DEFINITIONS[builderField].canonicalUnit };
   }
 });
 
 document.addEventListener("change",async event=>{
+  if (event.target.matches?.("[data-detail-history-metric]")) {
+    const screen = event.target.closest(".exercise-detail-screen");
+    if (screen) { screen.dataset.historyMetric = event.target.value; renderExercisePerformanceChart(screen, screen.dataset.historyPeriod || "6m"); }
+    return;
+  }
+  if (event.target.matches?.("[data-progress-metric]")) {
+    progressGraphMetric = event.target.value;
+    progressSelectedSessionId = null;
+    renderProgressChart(progressHistoryPeriod);
+    return;
+  }
   if (event.target.id === "active-session-note") {
     queueActiveSessionNoteSave(event.target.value);
     await flushActiveSessionNoteSave();
@@ -1248,6 +1395,24 @@ document.addEventListener("change",async event=>{
     await flushHistorySessionNoteSave();
     return;
   }
+  const metricField = event.target.dataset.metricField;
+  if (metricField) {
+    const { exerciseId, setId } = event.target.dataset;
+    const number = Number(event.target.value);
+    if (!Number.isFinite(number) || number < 0) { showToast("Enter a valid non-negative number."); renderActiveWorkout(); return; }
+    const saved = await store.update(state => {
+      const set = state.activeWorkout?.exercises.find(ex => ex.id === exerciseId)?.sets.find(item => item.id === setId);
+      if (!set) return;
+      if (metricField === "weight") { set.weight = storedWeight(number); set.weightUnit = "kg"; }
+      else if (metricField === "reps" && !set.metrics) set.reps = number;
+      else {
+        set.metrics ||= {};
+        set.metrics[metricField] = { value: metricStoredValue(metricField, number), unit: METRIC_DEFINITIONS[metricField].canonicalUnit };
+      }
+    });
+    if (!saved) showToast(saveFailureMessage("Set change"));
+    return;
+  }
   const field=event.target.dataset.field;if(field){
     const {exerciseId,setId}=event.target.dataset;
     const number=Number(event.target.value);if(!Number.isFinite(number)||number<0){showToast("Enter a valid non-negative number.");renderActiveWorkout();return;}
@@ -1256,6 +1421,12 @@ document.addEventListener("change",async event=>{
     $("#session-meta").textContent=`${store.state.activeWorkout.exercises.length} exercises · ${totalCompletedSets(store.state.activeWorkout)}/${totalSets(store.state.activeWorkout)} sets complete`;
   }
   if(event.target.id==="unit-setting"){if(store.requiresWeightMigration){event.target.value=currentWeightUnit();showToast("Confirm the original units of existing weights before switching units.");return;}const saved=await store.update(s=>s.settings.unit=event.target.value);if(!saved)showToast("Unit preference could not be saved.");renderActiveWorkout();}
+  const preferenceMetric = event.target.id?.startsWith("unit-preference-") ? event.target.id.slice("unit-preference-".length) : null;
+  if (preferenceMetric && ["distance", "duration", "pace", "speed"].includes(preferenceMetric)) {
+    const saved = await store.update(state => { state.settings.unitPreferences ||= {}; state.settings.unitPreferences[preferenceMetric] = event.target.value; });
+    if (!saved) showToast("Unit preference could not be saved.");
+    renderActiveWorkout();
+  }
 });
 window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)||"home"));
 document.addEventListener("visibilitychange", async () => {
