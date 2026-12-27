@@ -2,7 +2,7 @@
  * Root-scoped service worker for Hustle Fitness.
  * Increment CACHE_VERSION for every release; old Hustle caches are removed on activation.
  */
-const CACHE_VERSION = "hustle-fitness-shell-v0.12.12";
+const CACHE_VERSION = "hustle-fitness-shell-v0.12.13";
 const CACHE_PREFIX = "hustle-fitness-shell-";
 const APP_SHELL = [
   "./",
@@ -11,6 +11,7 @@ const APP_SHELL = [
   "./app.js",
   "./store.js",
   "./workouts.js",
+  "./exercise-tracking.js",
   "./exercise-library.js",
   "./exercise-instructions.js",
   "./exercise-detail-tabs.js",

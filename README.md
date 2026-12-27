@@ -1,6 +1,6 @@
-# Hustle Fitness — PWA v0.12.12
+# Hustle Fitness — PWA v0.12.13
 
-A mobile-first fitness Progressive Web App built with HTML, CSS, vanilla JavaScript modules, browser storage, and a static exercise catalog. This release conservatively cleans up the active exercise library while preserving the existing architecture and workout data.
+A mobile-first fitness Progressive Web App built with HTML, CSS, vanilla JavaScript modules, browser storage, and a static exercise catalog. This release establishes the backward-compatible exercise tracking configuration and metric foundation while preserving existing workout records and interfaces.
 
 ## Included application areas
 
@@ -9,6 +9,7 @@ A mobile-first fitness Progressive Web App built with HTML, CSS, vanilla JavaScr
 - Workout history details for individual completed sessions, including the workout-note snapshot, exercise/set details, and the ability to edit or clear that session's note independently. The Workouts screen can expand beyond the six most recent sessions to access older history entries.
 - Exercise Library with **859 retained active exercise candidates** from 887 imported source records. Thirteen high-confidence redundant naming/grip variations are retired from the active library; all original rows and IDs remain archived with canonical consolidation links. The library retains lazy loading, search, filters, pagination, full-card tap targets, details, and source-backed How To instructions.
 - Individual exercise history and the Progress dashboard use one shared responsive line-chart renderer, ensuring consistent SVG layout, point markers, hit targets, selected states, session details, and keyboard/touch interactions. Both charts use the same relative-date range calculation and adaptive calendar ticks.
+- Reusable exercise tracking configurations and metric definitions for strength, timed, distance/time, bodyweight, and timed-repetition activity; common unit conversions; and derived pace, speed, strength-volume, one-rep-max, repetition, and duration calculations. The existing weight/repetition logger remains unchanged in this foundation release.
 - Food journal with decimal macro values and locale-independent local date keys.
 - Goals, settings, local recovery/export controls, canonical kg weight storage, and guarded PWA update handling.
 
@@ -22,12 +23,12 @@ This is a catalog deduplication, not professional anatomical or coaching verific
 
 The ZIP contains the complete source project, exercise data and provenance, audit files, documentation, regression tests, deployment workflow, icons, and generated `dist/` output. The build copies the public app modules plus the `data/` directory into `dist/`.
 
-1. Extract this ZIP and open the `Hustle-Fitness-v0.12.12` folder.
+1. Extract this ZIP and open the `Hustle-Fitness-v0.12.13` folder.
 2. Upload the **contents inside that folder** to the root of your existing repository, replacing files with the same names. Do not upload the outer folder as a nested directory.
 3. Preserve `.github/workflows/deploy.yml` and use GitHub Actions as the Pages deployment source.
 4. Confirm the workflow completes successfully before opening the deployed app.
 
-After deployment, confirm the app displays **0.12.12** and `data/exercises.json` loads. If an older installed copy remains, use Settings to check for an update and apply only after finishing active work.
+After deployment, confirm the app displays **0.12.13** and `data/exercises.json` loads. If an older installed copy remains, use Settings to check for an update and apply only after finishing active work.
 
 ## Local commands
 
@@ -43,4 +44,4 @@ npm start
 
 ## Data and privacy
 
-Workout, nutrition, goal, and preference data remains stored locally in this browser using the existing `hustle-fitness:data:v1` key. This release changes catalog data and release documentation only; it does not migrate or reset local workout, routine, or history records. There is no account system, cloud backup, or cross-device synchronization.
+Workout, nutrition, goal, and preference data remains stored locally in this browser using the existing `hustle-fitness:data:v1` key. This release adds explicit tracking configuration metadata to the exercise catalog and carries those configurations into newly created workout/routine records. Existing local workout, routine, and history records remain compatible; the app does not reset or rewrite saved localStorage data. There is no account system, cloud backup, or cross-device synchronization.

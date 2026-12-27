@@ -1,3 +1,5 @@
+import { isValidMetricValue, isValidTrackingConfig } from "./exercise-tracking.js";
+
 /**
  * Local application data store.
  *
@@ -14,7 +16,7 @@ export const STORAGE_CHANNEL_NAME = `${STORAGE_KEY}:changes`;
 
 const emptyState = () => ({
   version: 1,
-  settings: { unit: "lb", weightStorageVersion: 1 },
+  settings: { unit: "lb", weightStorageVersion: 1, unitPreferences: { distance: "mi", duration: "min", pace: "min/mi", speed: "mph" } },
   activeWorkout: null,
   workouts: [],
   routines: [],
@@ -35,11 +37,24 @@ function isOptionalFiniteNumber(value) {
   return value === undefined || (value !== null && value !== "" && Number.isFinite(Number(value)));
 }
 
+function validateMetricMap(metrics) {
+  return isRecord(metrics) && Object.entries(metrics).every(([key, value]) =>
+    Boolean(key.trim()) && isValidMetricValue(key, value));
+}
+
+function validateMetricEntry(entry) {
+  return isRecord(entry)
+    && (entry.id === undefined || typeof entry.id === "string" || typeof entry.id === "number")
+    && (entry.metrics === undefined || validateMetricMap(entry.metrics))
+    && (entry.completed === undefined || typeof entry.completed === "boolean");
+}
+
 function validateSet(set) {
   return isRecord(set)
     && (set.id === undefined || typeof set.id === "string" || typeof set.id === "number")
     && isOptionalFiniteNumber(set.weight)
     && isOptionalFiniteNumber(set.reps)
+    && (set.metrics === undefined || validateMetricMap(set.metrics))
     && (set.completed === undefined || typeof set.completed === "boolean")
     && (set.weightUnit === undefined || set.weightUnit === "kg" || set.weightUnit === "lb");
 }
@@ -56,6 +71,8 @@ function validateWorkout(workout) {
     && Array.isArray(workout.exercises)
     && workout.exercises.every(exercise => isRecord(exercise)
       && (exercise.name === undefined || typeof exercise.name === "string")
+      && (exercise.trackingConfig === undefined || isValidTrackingConfig(exercise.trackingConfig))
+      && (exercise.entries === undefined || (Array.isArray(exercise.entries) && exercise.entries.every(validateMetricEntry)))
       && Array.isArray(exercise.sets)
       && exercise.sets.every(validateSet));
 }
@@ -69,6 +86,8 @@ function validateRoutine(routine) {
       && typeof exercise.name === "string" && exercise.name.trim().length > 0
       && ["sets", "reps", "weight"].every(key => isOptionalFiniteNumber(exercise[key]))
       && (exercise.weightUnit === undefined || exercise.weightUnit === "kg" || exercise.weightUnit === "lb")
+      && (exercise.trackingConfig === undefined || isValidTrackingConfig(exercise.trackingConfig))
+      && (exercise.entries === undefined || (Array.isArray(exercise.entries) && exercise.entries.every(validateMetricEntry)))
       && (exercise.setConfigurations === undefined || (Array.isArray(exercise.setConfigurations)
         && exercise.setConfigurations.length > 0 && exercise.setConfigurations.every(validateSet))))
     && (routine.notes === undefined || typeof routine.notes === "string")
@@ -102,7 +121,14 @@ function normalizeState(value) {
   return {
     ...base,
     ...value,
-    settings: { ...base.settings, ...(isRecord(value.settings) ? value.settings : {}) },
+    settings: {
+      ...base.settings,
+      ...(isRecord(value.settings) ? value.settings : {}),
+      unitPreferences: {
+        ...base.settings.unitPreferences,
+        ...(isRecord(value.settings?.unitPreferences) ? value.settings.unitPreferences : {})
+      }
+    },
     workouts,
     routines,
     quarantinedRecords: quarantined,

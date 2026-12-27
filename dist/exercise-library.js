@@ -1,5 +1,6 @@
 import { normalizeExerciseTitle, formatMuscleName } from "./exercise-formatting.js";
 import { normalizeExerciseInstructions } from "./exercise-instructions.js";
+import { getExerciseTrackingConfig } from "./exercise-tracking.js";
 
 let cachedExercises = null;
 let loadingPromise = null;
@@ -36,6 +37,7 @@ export async function loadExerciseLibrary({ forceReload = false } = {}) {
         secondary: exercise.secondaryMuscles.map(formatMuscleName).join(", ") || "Not specified by source",
         secondaryMuscleLabels: exercise.secondaryMuscles.map(formatMuscleName),
         instructions: normalizeExerciseInstructions(exercise.instructions),
+        trackingConfig: getExerciseTrackingConfig(exercise),
         category: exercise.category,
         level: exercise.level,
         source: exercise.source,

@@ -1,3 +1,5 @@
+import { getExerciseTrackingConfig } from "./exercise-tracking.js";
+
 /**
  * Workout domain operations.
  * Keep calculations and data transitions here rather than inside DOM handlers.
@@ -38,6 +40,7 @@ export function createWorkoutExercise(exercise, idFactory = createId) {
     id: idFactory(),
     name: exercise.name,
     muscle: exercise.muscle || "General",
+    trackingConfig: getExerciseTrackingConfig(exercise),
     expanded: true,
     sets: Array.from({ length: 3 }, () => ({
       id: idFactory(), weight: 0, weightUnit: "kg", reps: 10, completed: false
@@ -125,7 +128,13 @@ export function createWorkout(name = "Freestyle workout", exercises = []) {
         : Array.from({ length: exercise.sets || 3 }, () => ({
             id: createId(), weight: Number(exercise.weight ?? 0), weightUnit: "kg", reps: exercise.reps ?? 10, completed: false
           }));
-      return { id: createId(), name: exercise.name, muscle: exercise.muscle || "General", sets: configuredSets };
+      return {
+        id: createId(),
+        name: exercise.name,
+        muscle: exercise.muscle || "General",
+        trackingConfig: getExerciseTrackingConfig(exercise),
+        sets: configuredSets
+      };
     }) };
 }
 

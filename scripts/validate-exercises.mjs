@@ -1,3 +1,4 @@
+import { isValidTrackingConfig } from "../exercise-tracking.js";
 import { readFile, writeFile } from "node:fs/promises";
 
 const catalog = JSON.parse(await readFile(new URL("../data/exercises.json", import.meta.url), "utf8"));
@@ -6,7 +7,11 @@ const required = ["id","name","primaryMuscles","equipment","category","instructi
 const ids = new Set();
 const names = new Map();
 const incomplete = [];
+const trackingConfigurationIssues = [];
 for (const exercise of catalog) {
+  if (!isValidTrackingConfig(exercise.trackingConfig)) {
+    trackingConfigurationIssues.push({ id: exercise.id, name: exercise.name, issue: "invalid_tracking_config" });
+  }
   const issues = [];
   for (const field of required) {
     const value = exercise[field];
@@ -45,8 +50,10 @@ const inventory = {
   incompleteRecords: incomplete.length,
   duplicateIds: catalog.length - ids.size,
   duplicateNormalizedNames: catalog.length - names.size,
-  retirementLinkIssues: retirementLinkIssues.length
+  retirementLinkIssues: retirementLinkIssues.length,
+  trackingConfiguredRecords: catalog.length - trackingConfigurationIssues.length,
+  trackingConfigurationIssues: trackingConfigurationIssues.length
 };
-await writeFile(new URL("../data/validation-latest.json", import.meta.url), JSON.stringify({ inventory, incomplete, retirementLinkIssues }, null, 2) + "\n");
+await writeFile(new URL("../data/validation-latest.json", import.meta.url), JSON.stringify({ inventory, incomplete, retirementLinkIssues, trackingConfigurationIssues }, null, 2) + "\n");
 console.log(JSON.stringify(inventory, null, 2));
-if (inventory.sourceCompleteCandidates < 500 || incomplete.length !== 15 || inventory.sourceRecordCount !== 887 || sourceCompleteIncludingRetired !== 872 || retired.length !== audit.recommendedRemovalCount || retirementLinkIssues.length) process.exitCode = 1;
+if (inventory.sourceCompleteCandidates < 500 || incomplete.length !== 15 || inventory.sourceRecordCount !== 887 || sourceCompleteIncludingRetired !== 872 || retired.length !== audit.recommendedRemovalCount || retirementLinkIssues.length || trackingConfigurationIssues.length) process.exitCode = 1;

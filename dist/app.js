@@ -2,6 +2,7 @@ import { AppStore } from "./store.js";
 import { loadExerciseLibrary } from "./exercise-library.js";
 import { formatDisplayLabel, formatMuscleName } from "./exercise-formatting.js";
 import { normalizeExerciseInstructions } from "./exercise-instructions.js";
+import { getExerciseTrackingConfig } from "./exercise-tracking.js";
 import { bindExerciseDetailTabs } from "./exercise-detail-tabs.js";
 import { renderHistoryLineChart } from "./history-line-chart.js";
 import { getHistoryChartView } from "./history-chart-range.js";
@@ -856,6 +857,7 @@ function createRoutineBuilderExercise(exercise) {
     id: createId(),
     name: String(exercise.name || "").trim(),
     muscle: exercise.muscle || exercise.primaryMuscleLabels?.[0] || "General",
+    trackingConfig: getExerciseTrackingConfig(exercise),
     setConfigurations: Array.from({ length: 3 }, () => ({ id: createId(), weight: 0, weightUnit: "kg", reps: 10 }))
   };
 }
@@ -872,6 +874,7 @@ function routineExerciseToBuilder(exercise) {
     id: exercise.id || createId(),
     name: exercise.name,
     muscle: exercise.muscle || "General",
+    trackingConfig: getExerciseTrackingConfig(exercise),
     setConfigurations: configuredSets.map(set => ({
       id: set.id || createId(),
       weight: set.weightUnit === "lb" ? toKilograms(Number(set.weight) || 0, "lb") : Number(set.weight) || 0,
@@ -961,6 +964,7 @@ async function saveRoutineBuilder() {
       id: exercise.id,
       name: exercise.name,
       muscle: exercise.muscle || "General",
+      trackingConfig: getExerciseTrackingConfig(exercise),
       sets: setConfigurations.length,
       reps: setConfigurations[0].reps,
       weight: setConfigurations[0].weight,

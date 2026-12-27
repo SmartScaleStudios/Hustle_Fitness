@@ -8,7 +8,9 @@
     "incompleteRecords": 15,
     "duplicateIds": 0,
     "duplicateNormalizedNames": 0,
-    "retirementLinkIssues": 0
+    "retirementLinkIssues": 0,
+    "trackingConfiguredRecords": 887,
+    "trackingConfigurationIssues": 0
   },
   "incomplete": [
     {
@@ -122,5 +124,6 @@
       ]
     }
   ],
-  "retirementLinkIssues": []
+  "retirementLinkIssues": [],
+  "trackingConfigurationIssues": []
 }

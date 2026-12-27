@@ -20,7 +20,7 @@ const [version, packageJson, lockJson, indexHtml, serviceWorker, readme, formatt
   readFile(new URL("../dist/exercise-detail-tabs.js", import.meta.url), "utf8")
 ]);
 
-const expected = "0.12.12"
+const expected = "0.12.13"
 assert.equal(version.trim(), expected, "VERSION must match the release");
 assert.equal(packageJson.version, expected, "package.json must match the release");
 assert.equal(lockJson.version, expected, "package-lock.json must match the release");
@@ -28,6 +28,7 @@ assert.equal(lockJson.packages?.[""]?.version, expected, "lockfile root package 
 assert.match(indexHtml, new RegExp(`<strong>${expected.replaceAll(".", "\\.")}</strong>`), "the in-app version must match the release");
 assert.match(serviceWorker, new RegExp(`hustle-fitness-shell-v${expected.replaceAll(".", "\\.")}`), "the service-worker cache must be versioned for this release");
 assert.match(readme, new RegExp(`PWA v${expected.replaceAll(".", "\\.")}`), "README release heading must match");
+assert.match(serviceWorker, /\.\/exercise-tracking\.js/, "service worker must cache the exercise tracking foundation");
 assert.match(serviceWorker, /\.\/exercise-formatting\.js/, "service worker must cache the shared formatting module");
 assert.match(serviceWorker, /\.\/history-line-chart\.js/, "service worker must cache the shared line-chart module");
 assert.match(serviceWorker, /\.\/history-chart-range\.js/, "service worker must cache the shared relative-date range module");
@@ -42,6 +43,7 @@ assert.ok(distInstructionsModule.length > 0, "production build must include exer
 assert.match(tabsModule, /export function bindExerciseDetailTabs/);
 assert.ok(distTabsModule.length > 0, "production build must include local exercise detail tabs");
 assert.match(indexHtml, new RegExp(`<strong>${expected.replaceAll(".", "\\.")}</strong>`), "the root app must display the current release version");
+assert.ok((await readFile(new URL("../dist/exercise-tracking.js", import.meta.url), "utf8")).length > 0, "production build must include the exercise tracking module");
 assert.match(await readFile(new URL("../dist/app.js", import.meta.url), "utf8"), /exercise-formatting\.js/, "the production app must import the formatting module");
 assert.match(await readFile(new URL("../dist/app.js", import.meta.url), "utf8"), /history-line-chart\.js/, "the production app must import the shared line chart module");
 assert.match(await readFile(new URL("../dist/app.js", import.meta.url), "utf8"), /history-chart-range\.js/, "the production app must import the shared relative-date range module");
