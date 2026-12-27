@@ -1,12 +1,14 @@
 {
   "inventory": {
     "sourceRecordCount": 887,
-    "sourceCompleteCandidates": 872,
+    "originalSourceCompleteCandidates": 872,
+    "sourceCompleteCandidates": 859,
+    "retiredRedundantRecords": 13,
     "strictExpertVerifiedCount": 0,
     "incompleteRecords": 15,
     "duplicateIds": 0,
     "duplicateNormalizedNames": 0,
-    "note": "Structural validation only. Expert verification must be recorded separately before an exercise counts toward the 500 verified-exercise release gate."
+    "retirementLinkIssues": 0
   },
   "incomplete": [
     {
@@ -119,5 +121,6 @@
         "insufficient_instructions"
       ]
     }
-  ]
+  ],
+  "retirementLinkIssues": []
 }

@@ -1299,7 +1299,7 @@
   },
   {
     "id": "yuhonas-Barbell_Bench_Press_-_Medium_Grip",
-    "name": "Barbell Bench Press - Medium Grip",
+    "name": "Barbell Bench Press",
     "primaryMuscles": [
       "chest"
     ],
@@ -1323,7 +1323,8 @@
       "dataset": "Free Exercise DB",
       "sourceId": "Barbell_Bench_Press_-_Medium_Grip",
       "license": "Unlicense",
-      "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
+      "sourceUrl": "https://github.com/yuhonas/free-exercise-db",
+      "originalName": "Barbell Bench Press - Medium Grip"
     },
     "recordStatus": "source_complete_candidate",
     "qualityIssues": []
@@ -1578,7 +1579,7 @@
   },
   {
     "id": "yuhonas-Barbell_Incline_Bench_Press_-_Medium_Grip",
-    "name": "Barbell Incline Bench Press - Medium Grip",
+    "name": "Barbell Incline Bench Press",
     "primaryMuscles": [
       "chest"
     ],
@@ -1602,7 +1603,8 @@
       "dataset": "Free Exercise DB",
       "sourceId": "Barbell_Incline_Bench_Press_-_Medium_Grip",
       "license": "Unlicense",
-      "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
+      "sourceUrl": "https://github.com/yuhonas/free-exercise-db",
+      "originalName": "Barbell Incline Bench Press - Medium Grip"
     },
     "recordStatus": "source_complete_candidate",
     "qualityIssues": []
@@ -5326,8 +5328,15 @@
       "license": "Unlicense",
       "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
     },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": []
+    "recordStatus": "retired_redundant",
+    "qualityIssues": [],
+    "retirement": {
+      "release": "0.12.11",
+      "decision": "consolidated",
+      "consolidatedIntoId": "yuhonas-EZ-Bar_Curl",
+      "consolidatedIntoName": "EZ-Bar Curl",
+      "reason": "Same EZ-bar curl pattern, equipment, grip orientation, and elbow path; the distinction is selection of the inner rather than outer handle."
+    }
   },
   {
     "id": "yuhonas-Close-Grip_Front_Lat_Pulldown",
@@ -5420,8 +5429,15 @@
       "license": "Unlicense",
       "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
     },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": []
+    "recordStatus": "retired_redundant",
+    "qualityIssues": [],
+    "retirement": {
+      "release": "0.12.11",
+      "decision": "consolidated",
+      "consolidatedIntoId": "yuhonas-Barbell_Curl",
+      "consolidatedIntoName": "Barbell Curl",
+      "reason": "Same standing barbell curl and equipment; only hand spacing differs. Other materially different curl implements and orientations remain in the library."
+    }
   },
   {
     "id": "yuhonas-Cocoons",
@@ -10284,8 +10300,15 @@
       "license": "Unlicense",
       "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
     },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": []
+    "recordStatus": "retired_redundant",
+    "qualityIssues": [],
+    "retirement": {
+      "release": "0.12.11",
+      "decision": "consolidated",
+      "consolidatedIntoId": "yuhonas-Hammer_Grip_Incline_DB_Bench_Press",
+      "consolidatedIntoName": "Hammer Grip Incline DB Bench Press",
+      "reason": "The two records have identical step-by-step instructions, equipment, primary muscle classification, and movement pattern; they are naming duplicates for the same neutral/hammer-grip incline dumbbell press."
+    }
   },
   {
     "id": "yuhonas-Incline_Dumbbell_Curl",
@@ -10373,8 +10396,15 @@
       "license": "Unlicense",
       "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
     },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": []
+    "recordStatus": "retired_redundant",
+    "qualityIssues": [],
+    "retirement": {
+      "release": "0.12.11",
+      "decision": "consolidated",
+      "consolidatedIntoId": "yuhonas-Incline_Dumbbell_Flyes",
+      "consolidatedIntoName": "Incline Dumbbell Flyes",
+      "reason": "The records have the same instruction sequence, including wrist rotation, equipment, and movement pattern. The \"with a twist\" title does not identify a distinct exercise in the supplied instructions."
+    }
   },
   {
     "id": "yuhonas-Incline_Dumbbell_Press",
@@ -10582,8 +10612,15 @@
       "license": "Unlicense",
       "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
     },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": []
+    "recordStatus": "retired_redundant",
+    "qualityIssues": [],
+    "retirement": {
+      "release": "0.12.11",
+      "decision": "consolidated",
+      "consolidatedIntoId": "yuhonas-Incline_Push-Up",
+      "consolidatedIntoName": "Incline Push-Up",
+      "reason": "Same elevated-surface push-up pattern; medium/shoulder-width hand placement is an execution cue rather than a separate movement. Close-grip and reverse-grip incline variations remain."
+    }
   },
   {
     "id": "yuhonas-Incline_Push-Up_Reverse_Grip",
@@ -10646,8 +10683,15 @@
       "license": "Unlicense",
       "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
     },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": []
+    "recordStatus": "retired_redundant",
+    "qualityIssues": [],
+    "retirement": {
+      "release": "0.12.11",
+      "decision": "consolidated",
+      "consolidatedIntoId": "yuhonas-Incline_Push-Up",
+      "consolidatedIntoName": "Incline Push-Up",
+      "reason": "Same elevated-surface push-up pattern; the only distinction is wider hand spacing. Close-grip and reverse-grip incline variations remain."
+    }
   },
   {
     "id": "yuhonas-Intermediate_Groin_Stretch",
@@ -17052,8 +17096,15 @@
       "license": "Unlicense",
       "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
     },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": []
+    "recordStatus": "retired_redundant",
+    "qualityIssues": [],
+    "retirement": {
+      "release": "0.12.11",
+      "decision": "consolidated",
+      "consolidatedIntoId": "yuhonas-Pushups",
+      "consolidatedIntoName": "Pushups",
+      "reason": "Same floor push-up movement and bodyweight equipment; the only distinction is wide hand spacing. The close-triceps push-up remains separately available."
+    }
   },
   {
     "id": "yuhonas-Push-Ups_-_Close_Triceps_Position",
@@ -17294,8 +17345,21 @@
       "license": "Unlicense",
       "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
     },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": []
+    "recordStatus": "retired_redundant",
+    "qualityIssues": [],
+    "retirement": {
+      "release": "0.12.11",
+      "decision": "consolidated",
+      "consolidatedIntoIds": [
+        "yuhonas-Pushups",
+        "yuhonas-Push-Ups_-_Close_Triceps_Position"
+      ],
+      "consolidatedIntoNames": [
+        "Pushups",
+        "Push-Ups - Close Triceps Position"
+      ],
+      "reason": "This single record combines two hand-position variants in one entry instead of describing one distinct exercise. Both standard and close-triceps push-ups already have dedicated records, so the combined entry is redundant and ambiguous."
+    }
   },
   {
     "id": "yuhonas-Pyramid",
@@ -19330,8 +19394,15 @@
       "license": "Unlicense",
       "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
     },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": []
+    "recordStatus": "retired_redundant",
+    "qualityIssues": [],
+    "retirement": {
+      "release": "0.12.11",
+      "decision": "consolidated",
+      "consolidatedIntoId": "yuhonas-Seated_Leg_Tucks",
+      "consolidatedIntoName": "Seated Leg Tucks",
+      "reason": "The two records have identical instructions, equipment, and primary muscle classification; this is a naming duplicate for the same seated bodyweight leg-tuck movement."
+    }
   },
   {
     "id": "yuhonas-Seated_Floor_Hamstring_Stretch",
@@ -23915,8 +23986,15 @@
       "license": "Unlicense",
       "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
     },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": []
+    "recordStatus": "retired_redundant",
+    "qualityIssues": [],
+    "retirement": {
+      "release": "0.12.12",
+      "decision": "consolidated",
+      "consolidatedIntoId": "yuhonas-Stairmaster",
+      "consolidatedIntoName": "Stairmaster",
+      "reason": "The user explicitly prefers Stairmaster as the active exercise name; Step Mill is the equivalent generic label for the same step-climbing machine/cardio modality."
+    }
   },
   {
     "id": "yuhonas-Stiff-Legged_Barbell_Deadlift",
@@ -26015,8 +26093,15 @@
       "license": "Unlicense",
       "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
     },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": []
+    "recordStatus": "retired_redundant",
+    "qualityIssues": [],
+    "retirement": {
+      "release": "0.12.11",
+      "decision": "consolidated",
+      "consolidatedIntoId": "yuhonas-Barbell_Bench_Press_-_Medium_Grip",
+      "consolidatedIntoName": "Barbell Bench Press",
+      "reason": "Same flat barbell bench-press pattern and equipment; the only catalog distinction is a wider hand position. Standard grip remains available as the canonical exercise."
+    }
   },
   {
     "id": "yuhonas-Wide-Grip_Decline_Barbell_Bench_Press",
@@ -26045,8 +26130,15 @@
       "license": "Unlicense",
       "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
     },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": []
+    "recordStatus": "retired_redundant",
+    "qualityIssues": [],
+    "retirement": {
+      "release": "0.12.11",
+      "decision": "consolidated",
+      "consolidatedIntoId": "yuhonas-Decline_Barbell_Bench_Press",
+      "consolidatedIntoName": "Decline Barbell Bench Press",
+      "reason": "Same decline barbell bench-press pattern and equipment; the distinction is grip width only."
+    }
   },
   {
     "id": "yuhonas-Wide-Grip_Decline_Barbell_Pullover",
@@ -26203,8 +26295,15 @@
       "license": "Unlicense",
       "sourceUrl": "https://github.com/yuhonas/free-exercise-db"
     },
-    "recordStatus": "source_complete_candidate",
-    "qualityIssues": []
+    "recordStatus": "retired_redundant",
+    "qualityIssues": [],
+    "retirement": {
+      "release": "0.12.11",
+      "decision": "consolidated",
+      "consolidatedIntoId": "yuhonas-Barbell_Curl",
+      "consolidatedIntoName": "Barbell Curl",
+      "reason": "Same standing barbell curl with the same supinated grip and elbow path; only hand spacing differs."
+    }
   },
   {
     "id": "yuhonas-Wide_Stance_Barbell_Squat",

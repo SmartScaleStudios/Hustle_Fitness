@@ -1,3 +1,14 @@
+## 0.12.12 — Retain Stairmaster, retire Step Mill
+
+Per user direction, Stairmaster is restored to the active exercise library and Step Mill is retired as its equivalent generic label. All source records and stable IDs remain preserved.
+
+## 0.12.11 — Conservative exercise catalog cleanup
+- Audited the 872 source-complete library candidates and retired 13 high-confidence duplicate or minor naming/grip-only records from the active library.
+- Preserved all 887 imported source rows and every stable ID; retired entries remain archived with full original metadata/instructions and canonical consolidation references.
+- Standardized two medium-grip barbell bench titles to their canonical names while retaining original source names as provenance.
+- Kept equipment-specific, machine, isolation, rehabilitation, unilateral, and meaningful range/difficulty variations. Ambiguous groups remain active and are listed for manual review.
+- Added a machine-readable audit, updated active catalog inventory and documentation, and added regression tests for the active-library filter, retired target links, and diversity safeguards.
+
 # Changelog
 
 ## 0.12.10 — Persistent workout template notes and independent session notes

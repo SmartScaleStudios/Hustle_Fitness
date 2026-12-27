@@ -25,7 +25,7 @@ for (const exercise of complete) {
   assert.ok(steps.length > 0, `${exercise.name} should have its own instructional steps`);
   assert.ok(steps.every(step => typeof step === "string" && step.length > 0), `${exercise.name} should not contain blank steps`);
 }
-const sitUp = normalizeExerciseInstructions(byId.get("yuhonas-3_4_Sit-Up").instructions);
+const sitUp = normalizeExerciseInstructions(byId.get("yuhonas-Sit-Up").instructions);
 const hamstring = normalizeExerciseInstructions(byId.get("yuhonas-90_90_Hamstring").instructions);
 assert.match(sitUp[0], /Lie down on the floor/i, "the sit-up instructions must belong to the sit-up record");
 assert.match(hamstring[0], /Lie on your back/i, "the hamstring instructions must belong to the hamstring record");

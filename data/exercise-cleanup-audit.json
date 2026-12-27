@@ -1,0 +1,561 @@
+{
+  "release": "0.12.12",
+  "sourceDataset": "Free Exercise DB (Yuhonas)",
+  "license": "Unlicense",
+  "sourceRecordCount": 887,
+  "originalLibraryExerciseCount": 872,
+  "recommendedRemovalCount": 13,
+  "retainedLibraryExerciseCount": 859,
+  "incompleteSourceRecordsExcludedFromLibrary": 15,
+  "strictExpertVerifiedCount": 0,
+  "method": "Conservative manual catalog review of all 872 source-complete library candidates using exercise names, equipment, primary/secondary muscle classifications, mechanics, category, and instruction similarity. Only high-confidence naming or same-movement duplicates and minor grip-only variants were retired. Ambiguous, potentially biomechanically meaningful, rehabilitation, isolation, machine, cardio, power, and difficulty/range variants were retained or flagged for review. User-directed exception: Stairmaster is retained and Step Mill is retired as the equivalent generic label.",
+  "limitations": "This is a catalog deduplication and metadata audit, not professional anatomical, medical, or coaching verification. No exercise was removed solely for being uncommon or sharing a muscle group. All 887 source records and stable IDs remain in exercises.json; retired_redundant records are excluded from the active library but retained with original metadata and consolidation links so existing saved routine/history references are not invalidated.",
+  "renamedStandardEntries": [
+    {
+      "id": "yuhonas-Barbell_Bench_Press_-_Medium_Grip",
+      "oldName": "Barbell Bench Press - Medium Grip",
+      "newName": "Barbell Bench Press",
+      "reason": "Medium grip is the standard barbell bench-press setup; grip width remains an execution cue rather than a separate catalog exercise."
+    },
+    {
+      "id": "yuhonas-Barbell_Incline_Bench_Press_-_Medium_Grip",
+      "oldName": "Barbell Incline Bench Press - Medium Grip",
+      "newName": "Barbell Incline Bench Press",
+      "reason": "Medium grip is the standard incline barbell bench-press setup; grip width remains an execution cue rather than a separate catalog exercise."
+    }
+  ],
+  "removedFromActiveLibrary": [
+    {
+      "id": "yuhonas-Wide-Grip_Barbell_Bench_Press",
+      "name": "Wide-Grip Barbell Bench Press",
+      "consolidatedIntoIds": [
+        "yuhonas-Barbell_Bench_Press_-_Medium_Grip"
+      ],
+      "consolidatedIntoNames": [
+        "Barbell Bench Press"
+      ],
+      "reason": "Same flat barbell bench-press pattern and equipment; the only catalog distinction is a wider hand position. Standard grip remains available as the canonical exercise."
+    },
+    {
+      "id": "yuhonas-Wide-Grip_Decline_Barbell_Bench_Press",
+      "name": "Wide-Grip Decline Barbell Bench Press",
+      "consolidatedIntoIds": [
+        "yuhonas-Decline_Barbell_Bench_Press"
+      ],
+      "consolidatedIntoNames": [
+        "Decline Barbell Bench Press"
+      ],
+      "reason": "Same decline barbell bench-press pattern and equipment; the distinction is grip width only."
+    },
+    {
+      "id": "yuhonas-Incline_Dumbbell_Bench_With_Palms_Facing_In",
+      "name": "Incline Dumbbell Bench With Palms Facing In",
+      "consolidatedIntoIds": [
+        "yuhonas-Hammer_Grip_Incline_DB_Bench_Press"
+      ],
+      "consolidatedIntoNames": [
+        "Hammer Grip Incline DB Bench Press"
+      ],
+      "reason": "The two records have identical step-by-step instructions, equipment, primary muscle classification, and movement pattern; they are naming duplicates for the same neutral/hammer-grip incline dumbbell press."
+    },
+    {
+      "id": "yuhonas-Incline_Dumbbell_Flyes_-_With_A_Twist",
+      "name": "Incline Dumbbell Flyes - With A Twist",
+      "consolidatedIntoIds": [
+        "yuhonas-Incline_Dumbbell_Flyes"
+      ],
+      "consolidatedIntoNames": [
+        "Incline Dumbbell Flyes"
+      ],
+      "reason": "The records have the same instruction sequence, including wrist rotation, equipment, and movement pattern. The \"with a twist\" title does not identify a distinct exercise in the supplied instructions."
+    },
+    {
+      "id": "yuhonas-Seated_Flat_Bench_Leg_Pull-In",
+      "name": "Seated Flat Bench Leg Pull-In",
+      "consolidatedIntoIds": [
+        "yuhonas-Seated_Leg_Tucks"
+      ],
+      "consolidatedIntoNames": [
+        "Seated Leg Tucks"
+      ],
+      "reason": "The two records have identical instructions, equipment, and primary muscle classification; this is a naming duplicate for the same seated bodyweight leg-tuck movement."
+    },
+    {
+      "id": "yuhonas-Wide-Grip_Standing_Barbell_Curl",
+      "name": "Wide-Grip Standing Barbell Curl",
+      "consolidatedIntoIds": [
+        "yuhonas-Barbell_Curl"
+      ],
+      "consolidatedIntoNames": [
+        "Barbell Curl"
+      ],
+      "reason": "Same standing barbell curl with the same supinated grip and elbow path; only hand spacing differs."
+    },
+    {
+      "id": "yuhonas-Close-Grip_Standing_Barbell_Curl",
+      "name": "Close-Grip Standing Barbell Curl",
+      "consolidatedIntoIds": [
+        "yuhonas-Barbell_Curl"
+      ],
+      "consolidatedIntoNames": [
+        "Barbell Curl"
+      ],
+      "reason": "Same standing barbell curl and equipment; only hand spacing differs. Other materially different curl implements and orientations remain in the library."
+    },
+    {
+      "id": "yuhonas-Close-Grip_EZ_Bar_Curl",
+      "name": "Close-Grip EZ Bar Curl",
+      "consolidatedIntoIds": [
+        "yuhonas-EZ-Bar_Curl"
+      ],
+      "consolidatedIntoNames": [
+        "EZ-Bar Curl"
+      ],
+      "reason": "Same EZ-bar curl pattern, equipment, grip orientation, and elbow path; the distinction is selection of the inner rather than outer handle."
+    },
+    {
+      "id": "yuhonas-Step_Mill",
+      "name": "Step Mill",
+      "consolidatedIntoIds": [
+        "yuhonas-Stairmaster"
+      ],
+      "consolidatedIntoNames": [
+        "Stairmaster"
+      ],
+      "reason": "The user explicitly prefers Stairmaster as the active exercise name; Step Mill is the equivalent generic label for the same step-climbing machine/cardio modality."
+    },
+    {
+      "id": "yuhonas-Incline_Push-Up_Medium",
+      "name": "Incline Push-Up Medium",
+      "consolidatedIntoIds": [
+        "yuhonas-Incline_Push-Up"
+      ],
+      "consolidatedIntoNames": [
+        "Incline Push-Up"
+      ],
+      "reason": "Same elevated-surface push-up pattern; medium/shoulder-width hand placement is an execution cue rather than a separate movement. Close-grip and reverse-grip incline variations remain."
+    },
+    {
+      "id": "yuhonas-Incline_Push-Up_Wide",
+      "name": "Incline Push-Up Wide",
+      "consolidatedIntoIds": [
+        "yuhonas-Incline_Push-Up"
+      ],
+      "consolidatedIntoNames": [
+        "Incline Push-Up"
+      ],
+      "reason": "Same elevated-surface push-up pattern; the only distinction is wider hand spacing. Close-grip and reverse-grip incline variations remain."
+    },
+    {
+      "id": "yuhonas-Push-Up_Wide",
+      "name": "Push-Up Wide",
+      "consolidatedIntoIds": [
+        "yuhonas-Pushups"
+      ],
+      "consolidatedIntoNames": [
+        "Pushups"
+      ],
+      "reason": "Same floor push-up movement and bodyweight equipment; the only distinction is wide hand spacing. The close-triceps push-up remains separately available."
+    },
+    {
+      "id": "yuhonas-Pushups_Close_and_Wide_Hand_Positions",
+      "name": "Pushups (Close and Wide Hand Positions)",
+      "consolidatedIntoIds": [
+        "yuhonas-Pushups",
+        "yuhonas-Push-Ups_-_Close_Triceps_Position"
+      ],
+      "consolidatedIntoNames": [
+        "Pushups",
+        "Push-Ups - Close Triceps Position"
+      ],
+      "reason": "This single record combines two hand-position variants in one entry instead of describing one distinct exercise. Both standard and close-triceps push-ups already have dedicated records, so the combined entry is redundant and ambiguous."
+    }
+  ],
+  "manualReview": [
+    {
+      "items": [
+        {
+          "id": "yuhonas-Barbell_Guillotine_Bench_Press",
+          "name": "Barbell Guillotine Bench Press"
+        },
+        {
+          "id": "yuhonas-Neck_Press",
+          "name": "Neck Press"
+        }
+      ],
+      "reason": "Overlapping press path and target area; verify bench angle, range, and setup before deciding whether both are distinct."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Barbell_Squat",
+          "name": "Barbell Squat"
+        },
+        {
+          "id": "yuhonas-Barbell_Full_Squat",
+          "name": "Barbell Full Squat"
+        }
+      ],
+      "reason": "Potentially overlapping squat descriptions; retain both until depth and execution criteria are checked."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Close-Grip_Front_Lat_Pulldown",
+          "name": "Close-Grip Front Lat Pulldown"
+        },
+        {
+          "id": "yuhonas-V-Bar_Pulldown",
+          "name": "V-Bar Pulldown"
+        }
+      ],
+      "reason": "Both are close/neutral cable pulldowns, but handle orientation and elbow path may differ."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Full_Range-Of-Motion_Lat_Pulldown",
+          "name": "Full Range-Of-Motion Lat Pulldown"
+        },
+        {
+          "id": "yuhonas-Wide-Grip_Lat_Pulldown",
+          "name": "Wide-Grip Lat Pulldown"
+        }
+      ],
+      "reason": "The full-range title may describe a coaching cue rather than a distinct exercise; inspect the full instructions before any consolidation."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Bent_Over_Two-Dumbbell_Row",
+          "name": "Bent Over Two-Dumbbell Row"
+        },
+        {
+          "id": "yuhonas-Bent_Over_Two-Dumbbell_Row_With_Palms_In",
+          "name": "Bent Over Two-Dumbbell Row With Palms In"
+        }
+      ],
+      "reason": "Neutral hand orientation may change elbow path, comfort, and emphasis; retain pending a technical comparison."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-One-Arm_Kettlebell_Military_Press_To_The_Side",
+          "name": "One-Arm Kettlebell Military Press To The Side"
+        },
+        {
+          "id": "yuhonas-One-Arm_Kettlebell_Para_Press",
+          "name": "One-Arm Kettlebell Para Press"
+        }
+      ],
+      "reason": "Related kettlebell press patterns with unclear source naming; require coaching review to determine whether the trajectories differ."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Band_Good_Morning",
+          "name": "Band Good Morning"
+        },
+        {
+          "id": "yuhonas-Band_Good_Morning_Pull_Through",
+          "name": "Band Good Morning (Pull Through)"
+        }
+      ],
+      "reason": "The pull-through label may indicate a different hinge setup and resistance line; retain until setup is confirmed."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Standing_Inner-Biceps_Curl",
+          "name": "Standing Inner-Biceps Curl"
+        },
+        {
+          "id": "yuhonas-Seated_Dumbbell_Inner_Biceps_Curl",
+          "name": "Seated Dumbbell Inner Biceps Curl"
+        }
+      ],
+      "reason": "The naming and posture differ, but the intended movement and implement should be confirmed."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Barbell_Curls_Lying_Against_An_Incline",
+          "name": "Barbell Curls Lying Against An Incline"
+        },
+        {
+          "id": "yuhonas-Lying_High_Bench_Barbell_Curl",
+          "name": "Lying High Bench Barbell Curl"
+        }
+      ],
+      "reason": "Potentially overlapping high-bench/incline barbell curl variants; review bench angle and arm position."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Bodyweight_Flyes",
+          "name": "Bodyweight Flyes"
+        }
+      ],
+      "reason": "The exercise name conflicts with its source equipment classification (EZ curl bar); verify the intended setup and correct metadata."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Bottoms_Up",
+          "name": "Bottoms Up"
+        }
+      ],
+      "reason": "The name is too generic to identify the movement or equipment reliably; preserve pending source clarification."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Cable_Judo_Flip",
+          "name": "Cable Judo Flip"
+        }
+      ],
+      "reason": "Unusual movement name and complex technique; preserve pending confirmation of the intended exercise and coaching instructions."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Weighted_Squat",
+          "name": "Weighted Squat"
+        }
+      ],
+      "reason": "Generic label and broad equipment classification make it difficult to distinguish from specific loaded squat variations; retain pending metadata clarification."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Rocky_Pull-Ups_Pulldowns",
+          "name": "Rocky Pull-Ups/Pulldowns"
+        }
+      ],
+      "reason": "Combined naming suggests multiple movement modes in one catalog entry; clarify whether it describes a unique sequence."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Car_Drivers",
+          "name": "Car Drivers"
+        }
+      ],
+      "reason": "Specialized movement with unclear implement/setup; retain rather than removing it for being uncommon."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Calf-Machine_Shoulder_Shrug",
+          "name": "Calf-Machine Shoulder Shrug"
+        }
+      ],
+      "reason": "Unusual apparatus/setup pairing; verify that the intended shoulder-shrug variation is accurately named."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Wide_Stance_Stiff_Legs",
+          "name": "Wide Stance Stiff Legs"
+        }
+      ],
+      "reason": "Unclear exercise naming; verify intended stance and hinge/squat mechanics."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-One_Arm_Pronated_Dumbbell_Triceps_Extension",
+          "name": "One Arm Pronated Dumbbell Triceps Extension"
+        },
+        {
+          "id": "yuhonas-One_Arm_Supinated_Dumbbell_Triceps_Extension",
+          "name": "One Arm Supinated Dumbbell Triceps Extension"
+        }
+      ],
+      "reason": "Forearm orientation may materially change comfort and loading; preserve both until an expert confirms whether the distinction is meaningful."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Dumbbell_Bench_Press_with_Neutral_Grip",
+          "name": "Dumbbell Bench Press with Neutral Grip"
+        }
+      ],
+      "reason": "Retain as a potentially useful shoulder-friendly grip variation; confirm that its instructions make the distinction clear."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Incline_Push-Up_Reverse_Grip",
+          "name": "Incline Push-Up Reverse Grip"
+        }
+      ],
+      "reason": "Reverse hand orientation is more than a width-only change; retain pending confirmation of a safe, well-defined setup."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Close-Grip_EZ-Bar_Curl_with_Band",
+          "name": "Close-Grip EZ-Bar Curl with Band"
+        }
+      ],
+      "reason": "The band changes the resistance profile, so this should not be merged with a standard EZ-bar curl without review."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Chest_Push_single_response",
+          "name": "Chest Push (single response)"
+        },
+        {
+          "id": "yuhonas-Chest_Push_multiple_response",
+          "name": "Chest Push (multiple response)"
+        }
+      ],
+      "reason": "Single versus repeated throws may represent power versus power-endurance work; keep both until training intent is verified."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Calf_Press",
+          "name": "Calf Press"
+        },
+        {
+          "id": "yuhonas-Calf_Press_On_The_Leg_Press_Machine",
+          "name": "Calf Press On The Leg Press Machine"
+        }
+      ],
+      "reason": "The names suggest potentially different machine setups; preserve both until apparatus and foot-placement requirements are compared."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Stiff-Legged_Barbell_Deadlift",
+          "name": "Stiff-Legged Barbell Deadlift"
+        },
+        {
+          "id": "yuhonas-Romanian_Deadlift",
+          "name": "Romanian Deadlift"
+        }
+      ],
+      "reason": "Closely related hip hinges, but knee angle, starting position, and range can provide meaningful distinction; preserve pending review."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Wide-Grip_Pulldown_Behind_The_Neck",
+          "name": "Wide-Grip Pulldown Behind The Neck"
+        },
+        {
+          "id": "yuhonas-Wide-Grip_Lat_Pulldown",
+          "name": "Wide-Grip Lat Pulldown"
+        }
+      ],
+      "reason": "Behind-neck and front-to-chest pulldowns use different shoulder positions and end ranges. Preserve both; have a qualified coach review suitability and instructions."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Wide-Grip_Rear_Pull-Up",
+          "name": "Wide-Grip Rear Pull-Up"
+        },
+        {
+          "id": "yuhonas-Pullups",
+          "name": "Pullups"
+        }
+      ],
+      "reason": "The behind-neck endpoint differs from the standard chest-directed pull-up. Preserve pending technical review rather than collapsing distinct ranges."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Rope_Crunch",
+          "name": "Rope Crunch"
+        },
+        {
+          "id": "yuhonas-Cable_Crunch",
+          "name": "Cable Crunch"
+        }
+      ],
+      "reason": "Both use a kneeling rope cable crunch, but instructions differ in spinal/hip cues and mention rotational options; retain until confirmed whether one is a duplicate or an oblique variation."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Triceps_Pushdown_-_V-Bar_Attachment",
+          "name": "Triceps Pushdown - V-Bar Attachment"
+        },
+        {
+          "id": "yuhonas-Triceps_Pushdown",
+          "name": "Triceps Pushdown"
+        }
+      ],
+      "reason": "The V-bar may provide a different hand orientation and wrist comfort than a straight/angled bar; retain pending review."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench",
+          "name": "Palms-Down Dumbbell Wrist Curl Over A Bench"
+        },
+        {
+          "id": "yuhonas-Seated_Dumbbell_Palms-Down_Wrist_Curl",
+          "name": "Seated Dumbbell Palms-Down Wrist Curl"
+        }
+      ],
+      "reason": "Same loading direction and implement, but forearm support arrangement differs; confirm whether the setup difference warrants a separate entry."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench",
+          "name": "Palms-Up Dumbbell Wrist Curl Over A Bench"
+        },
+        {
+          "id": "yuhonas-Seated_Dumbbell_Palms-Up_Wrist_Curl",
+          "name": "Seated Dumbbell Palms-Up Wrist Curl"
+        }
+      ],
+      "reason": "Same loading direction and implement, but forearm support arrangement differs; confirm whether the setup difference warrants a separate entry."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Palms-Down_Wrist_Curl_Over_A_Bench",
+          "name": "Palms-Down Wrist Curl Over A Bench"
+        },
+        {
+          "id": "yuhonas-Seated_Palms-Down_Barbell_Wrist_Curl",
+          "name": "Seated Palms-Down Barbell Wrist Curl"
+        }
+      ],
+      "reason": "Same barbell wrist-extension direction, with a different forearm-support setup; retain pending review."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-Palms-Up_Barbell_Wrist_Curl_Over_A_Bench",
+          "name": "Palms-Up Barbell Wrist Curl Over A Bench"
+        },
+        {
+          "id": "yuhonas-Seated_Palm-Up_Barbell_Wrist_Curl",
+          "name": "Seated Palm-Up Barbell Wrist Curl"
+        }
+      ],
+      "reason": "Same barbell wrist-flexion direction, with a different forearm-support setup; retain pending review."
+    },
+    {
+      "items": [
+        {
+          "id": "yuhonas-3_4_Sit-Up",
+          "name": "3/4 Sit-Up"
+        },
+        {
+          "id": "yuhonas-Sit-Up",
+          "name": "Sit-Up"
+        }
+      ],
+      "reason": "The partial-lowering technique changes time under tension and range of motion; keep as a possible execution/difficulty variant rather than deleting it as a duplicate."
+    }
+  ]
+}

@@ -74,7 +74,8 @@ assert.match(workflow, /actions\/upload-pages-artifact@[0-9a-f]{40}/);
 assert.match(workflow, /actions\/deploy-pages@[0-9a-f]{40}/);
 assert.match(html, /Content-Security-Policy/);
 assert.match(featureDocs, /interactive per-workout.*line chart/i);
-assert.match(databaseDocs, /872/);
+assert.match(databaseDocs, /Retained active library candidates: \*\*859\*\*/);
+assert.match(databaseDocs, /Retired from active library: \*\*13 records\*\*/);
 assert.match(deploymentDocs, /Apply update/);
 assert.match(reportDocs, /M13.*Not applicable/i);
 

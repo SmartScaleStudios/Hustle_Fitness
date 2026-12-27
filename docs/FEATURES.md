@@ -8,7 +8,7 @@
 - Workout template notes are saved on each routine, shown on saved-workout cards and every active performance, and can be added, edited, or cleared without rebuilding the routine. The active session stores the routine ID and a note snapshot so later template edits do not rewrite old session history.
 - Individual session notes are separate from workout template notes. They autosave during an active workout, are stored on each unique session ID, and can be edited or cleared later from that session's workout-history details without changing other performances.
 - Workout history rows open a session detail dialog with the saved workout-note snapshot, exercise/set results, and the independent session note. The Workouts history list can expand to all saved sessions.
-- Exercise Library backed by 872 structurally complete candidate records from the source dataset; catalog fetch is lazy, parsed data is cached in memory, search is debounced, and 60 cards are rendered per page.
+- Exercise Library backed by 859 retained active exercise candidates from the source dataset; catalog fetch is lazy, parsed data is cached in memory, search is debounced, and 60 cards are rendered per page.
 - Full exercise-card tap/click targets with desktop hover/focus feedback and touch-friendly hit areas.
 - Exercise details with metadata, movement instructions, individual performance history, keyboard-accessible chart points, Escape close, focus trapping, and focus restoration.
 - Exercise-specific strength progression line chart with clickable and keyboard-selectable session points, selected-session details, and 1M / 3M / 6M / 1Y / All filters.
