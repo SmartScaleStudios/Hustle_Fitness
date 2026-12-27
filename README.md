@@ -1,34 +1,42 @@
-# Hustle Fitness — PWA v0.12.13
+# Hustle Fitness — PWA v0.12.15
 
-A mobile-first fitness Progressive Web App built with HTML, CSS, vanilla JavaScript modules, browser storage, and a static exercise catalog. This release establishes the backward-compatible exercise tracking configuration and metric foundation while preserving existing workout records and interfaces.
+A mobile-first fitness Progressive Web App built with HTML, CSS, vanilla JavaScript modules, browser storage, and a static exercise catalog. This release completes the adaptive exercise-tracking upgrade while keeping the existing localStorage architecture and previously saved workout records.
 
 ## Included application areas
 
-- Home dashboard and navigation.
-- Workout sessions, starter workout, and a dedicated custom-workout builder with permanent template-level workout notes, per-session notes with autosave, library search, multiple exercise cards, reorder controls, per-set reps/weights, editing, and local workout history. Workout notes repeat with each template performance; each session note stays attached only to its own workout-session ID.
-- Workout history details for individual completed sessions, including the workout-note snapshot, exercise/set details, and the ability to edit or clear that session's note independently. The Workouts screen can expand beyond the six most recent sessions to access older history entries.
-- Exercise Library with **859 retained active exercise candidates** from 887 imported source records. Thirteen high-confidence redundant naming/grip variations are retired from the active library; all original rows and IDs remain archived with canonical consolidation links. The library retains lazy loading, search, filters, pagination, full-card tap targets, details, and source-backed How To instructions.
-- Individual exercise history and the Progress dashboard use one shared responsive line-chart renderer, ensuring consistent SVG layout, point markers, hit targets, selected states, session details, and keyboard/touch interactions. Both charts use the same relative-date range calculation and adaptive calendar ticks.
-- Reusable exercise tracking configurations and metric definitions for strength, timed, distance/time, bodyweight, and timed-repetition activity; common unit conversions; and derived pace, speed, strength-volume, one-rep-max, repetition, and duration calculations. The existing weight/repetition logger remains unchanged in this foundation release.
-- Food journal with decimal macro values and locale-independent local date keys.
-- Goals, settings, local recovery/export controls, canonical kg weight storage, and guarded PWA update handling.
+- Home dashboard, workout management, active workout logging, custom workout templates, nutrition, progress, goals, and settings.
+- Adaptive exercise logging driven by each exercise's stored tracking configuration. Strength, timed, distance/time, bodyweight/repetition, and timed-repetition exercises receive the appropriate fields, units, entry/set controls, and required-field validation.
+- Saved workout templates can be created, edited, started, and reused across all configured exercise categories. Each exercise retains its tracking configuration and planned metric entries.
+- Exercise-specific performance history with selectable relevant metrics, best/latest/average summaries, chronological session details, metric-aware editing/deletion, and 1W / 1M / 3M / 6M / 1Y / All filters.
+- Shared responsive line-chart rendering for Exercise Details and the overall Progress dashboard. Exercise charts plot the selected metric and display the correct unit, date, and performance direction.
+- Reusable metric registry, per-exercise configurations, configurable primary/optional/required metrics, supported units, default graph metric, sets/interval flags, and additional-metric support.
+- Calculated pace, speed, strength volume, Epley estimated one-rep max, total repetitions, best set, accumulated duration, and longest hold.
+- Metric and imperial preferences for weight, distance, duration, pace, speed, and elevation. Raw recorded metrics are stored in canonical units and converted for display without rewriting historical records.
+- Exercise Library with **859 retained active exercise candidates** from 887 imported source records. Thirteen high-confidence redundant entries remain archived with stable IDs and consolidation links. Instructions, muscle information, and exercise detail navigation remain available.
+- Persistent workout-template notes, independent per-session notes, workout history, data recovery/export, local date handling, and guarded PWA updates.
+
+## Adaptive tracking architecture
+
+`data/exercises.json` contains a tracking configuration on every imported exercise record. `exercise-tracking.js` defines the reusable metric vocabulary, categories, configuration validation, units, conversions, and calculations. `workouts.js` carries these configurations and metric records into active workouts and saved templates. `exercise-analytics.js` reads new metric maps and legacy weight/repetition records to construct exercise-specific histories. `app.js` connects the same definitions to logging, configuration, history editing, selectors, and chart rendering.
+
+The registry already includes extension definitions for heart rate, calories, elevation, cadence, and power. New metrics can be registered with canonical units and display units, then enabled for individual exercises through the tracking configuration editor.
 
 ## Exercise database audit
 
-The original library exposed 872 structurally complete candidate records. The v0.12.11 conservative audit retires 13 high-confidence duplicates or minor naming/grip-only variants, leaving **859 active candidates**. Another 15 imported records remain excluded because they were incomplete before this audit. The 13 retired records are not physically deleted: they retain their stable IDs, source metadata, and instruction text in `data/exercises.json`, marked `retired_redundant` and linked to canonical exercise IDs. This protects references in previously saved routines and history. Ambiguous or potentially meaningful variants remain active and are listed in `data/exercise-cleanup-audit.json` for manual review.
+The original library exposed 872 structurally complete candidate records. The conservative audit retires 13 high-confidence duplicates or minor naming/grip-only variants, leaving **859 active candidates**. Another 15 imported records remain excluded because they were incomplete before the audit. Retired records are not physically deleted: they retain stable IDs, original metadata, and instruction text in `data/exercises.json`, with canonical consolidation links. Ambiguous or potentially meaningful variants remain active and are documented in `data/exercise-cleanup-audit.json`.
 
-This is a catalog deduplication, not professional anatomical or coaching verification. The strict expert-verified count remains zero. No exercise was removed solely because it is uncommon or shares a muscle group. Equipment distinctions (including barbell, dumbbell, and Smith machine presses), machine/isolation exercises, rehabilitation movements, and useful range/difficulty options are retained.
+This is a catalog deduplication, not professional anatomical or coaching verification. The strict expert-verified count remains zero.
 
 ## Release package and deployment
 
-The ZIP contains the complete source project, exercise data and provenance, audit files, documentation, regression tests, deployment workflow, icons, and generated `dist/` output. The build copies the public app modules plus the `data/` directory into `dist/`.
+The ZIP contains the complete source project, exercise data and provenance, audit files, documentation, regression tests, deployment workflow, icons, and generated `dist/` output. The build copies the app's public modules (including `exercise-analytics.js`) and the `data/` directory into `dist/`.
 
-1. Extract this ZIP and open the `Hustle-Fitness-v0.12.13` folder.
-2. Upload the **contents inside that folder** to the root of your existing repository, replacing files with the same names. Do not upload the outer folder as a nested directory.
+1. Extract the ZIP and open the `Hustle-Fitness-v0.12.15` folder.
+2. Upload the **contents inside that folder** to the root of the existing repository. Do not upload the outer folder as a nested directory.
 3. Preserve `.github/workflows/deploy.yml` and use GitHub Actions as the Pages deployment source.
 4. Confirm the workflow completes successfully before opening the deployed app.
 
-After deployment, confirm the app displays **0.12.13** and `data/exercises.json` loads. If an older installed copy remains, use Settings to check for an update and apply only after finishing active work.
+After deployment, confirm the app displays **0.12.15** and `data/exercises.json` loads. An installed older copy can be refreshed from Settings after any active workout is finished.
 
 ## Local commands
 
@@ -44,4 +52,4 @@ npm start
 
 ## Data and privacy
 
-Workout, nutrition, goal, and preference data remains stored locally in this browser using the existing `hustle-fitness:data:v1` key. This release adds explicit tracking configuration metadata to the exercise catalog and carries those configurations into newly created workout/routine records. Existing local workout, routine, and history records remain compatible; the app does not reset or rewrite saved localStorage data. There is no account system, cloud backup, or cross-device synchronization.
+Workout, nutrition, goal, configuration, and preference data remains in this browser under the existing `hustle-fitness:data:v1` localStorage key. No data reset, destructive migration, backend, account service, cloud backup, or cross-device synchronization is introduced by this feature. Existing weight/repetition records continue to be read in their legacy shape; new metric records are stored in canonical units and converted only for display. Unit preference changes do not rewrite historical values.

@@ -337,6 +337,19 @@ export function isMetricImprovement(metricId, currentValue, previousValue) {
   return null;
 }
 
+/**
+ * Return user-entered metric fields for logging and editing. Calculated and
+ * aggregate metrics remain available to analytics, but are never requested as
+ * manual input. Optional recorded metrics are supported without category UI forks.
+ */
+export function getInputMetrics(exerciseOrConfig) {
+  const config = exerciseOrConfig?.primaryMetrics
+    ? exerciseOrConfig
+    : getExerciseTrackingConfig(exerciseOrConfig);
+  return unique([...(config.primaryMetrics || []), ...(config.optionalMetrics || [])])
+    .filter(id => METRIC_DEFINITIONS[id]?.kind === "recorded");
+}
+
 /** List metrics in their intended selector order for an exercise. */
 export function getAvailableMetrics(exerciseOrConfig) {
   const config = exerciseOrConfig?.primaryMetrics

@@ -11,7 +11,7 @@ const exerciseChart = app.slice(app.indexOf("function renderExercisePerformanceC
 const progressChart = app.slice(app.indexOf("function renderProgressChart("), app.indexOf("function renderGoals()"));
 assert.match(exerciseChart, /renderHistoryLineChart\(target/);
 assert.match(progressChart, /renderHistoryLineChart\(target/);
-assert.match(exerciseChart, /getHistoryChartView\(performance\.sessions, period, now\)/, "Exercise Details must use the shared relative-date filter calculation");
+assert.match(exerciseChart, /getHistoryChartView\(sessionsWithMetric, period, new Date\(\)\)/, "Exercise Details must use the shared relative-date filter calculation for the selected metric");
 assert.match(progressChart, /getHistoryChartView\(history, period, now\)/, "Progress must use the same relative-date filter calculation");
 assert.match(exerciseChart, /restorePointFocus,\s*dateAxis\s*\}/, "Exercise Details must pass the shared date domain to the shared chart renderer");
 assert.match(progressChart, /restorePointFocus,\s*dateAxis\s*\}/, "Progress must pass the same date domain to the shared chart renderer");

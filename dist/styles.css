@@ -417,3 +417,67 @@ body.exercise-detail-open{overflow:hidden}
   .history-exercise li small{grid-column:2;text-align:left}
   .workout-note-dialog-actions .button{flex:1;padding-inline:9px}
 }
+
+/* Adaptive exercise tracking and metric-aware history. */
+.adaptive-metric-field{display:block;min-width:0}
+.adaptive-set-header,.adaptive-set-row{grid-template-columns:36px repeat(2,minmax(0,1fr)) 40px 36px;gap:8px}
+.adaptive-derived-summary{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.025);font-size:11px;color:var(--muted)}
+.adaptive-derived-summary strong{color:var(--text);font-weight:750}
+.exercise-detail-heading-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.metric-select-label{display:grid;gap:4px;min-width:150px;color:var(--muted);font-size:11px}
+.metric-select-label select{min-height:38px;padding:6px 10px}
+.exercise-metric-history-list{display:grid;gap:8px;margin-top:10px}
+.exercise-metric-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px}
+.exercise-metric-history-row>div:first-child{min-width:0}
+.exercise-metric-history-row strong{display:block;font-size:13px}
+.exercise-metric-history-row small{display:block;color:var(--muted);font-size:11px}
+.exercise-metric-history-context{display:flex;gap:10px;flex-wrap:wrap;margin-top:5px;color:var(--muted);font-size:10px}
+.exercise-metric-history-value{text-align:right;flex-shrink:0}
+.exercise-metric-history-value .link-button{padding-bottom:0}
+.history-edit-entry-list{display:grid;gap:9px;padding:0;list-style:none}
+.history-edit-entry{padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2)}
+.history-edit-entry-fields{display:grid;gap:8px}
+.history-edit-entry-number{font-size:11px;color:var(--muted);font-weight:800}
+.history-edit-metric{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;gap:10px;color:var(--muted);font-size:11px}
+.history-edit-entry-footer{display:flex;justify-content:space-between;align-items:center;margin-top:7px}
+.history-edit-entry-footer small{color:var(--muted)}
+.danger-link{color:#ff858d}
+.settings-list>div select{min-width:150px;max-width:55%;}
+.tracking-config-dialog{width:min(860px,calc(100% - 24px));max-height:min(88vh,900px);overflow:auto;border:1px solid var(--line);border-radius:18px;background:#151719;color:var(--text);padding:0;box-shadow:0 25px 90px #000b}
+.tracking-config-dialog::backdrop{background:#000b;backdrop-filter:blur(5px)}
+.tracking-config-form{padding:20px;display:grid;gap:14px}
+.tracking-config-form header h2{margin:0 0 5px}
+.tracking-config-form header p:last-child{margin:0}
+.tracking-config-metric-list{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tracking-config-columns,.tracking-config-metric-row{display:grid;grid-template-columns:minmax(130px,1fr) 140px minmax(150px,1.3fr);gap:10px;align-items:center;padding:9px 12px}
+.tracking-config-columns{background:var(--surface-2);color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.8px;font-weight:800}
+.tracking-config-metric-row{border-top:1px solid var(--line);font-size:12px}
+.tracking-config-metric-row strong{font-size:12px}
+.tracking-config-metric-row select{min-height:36px;padding:5px 8px}
+.tracking-config-units{display:flex;flex-wrap:wrap;gap:4px 9px}
+.tracking-config-units label,.tracking-config-toggles label{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:10px}
+.tracking-config-toggles{display:flex;gap:18px;flex-wrap:wrap}
+.tracking-config-form footer{display:flex;justify-content:flex-end;gap:9px;padding-top:8px}
+.adaptive-routine-set-row{grid-template-columns:36px repeat(2,minmax(0,1fr)) 36px}
+.adaptive-routine-set-table .routine-set-header{grid-template-columns:36px repeat(2,minmax(0,1fr)) 36px}
+@media(max-width:650px){
+  .adaptive-set-header,.adaptive-set-row{grid-template-columns:22px repeat(2,minmax(0,1fr)) 32px 24px;gap:5px}
+  .adaptive-routine-set-row,.adaptive-routine-set-table .routine-set-header{grid-template-columns:22px repeat(2,minmax(0,1fr)) 28px;gap:5px}
+  .exercise-detail-heading-actions{align-items:flex-end;flex-direction:column;gap:3px}
+  .exercise-metric-history-row{align-items:flex-start}
+  .exercise-metric-history-context{display:grid;gap:2px}
+  .history-edit-metric{grid-template-columns:1fr;gap:4px}
+  .tracking-config-form{padding:14px}
+  .tracking-config-columns,.tracking-config-metric-row{grid-template-columns:minmax(0,1fr) 105px;gap:7px;padding:8px}
+  .tracking-config-columns span:last-child{display:none}
+  .tracking-config-units{grid-column:1/-1;padding-top:2px}
+  .tracking-config-toggles{display:grid;gap:8px}
+  .settings-list>div{align-items:center}
+  .settings-list>div select{min-width:130px}
+}
+
+.adaptive-add-metric{display:inline-grid;gap:3px;min-width:150px;color:var(--muted);font-size:10px;font-weight:750}
+.adaptive-add-metric .field-select{min-height:34px;padding:5px 8px;font-size:11px}
+.exercise-actions .link-button:disabled{opacity:.4;cursor:not-allowed}
+.routine-builder-card-footer{gap:10px;flex-wrap:wrap}
+@media(max-width:650px){.adaptive-add-metric{min-width:125px;flex:1}.adaptive-add-metric .field-select{min-width:0;width:100%}.routine-builder-card-footer{align-items:flex-end;gap:8px}}

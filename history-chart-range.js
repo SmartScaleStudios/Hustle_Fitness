@@ -4,6 +4,11 @@
  * 1M / 3M / 6M / 1Y / All filters from drifting apart.
  */
 export function getHistoryRangeStart(period, now = new Date()) {
+  if (period === "1w") {
+    const cutoff = new Date(now);
+    cutoff.setDate(cutoff.getDate() - 7);
+    return cutoff;
+  }
   const monthsByPeriod = { "1m": 1, "3m": 3, "6m": 6, "1y": 12 };
   const months = monthsByPeriod[period];
   if (!months) return null;

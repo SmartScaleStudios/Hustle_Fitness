@@ -16,7 +16,7 @@ export const STORAGE_CHANNEL_NAME = `${STORAGE_KEY}:changes`;
 
 const emptyState = () => ({
   version: 1,
-  settings: { unit: "lb", weightStorageVersion: 1, unitPreferences: { distance: "mi", duration: "min", pace: "min/mi", speed: "mph" } },
+  settings: { unit: "lb", weightStorageVersion: 1, unitPreferences: { weight: "lb", distance: "mi", duration: "min", pace: "min/mi", speed: "mph", elevation: "ft" }, exerciseTrackingConfigs: {}, exerciseMetricSelections: {} },
   activeWorkout: null,
   workouts: [],
   routines: [],
@@ -127,7 +127,10 @@ function normalizeState(value) {
       unitPreferences: {
         ...base.settings.unitPreferences,
         ...(isRecord(value.settings?.unitPreferences) ? value.settings.unitPreferences : {})
-      }
+      },
+      exerciseTrackingConfigs: Object.fromEntries(Object.entries(isRecord(value.settings?.exerciseTrackingConfigs) ? value.settings.exerciseTrackingConfigs : {})
+        .filter(([, config]) => isValidTrackingConfig(config)).map(([key, config]) => [key, clone(config)])),
+      exerciseMetricSelections: isRecord(value.settings?.exerciseMetricSelections) ? clone(value.settings.exerciseMetricSelections) : {}
     },
     workouts,
     routines,
