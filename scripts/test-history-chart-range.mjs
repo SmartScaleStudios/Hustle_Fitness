@@ -11,7 +11,6 @@ const historicalSessions = [
 ];
 
 const expectedCutoffs = new Map([
-  ["1w", new Date(2026, 11, 24, 12).getTime()],
   ["1m", new Date(2026, 10, 30, 12).getTime()],
   ["3m", new Date(2026, 8, 30, 12).getTime()],
   ["6m", new Date(2026, 5, 30, 12).getTime()],
@@ -35,9 +34,6 @@ const sixMonth = getHistoryChartView(historicalSessions, "6m", now);
 assert.deepEqual(sixMonth.sessions.map(session => session.id), ["summer", "late-year-am", "late-year-pm"]);
 assert.equal(sixMonth.sessions.filter(session => new Date(session.timestamp).getDate() === 30 && new Date(session.timestamp).getMonth() === 11).length, 2,
   "multiple workouts on the same day must remain separate sessions");
-
-const oneWeek = getHistoryChartView(historicalSessions, "1w", now);
-assert.ok(oneWeek.sessions.every(session => session.timestamp >= new Date(2026, 11, 24, 12).getTime()));
 
 const allTime = getHistoryChartView(historicalSessions, "all", now);
 assert.equal(allTime.dateAxis.start.getTime(), historicalSessions[0].timestamp,

@@ -2,8 +2,7 @@ import { AppStore } from "./store.js";
 import { loadExerciseLibrary } from "./exercise-library.js";
 import { formatDisplayLabel, formatMuscleName } from "./exercise-formatting.js";
 import { normalizeExerciseInstructions } from "./exercise-instructions.js";
-import { createTrackingConfig, getExerciseTrackingConfig, getAvailableMetrics, getInputMetrics, METRIC_DEFINITIONS, convertMetricValue, calculateDerivedMetrics } from "./exercise-tracking.js";
-import { buildExerciseMetricHistory, getMetricUnit, getUnitPreferences, formatMetricValue } from "./exercise-analytics.js";
+import { getExerciseTrackingConfig } from "./exercise-tracking.js";
 import { bindExerciseDetailTabs } from "./exercise-detail-tabs.js";
 import { renderHistoryLineChart } from "./history-line-chart.js";
 import { getHistoryChartView } from "./history-chart-range.js";
@@ -75,47 +74,6 @@ function updateDataIntegrityPanel(reason = "") {
   if (unitSetting) unitSetting.disabled = store.requiresWeightMigration;
 }
 function currentWeightUnit() { return store.state.settings?.unit === "kg" ? "kg" : "lb"; }
-function unitPreferences() { return getUnitPreferences(store.state.settings || {}); }
-function preferredMetricUnit(metricId) { return getMetricUnit(metricId, unitPreferences()); }
-function canonicalMetricUnit(metricId) { return METRIC_DEFINITIONS[metricId]?.canonicalUnit || metricId; }
-function isValidRequiredMetricValue(metricId, value) {
-  const numeric = Number(value);
-  if (value === undefined || value === null || value === "" || !Number.isFinite(numeric) || numeric < 0) return false;
-  return !["distance", "duration", "reps"].includes(metricId) || numeric > 0;
-}
-function metricToCanonical(metricId, value, unit) {
-  return convertMetricValue(metricId, Number(value), unit || canonicalMetricUnit(metricId), canonicalMetricUnit(metricId));
-}
-function metricFromCanonical(metricId, value, unit = preferredMetricUnit(metricId)) {
-  return convertMetricValue(metricId, Number(value), canonicalMetricUnit(metricId), unit);
-}
-function configuredTrackingConfig(exercise) {
-  const key = String(exercise?.exerciseId || exercise?.id || "");
-  const override = key && store.state.settings?.exerciseTrackingConfigs?.[key];
-  return override ? structuredClone(override) : getExerciseTrackingConfig(exercise);
-}
-// A workout/history record keeps the configuration it was created with. New
-// library selections resolve the latest user override through configuredTrackingConfig.
-function recordTrackingConfig(exercise) {
-  return exercise?.trackingConfig ? getExerciseTrackingConfig(exercise) : configuredTrackingConfig(exercise);
-}
-function savedMetricValue(set, metricId, displayUnit = preferredMetricUnit(metricId)) {
-  const saved = set?.metrics?.[metricId];
-  if (saved && Number.isFinite(Number(saved.value))) {
-    const sourceUnit = saved.unit || canonicalMetricUnit(metricId);
-    return metricFromCanonical(metricId, metricToCanonical(metricId, saved.value, sourceUnit), displayUnit);
-  }
-  if (metricId === "weight" && Number.isFinite(Number(set?.weight))) {
-    const sourceUnit = set.weightUnit === "lb" ? "lb" : "kg";
-    return metricFromCanonical("weight", metricToCanonical("weight", set.weight, sourceUnit), displayUnit);
-  }
-  if (metricId === "reps" && Number.isFinite(Number(set?.reps))) return Number(set.reps);
-  return "";
-}
-function metricInputLabel(metricId, unit = preferredMetricUnit(metricId)) {
-  const label = METRIC_DEFINITIONS[metricId]?.label || metricId;
-  return `${label} (${unit})`;
-}
 function saveFailureMessage(subject = "This change") {
   if (store.recoveryRequired) return "Saved data needs recovery. This change was not applied; export the original data or explicitly reset before continuing.";
   if (store.conflictDetected) return `${subject} could not be saved because another tab has a newer version. Export this tab's draft or load the saved version.`;
@@ -212,100 +170,43 @@ function formatWeight(value) {
 }
 function todayKey() { return localDateKey(); }
 
-function refreshExerciseDetailsHistory() {
-  const screen = $("#exercise-detail-screen");
-  if (!screen) return;
-  const exerciseId = screen.dataset.exerciseId;
-  const exercise = exerciseLibrary.find(item => String(item.id) === String(exerciseId));
-  if (!exercise) return;
-  const trackingConfig = configuredTrackingConfig(exercise);
-  screen.exerciseMetricHistory = buildExerciseMetricHistory(performanceWorkouts(), { ...exercise, trackingConfig }, unitPreferences());
-  const period = screen.dataset.historyPeriod || "6m";
-  renderExercisePerformanceChart(screen, period);
-  const counts = $$(".exercise-detail-count", screen);
-  if (counts[0]) counts[0].textContent = `${screen.exerciseMetricHistory.sessions.length} sessions`;
-  if (counts[1]) counts[1].textContent = `${screen.exerciseMetricHistory.sessions.length} entries`;
-}
-
 function renderExercisePerformanceChart(screen, period = "6m", selectedSessionId = null, restorePointFocus = false) {
   const target = screen.querySelector("#exercise-strength-chart");
-  const history = screen.exerciseMetricHistory;
-  if (!target || !history) return;
-  const metricId = history.availableMetrics.includes(screen.dataset.historyMetric)
-    ? screen.dataset.historyMetric : history.config.defaultGraphMetric;
-  screen.dataset.historyMetric = metricId;
-  const unit = getMetricUnit(metricId, unitPreferences(), history.config.supportedUnits);
-  const labels = { "1w": "1 week", "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", all: "all time" };
+  const performance = screen.exercisePerformance;
+  if (!target || !performance) return;
+
+  const now = new Date();
+  const { sessions, dateAxis } = getHistoryChartView(performance.sessions, period, now);
+  const unit = currentWeightUnit();
+  const labels = { "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", all: "all time" };
   screen.dataset.historyPeriod = period;
-  const sessionsWithMetric = history.sessions.filter(session => Number.isFinite(session.values[metricId]));
-  const { sessions, dateAxis } = getHistoryChartView(sessionsWithMetric, period, new Date());
-  const { sessions: historySessionsInRange } = getHistoryChartView(history.sessions, period, new Date());
-  const valuesInRange = sessions.map(session => session.values[metricId]);
-  const definition = METRIC_DEFINITIONS[metricId];
-  const stat = valuesInRange.length ? {
-    best: definition.direction === "lower" ? Math.min(...valuesInRange) : Math.max(...valuesInRange),
-    latest: valuesInRange.at(-1),
-    average: valuesInRange.reduce((sum, value) => sum + value, 0) / valuesInRange.length
-  } : null;
-  const displayStat = value => {
-    if (value === null || value === undefined) return "—";
-    try { return formatMetricValue(metricFromCanonical(metricId, value, unit), metricId, unit); }
-    catch { return formatMetricValue(value, metricId, canonicalMetricUnit(metricId)); }
-  };
-  const formatValue = value => {
-    if (metricId === "pace") return formatMetricValue(value, metricId, unit);
-    return Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
-  };
-  const statCards = screen.querySelector("#exercise-history-stat-grid");
-  if (statCards) {
-    const cards = stat ? [
-      [definition.direction === "lower" ? "BEST (FASTEST)" : definition.direction === "higher" ? "BEST" : "PEAK", stat.best],
-      ["LATEST", stat.latest],
-      ["AVERAGE", stat.average]
-    ] : [["BEST", null], ["LATEST", null], ["AVERAGE", null]];
-    statCards.innerHTML = cards.map(([label, value]) => `<article><span>${escapeHTML(label)}</span><strong>${escapeHTML(displayStat(value))}</strong><small>${escapeHTML(definition.label)}</small></article>`).join("");
-  }
-  const historyList = screen.querySelector("#exercise-metric-history-list");
-  if (historyList) {
-    const ordered = historySessionsInRange.slice().reverse();
-    historyList.innerHTML = ordered.length ? ordered.map(session => {
-      const point = session.displayValues[metricId];
-      const contextValues = Object.entries(session.displayValues).filter(([key]) => key !== metricId).slice(0, 3).map(([key, item]) =>
-        `<span>${escapeHTML(METRIC_DEFINITIONS[key]?.label || key)}: ${escapeHTML(formatMetricValue(item.value, key, item.unit))}</span>`);
-      const legacyEntry = session.entries.find(entry => Number.isFinite(Number(entry.weight)) || Number.isFinite(Number(entry.reps)));
-      if (!contextValues.length && legacyEntry) {
-        const legacy = [];
-        if (Number.isFinite(Number(legacyEntry.weight))) {
-          const legacyUnit = legacyEntry.weightUnit === "lb" ? "lb" : "kg";
-          const shownWeight = displayRecordWeight(legacyEntry.weight, legacyUnit);
-          legacy.push(`Legacy weight: ${formatMetricValue(shownWeight, "weight", currentWeightUnit())}`);
-        }
-        if (Number.isFinite(Number(legacyEntry.reps))) legacy.push(`Legacy reps: ${Number(legacyEntry.reps)}`);
-        if (legacy.length) contextValues.push(`<span>Previous logging format · ${escapeHTML(legacy.join(" · "))}</span>`);
-      }
-      return `<article class="exercise-metric-history-row"><div><strong>${escapeHTML(session.date.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}))}</strong><small>${escapeHTML(session.name)}</small><div class="exercise-metric-history-context">${contextValues.join("")}</div></div><div class="exercise-metric-history-value"><strong>${point ? escapeHTML(formatMetricValue(point.value, metricId, point.unit)) : "—"}</strong><button type="button" class="link-button" data-action="view-workout-history" data-id="${escapeHTML(session.workoutId)}" ${session.workoutId ? "" : "disabled"}>Details / Edit</button></div></article>`;
-    }).join("") : `<div class="empty-state">Your completed ${escapeHTML(history.exerciseName)} entries will appear here.</div>`;
-  }
+
   if (!sessions.length) {
-    const message = sessionsWithMetric.length
+    const message = performance.sessions.length
       ? `No completed sessions in the last ${labels[period] || "selected period"}. Try a longer time range.`
-      : `No completed ${METRIC_DEFINITIONS[metricId]?.label.toLowerCase() || "metric"} records are available for this exercise yet.`;
+      : "Your completed sets for this exercise will appear here after your first workout.";
     target.innerHTML = `<div class="exercise-history-chart-empty">${escapeHTML(message)}</div>`;
     return;
   }
-  const plotSessions = sessions.map(session => ({ ...session, chartValue: session.displayValues[metricId].value }));
+
+  const plotSessions = sessions.map(session => ({
+    ...session,
+    chartValue: displayWeight(session.heaviestSet.weight)
+  }));
   const selected = plotSessions.find(session => session.id === selectedSessionId) || plotSessions.at(-1);
   const fullDate = date => date.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+
   renderHistoryLineChart(target, {
     sessions: plotSessions,
     selectedSessionId: selected.id,
-    axisTitle: `${METRIC_DEFINITIONS[metricId]?.label || metricId} (${unit}) · ${definition.direction === "lower" ? "lower is better" : definition.direction === "higher" ? "higher is generally better" : "context metric"}`,
-    ariaLabel: `${METRIC_DEFINITIONS[metricId]?.label || metricId} over completed exercise sessions`,
-    formatValue,
-    pointDescription: (session, formatDate, format) => `${formatDate(session.date)}: ${formatMetricValue(session.chartValue, metricId, unit)} · ${session.name}`,
+    axisTitle: `Weight (${unit})`,
+    ariaLabel: "Heaviest completed weight for each workout session",
+    formatValue: formatWeight,
+    pointDescription: (session, formatDate, format) =>
+      `${formatDate(session.date)}: ${format(session.chartValue)} ${unit}, ${session.heaviestSet.reps} reps`,
     selectedDetails: session => [
       { label: "SESSION DATE", value: fullDate(session.date) },
-      { label: METRIC_DEFINITIONS[metricId]?.label.toUpperCase() || metricId.toUpperCase(), value: formatMetricValue(session.chartValue, metricId, unit) }
+      { label: "HEAVIEST SET", value: `${formatWeight(session.chartValue)} ${unit} × ${session.heaviestSet.reps} reps` }
     ],
     onSelect: id => renderExercisePerformanceChart(screen, screen.dataset.historyPeriod || period, id, true),
     restorePointFocus,
@@ -355,37 +256,16 @@ function renderActiveWorkout() {
     : `<div class="workout-note-add"><button class="link-button" type="button" data-action="edit-active-workout-note">＋ Add workout note</button></div>`;
   const sessionNote = $("#active-session-note");
   if (sessionNote && document.activeElement !== sessionNote) sessionNote.value = String(workout.sessionNote || "");
-  const exerciseMarkup = workout.exercises.map((exercise,index) => {
-    const config = recordTrackingConfig(exercise);
-    const metrics = getInputMetrics(config);
-    const entryKind = config.supportsSets ? "set" : config.supportsIntervals ? "interval" : "entry";
-    const entryLabel = entryKind.toUpperCase();
-    const header = metrics.map(metricId => `<span>${escapeHTML(metricInputLabel(metricId, getMetricUnit(metricId, unitPreferences(), config.supportedUnits)).toUpperCase())}</span>`).join("");
-    const rows = exercise.sets.map((set,i) => {
-      const fields = metrics.map(metricId => {
-        const unit = getMetricUnit(metricId, unitPreferences(), config.supportedUnits);
-        const value = savedMetricValue(set, metricId, unit);
-        const step = ["weight", "distance", "duration", "pace", "speed", "power", "elevation"].includes(metricId) ? "0.01" : "1";
-        return `<label class="adaptive-metric-field"><span class="sr-only">${escapeHTML(metricInputLabel(metricId))}</span><input class="set-input" type="number" min="0" step="${step}" inputmode="decimal" aria-label="${escapeHTML(metricInputLabel(metricId, unit))} ${i+1}" data-metric-field="${escapeHTML(metricId)}" data-metric-unit="${escapeHTML(unit)}" data-exercise-id="${escapeHTML(exercise.id)}" data-set-id="${escapeHTML(set.id)}" value="${escapeHTML(value)}"></label>`;
-      }).join("");
-      return `<div class="set-row adaptive-set-row" style="grid-template-columns:36px repeat(${metrics.length},minmax(0,1fr)) 40px 36px" data-set="${escapeHTML(set.id)}"><span class="set-number">${i+1}</span>${fields}<button class="complete-set ${set.completed?"done":""}" data-action="toggle-set" data-exercise-id="${escapeHTML(exercise.id)}" data-set-id="${escapeHTML(set.id)}" aria-label="${set.completed?"Mark incomplete":"Complete entry"}">${set.completed?"✓":"○"}</button><button class="remove-set" data-action="remove-set" data-exercise-id="${escapeHTML(exercise.id)}" data-set-id="${escapeHTML(set.id)}" aria-label="Remove ${entryKind}" ${exercise.sets.length <= 1 ? "disabled" : ""}>×</button></div>`;
-    }).join("");
-    const derived = exercise.sets.length ? calculateDerivedMetrics({ sets: exercise.sets }) : {};
-    const derivedSummary = ["pace", "speed", "total_volume", "total_reps", "total_duration", "longest_hold"]
-      .filter(metricId => derived[metricId] && (config.primaryMetrics.includes("distance") || config.primaryMetrics.includes("duration") || config.primaryMetrics.includes("weight") || config.primaryMetrics.includes("reps")))
-      .map(metricId => {
-        const value = derived[metricId];
-        const targetUnit = preferredMetricUnit(metricId);
-        let converted = value.value;
-        try { converted = metricFromCanonical(metricId, value.value, targetUnit); } catch { /* canonical fallback */ }
-        return `<span>${escapeHTML(METRIC_DEFINITIONS[metricId]?.label || metricId)}: <strong>${escapeHTML(formatMetricValue(converted, metricId, targetUnit))}</strong></span>`;
-      }).join("");
-    return `<article class="exercise-card ${exercise.expanded !== false ? "expanded" : ""}" data-exercise="${escapeHTML(exercise.id)}">
-      <button class="exercise-head" data-action="toggle-exercise" data-id="${escapeHTML(exercise.id)}"><span><strong>${escapeHTML(exercise.name)}</strong><small>${escapeHTML(exercise.muscle)} · ${exercise.sets.filter(s=>s.completed).length}/${exercise.sets.length} ${config.supportsSets ? "sets" : config.supportsIntervals ? "intervals" : "entries"} complete</small></span><span class="tag">${exercise.sets.length && exercise.sets.every(s=>s.completed) ? "✓ DONE" : `${index+1} / ${workout.exercises.length}`}</span></button>
-      ${exercise.expanded !== false ? `<div class="exercise-body"><div class="set-header adaptive-set-header" style="grid-template-columns:36px repeat(${metrics.length},minmax(0,1fr)) 40px 36px"><span>${entryLabel}</span>${header}<span>DONE</span><span></span></div>${rows}<div class="exercise-actions">${config.supportsSets || config.supportsIntervals ? `<button class="link-button" data-action="add-set" data-exercise-id="${escapeHTML(exercise.id)}" ${exercise.sets.length >= 30 ? "disabled" : ""}>＋ Add ${entryKind}</button>` : ""}${config.allowAdditionalMetrics ? `<label class="adaptive-add-metric"><span>Add metric</span><select class="field-select" data-add-exercise-metric="${escapeHTML(exercise.id)}"><option value="">Choose metric…</option>${Object.entries(METRIC_DEFINITIONS).filter(([metricId, definition]) => definition.kind === "recorded" && !getInputMetrics(config).includes(metricId)).map(([metricId, definition]) => `<option value="${escapeHTML(metricId)}">${escapeHTML(definition.label)}</option>`).join("")}</select></label>` : ""}<button class="link-button" data-action="remove-exercise" data-id="${escapeHTML(exercise.id)}">Remove exercise</button></div>${derivedSummary ? `<div class="adaptive-derived-summary">${derivedSummary}</div>` : ""}</div>` : ""}
-    </article>`;
-  }).join("");
-  $("#exercise-list").innerHTML = exerciseMarkup;
+  $("#exercise-list").innerHTML = workout.exercises.map((exercise,index) => `
+    <article class="exercise-card ${exercise.expanded !== false ? "expanded" : ""}" data-exercise="${exercise.id}">
+      <button class="exercise-head" data-action="toggle-exercise" data-id="${exercise.id}">
+        <span><strong>${escapeHTML(exercise.name)}</strong><small>${escapeHTML(exercise.muscle)} · ${exercise.sets.filter(s=>s.completed).length}/${exercise.sets.length} sets complete</small></span>
+        <span class="tag">${exercise.sets.every(s=>s.completed) ? "✓ DONE" : `${index+1} / ${workout.exercises.length}`}</span>
+      </button>
+      ${exercise.expanded !== false ? `<div class="exercise-body"><div class="set-header"><span>SET</span><span>WEIGHT (${store.state.settings.unit})</span><span>REPS</span><span>DONE</span><span></span></div>
+      ${exercise.sets.map((set,i)=>`<div class="set-row" data-set="${set.id}"><span class="set-number">${i+1}</span><input class="set-input" type="number" min="0" step="0.5" aria-label="Set ${i+1} weight" data-field="weight" data-exercise-id="${exercise.id}" data-set-id="${set.id}" value="${escapeHTML(displayRecordWeight(set.weight, set.weightUnit))}"><input class="set-input" type="number" min="0" step="1" aria-label="Set ${i+1} reps" data-field="reps" data-exercise-id="${exercise.id}" data-set-id="${set.id}" value="${escapeHTML(set.reps)}"><button class="complete-set ${set.completed?"done":""}" data-action="toggle-set" data-exercise-id="${exercise.id}" data-set-id="${set.id}" aria-label="${set.completed?"Mark incomplete":"Complete set"}">${set.completed?"✓":"○"}</button><button class="remove-set" data-action="remove-set" data-exercise-id="${exercise.id}" data-set-id="${set.id}" aria-label="Remove set">×</button></div>`).join("")}
+      <div class="exercise-actions"><button class="link-button" data-action="add-set" data-exercise-id="${exercise.id}">＋ Add set</button><button class="link-button" data-action="remove-exercise" data-id="${exercise.id}">Remove exercise</button></div></div>` : ""}
+    </article>`).join("");
   renderElapsed();
 }
 
@@ -469,7 +349,10 @@ async function flushActiveSessionNoteSave() {
 
 function openWorkoutHistoryDetails(workoutId) {
   const workout = store.state.workouts.find(item => item.id === workoutId);
-  if (!workout) { showToast("That workout history entry could not be found."); return; }
+  if (!workout) {
+    showToast("That workout history entry could not be found.");
+    return;
+  }
   const dialog = $("#workout-history-dialog");
   if (!dialog) return;
   clearTimeout(historySessionNoteSaveTimer);
@@ -479,39 +362,21 @@ function openWorkoutHistoryDetails(workoutId) {
   const completedAt = new Date(workout.completedAt || workout.startedAt);
   const summary = `${completedAt.toLocaleDateString(undefined, { dateStyle: "long" })} · ${workout.exercises.length} exercises · ${workout.completedSets || 0} completed sets · ${fmt((workout.durationSeconds || 0) / 60)} min`;
   const workoutNote = String(workout.workoutNotes || "").trim();
-  const exerciseDetails = workout.exercises.map((exercise, exerciseIndex) => {
-    const config = recordTrackingConfig(exercise);
-    const metrics = getInputMetrics(config);
+  const exerciseDetails = workout.exercises.map(exercise => {
     const sets = exercise.sets.map((set, index) => {
-      const hasNewRecordedMetrics = Object.entries(set.metrics || {}).some(([metricId, metric]) =>
-        !["weight", "reps"].includes(metricId) && Number(metric?.value) > 0);
-      const displayMetrics = !hasNewRecordedMetrics && !metrics.includes("weight") && !metrics.includes("reps")
-        ? [...metrics, "weight", "reps"] : metrics;
-      const fields = displayMetrics.map(metricId => {
-        const unit = getMetricUnit(metricId, unitPreferences(), config.supportedUnits);
-        const saved = set.metrics?.[metricId];
-        const fallback = metricId === "weight" ? { value: set.weight, unit: set.weightUnit || "kg" } : metricId === "reps" ? { value: set.reps, unit: "reps" } : null;
-        let value = "";
-        const source = saved || fallback;
-        if (source && Number.isFinite(Number(source.value))) {
-          try { value = metricFromCanonical(metricId, metricToCanonical(metricId, source.value, source.unit || canonicalMetricUnit(metricId)), unit); }
-          catch { value = source.value; }
-        }
-        return `<label class="history-edit-metric"><span>${escapeHTML(metricInputLabel(metricId, unit))}</span><input class="set-input" type="number" min="0" step="0.01" value="${escapeHTML(value)}" data-history-metric-field="${escapeHTML(metricId)}" data-history-unit="${escapeHTML(unit)}" data-workout-id="${escapeHTML(workout.id)}" data-exercise-index="${exerciseIndex}" data-set-id="${escapeHTML(set.id)}" aria-label="Edit ${escapeHTML(metricInputLabel(metricId, unit))} for ${escapeHTML(exercise.name)} entry ${index+1}"></label>`;
-      }).join("");
-      const entryLabel = config.supportsSets ? "Set" : config.supportsIntervals ? "Interval" : "Entry";
-      return `<li class="history-edit-entry"><div class="history-edit-entry-fields"><span class="history-edit-entry-number">${entryLabel} ${index + 1}</span>${fields}</div><div class="history-edit-entry-footer"><small>${set.completed ? "Completed" : "Not completed"}</small><button type="button" class="link-button danger-link" data-action="delete-history-entry" data-workout-id="${escapeHTML(workout.id)}" data-exercise-index="${exerciseIndex}" data-set-id="${escapeHTML(set.id)}">Delete entry</button></div></li>`;
+      const weight = formatWeight(displayRecordWeight(set.weight, set.weightUnit));
+      return `<li><span>Set ${index + 1}</span><strong>${escapeHTML(weight)} ${escapeHTML(currentWeightUnit())} × ${escapeHTML(set.reps)} reps</strong><small>${set.completed ? "Completed" : "Not completed"}</small></li>`;
     }).join("");
-    return `<article class="history-exercise"><h3>${escapeHTML(exercise.name)}</h3><ul class="history-edit-entry-list">${sets || "<li>No entries recorded.</li>"}</ul></article>`;
+    return `<article class="history-exercise"><h3>${escapeHTML(exercise.name)}</h3><ul>${sets}</ul></article>`;
   }).join("");
   $("#workout-history-dialog-content").innerHTML = `
     <p class="workout-history-summary">${escapeHTML(summary)}</p>
     ${workoutNote ? `<section class="history-note-block"><p class="eyebrow">WORKOUT NOTES</p><p>${escapeHTML(workoutNote)}</p></section>` : ""}
-    <section class="history-exercises"><p class="eyebrow">WORKOUT DETAILS · EDITABLE</p>${exerciseDetails}</section>`;
+    <section class="history-exercises"><p class="eyebrow">WORKOUT DETAILS</p>${exerciseDetails}</section>`;
   const field = $("#history-session-note");
   field.value = String(workout.sessionNote || "");
   $("#history-session-note-status").textContent = "Saved automatically";
-  if (!dialog.open) dialog.showModal();
+  dialog.showModal();
 }
 
 function queueHistorySessionNoteSave(note) {
@@ -680,7 +545,7 @@ async function addLibraryExercise(exercise, context = libraryContext) {
     navigate("workouts");
     return false;
   }
-  const newExercise = createWorkoutExercise({ ...exercise, trackingConfig: configuredTrackingConfig(exercise) });
+  const newExercise = createWorkoutExercise(exercise);
   const saved = await store.update(state => {
     if (!state.activeWorkout || !Array.isArray(state.activeWorkout.exercises)) {
       throw new Error("The active workout is no longer available.");
@@ -698,11 +563,10 @@ async function addLibraryExercise(exercise, context = libraryContext) {
 }
 function showExerciseDetails(exercise) {
   const detailContext = libraryContext;
-  const trackingConfig = configuredTrackingConfig(exercise);
-  const metricHistory = buildExerciseMetricHistory(performanceWorkouts(), { ...exercise, trackingConfig }, unitPreferences());
-  const priorSessions = metricHistory.sessions;
-  const selectedMetric = store.state.settings?.exerciseMetricSelections?.[exercise.id] || trackingConfig.defaultGraphMetric;
-  const last = metricHistory.lastSession;
+  const performance = buildExercisePerformance(performanceWorkouts(), exercise.name);
+  const priorSessions = performance.sessions;
+  const last = performance.lastSession;
+  const unit = currentWeightUnit();
   const muscles = exercise.primaryMuscleLabels?.length ? exercise.primaryMuscleLabels : (exercise.primaryMuscles?.length ? exercise.primaryMuscles.map(formatMuscleName) : [exercise.muscle].filter(Boolean).map(formatMuscleName));
   const returnFocusTarget = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const appShell = $("#app-shell");
@@ -743,11 +607,14 @@ function showExerciseDetails(exercise) {
           ${secondaryMuscles.length ? `<div class="exercise-muscle-group"><strong>Secondary</strong><div class="exercise-muscle-chips">${secondaryMuscles.map(muscle=>`<span>${escapeHTML(muscle)}</span>`).join("")}</div></div>` : ""}
         </section>
         <section class="exercise-detail-section exercise-performance-section">
-          <div class="exercise-detail-section-heading"><div><p class="eyebrow">YOUR TRAINING</p><h2>Performance History</h2></div><div class="exercise-detail-heading-actions"><span class="exercise-detail-count">${priorSessions.length} sessions</span><button type="button" class="link-button" data-action="configure-exercise-tracking" data-id="${escapeHTML(exercise.id)}">⚙ Configure tracking</button></div></div>
-          <div id="exercise-history-stat-grid" class="exercise-history-stat-grid"></div>
-          <div class="exercise-history-chart-heading"><div><p class="eyebrow">PERFORMANCE ANALYTICS</p><h3>Track a metric over time</h3></div><label class="metric-select-label">Metric<select id="exercise-history-metric" class="field-select">${metricHistory.availableMetrics.map(metricId => `<option value="${escapeHTML(metricId)}" ${metricId === selectedMetric ? "selected" : ""}>${escapeHTML(METRIC_DEFINITIONS[metricId]?.label || metricId)}</option>`).join("")}</select></label></div>
-          <div class="exercise-history-periods" role="group" aria-label="Filter exercise progression by time period">
-            <button type="button" class="exercise-history-period" data-history-period="1w" aria-label="1 week">1W</button>
+          <div class="exercise-detail-section-heading"><div><p class="eyebrow">YOUR TRAINING</p><h2>Performance History</h2></div><span class="exercise-detail-count">${priorSessions.length} sessions</span></div>
+          <div class="exercise-history-stat-grid">
+            <article><span>ESTIMATED 1RM</span><strong>${performance.estimatedOneRepMax === null ? "—" : `${formatWeight(displayWeight(performance.estimatedOneRepMax))} ${escapeHTML(unit)}`}</strong><small>Epley estimate</small></article>
+            <article><span>HEAVIEST WEIGHT</span><strong>${performance.heaviestWeight === null ? "—" : `${formatWeight(displayWeight(performance.heaviestWeight))} ${escapeHTML(unit)}`}</strong><small>All time</small></article>
+            <article><span>LAST SESSION</span><strong>${last ? `${formatWeight(displayWeight(last.heaviestSet.weight))} × ${last.heaviestSet.reps}` : "—"}</strong><small>${last ? `${escapeHTML(unit)} · ${escapeHTML(last.date.toLocaleDateString(undefined,{month:"short",day:"numeric"}))}` : "No session yet"}</small></article>
+          </div>
+          <div class="exercise-history-chart-heading"><div><p class="eyebrow">STRENGTH PROGRESSION</p><h3>Top weight by session</h3></div></div>
+          <div class="exercise-history-periods" role="group" aria-label="Filter strength progression by time period">
             <button type="button" class="exercise-history-period active" data-history-period="1m" aria-label="1 month">1M</button>
             <button type="button" class="exercise-history-period" data-history-period="3m" aria-label="3 months">3M</button>
             <button type="button" class="exercise-history-period" data-history-period="6m" aria-label="6 months">6M</button>
@@ -755,8 +622,6 @@ function showExerciseDetails(exercise) {
             <button type="button" class="exercise-history-period" data-history-period="all" aria-label="All time">All</button>
           </div>
           <div id="exercise-strength-chart" class="exercise-strength-chart"></div>
-          <div class="exercise-history-chart-heading"><div><p class="eyebrow">SESSION DETAILS</p><h3>Performance history</h3></div><span class="exercise-detail-count">${priorSessions.length} entries</span></div>
-          <div id="exercise-metric-history-list" class="exercise-metric-history-list"></div>
         </section>
       </section>
       <section class="exercise-detail-panel" id="detail-panel-howto" role="tabpanel" aria-labelledby="detail-tab-howto" data-detail-panel="howto" hidden>
@@ -773,9 +638,7 @@ function showExerciseDetails(exercise) {
       <button class="button button-secondary" type="button" data-action="close-exercise-details">Close</button>
       <button class="button button-primary" type="button" data-action="detail-add-exercise" data-id="${escapeHTML(exercise.id)}">＋ Add to workout</button>
     </footer>`;
-  overlay.exerciseMetricHistory = metricHistory;
-  overlay.dataset.exerciseId = exercise.id || "";
-  overlay.dataset.historyMetric = metricHistory.availableMetrics.includes(selectedMetric) ? selectedMetric : trackingConfig.defaultGraphMetric;
+  overlay.exercisePerformance = performance;
   document.body.append(overlay);
   bindExerciseDetailTabs(overlay);
   document.body.classList.add("exercise-detail-open");
@@ -841,149 +704,8 @@ function showExerciseDetails(exercise) {
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   });
-  const metricSelect = overlay.querySelector("#exercise-history-metric");
-  if (metricSelect) metricSelect.value = overlay.dataset.historyMetric;
-  metricSelect?.addEventListener("change", async event => {
-    const metricId = event.target.value;
-    overlay.dataset.historyMetric = metricId;
-    const saved = await store.update(state => {
-      state.settings.exerciseMetricSelections ||= {};
-      state.settings.exerciseMetricSelections[exercise.id] = metricId;
-    });
-    if (!saved) showToast(saveFailureMessage("Metric preference"));
-    renderExercisePerformanceChart(overlay, overlay.dataset.historyPeriod || initialPeriod);
-  });
   renderExercisePerformanceChart(overlay, initialPeriod);
   overlay.querySelector('[data-action="close-exercise-details"]').focus();
-}
-
-function ensureTrackingConfigDialog() {
-  let dialog = $("#tracking-config-dialog");
-  if (dialog) return dialog;
-  dialog = document.createElement("dialog");
-  dialog.id = "tracking-config-dialog";
-  dialog.className = "tracking-config-dialog";
-  dialog.innerHTML = `<form method="dialog" id="tracking-config-form" class="tracking-config-form">
-    <header><p class="eyebrow">EXERCISE SETUP</p><h2 id="tracking-config-title">Tracking configuration</h2><p class="muted">Choose the metrics this exercise records and how its progress is measured.</p></header>
-    <label class="field-label">Category<select id="tracking-category" class="field-select">${["strength","timed","distance_time","bodyweight","timed_repetition"].map(category=>`<option value="${category}">${category.replaceAll("_"," ").replace(/\b\w/g,char=>char.toUpperCase())}</option>`).join("")}</select></label>
-    <div class="tracking-config-metric-list"><div class="tracking-config-columns"><span>Metric</span><span>Role</span><span>Supported units</span></div><div id="tracking-config-metrics"></div></div>
-    <label class="field-label">Default graph metric<select id="tracking-default-metric" class="field-select"></select></label>
-    <div class="tracking-config-toggles"><label><input id="tracking-supports-sets" type="checkbox"> Supports sets</label><label><input id="tracking-supports-intervals" type="checkbox"> Supports intervals</label><label><input id="tracking-allow-additional" type="checkbox"> Allow additional metrics</label></div>
-    <footer><button type="button" class="button button-secondary" data-action="cancel-tracking-config">Cancel</button><button type="button" class="button button-primary" data-action="save-tracking-config">Save configuration</button></footer>
-  </form>`;
-  document.body.append(dialog);
-  return dialog;
-}
-
-let trackingConfigTarget = null;
-function renderTrackingConfigEditor(config) {
-  const metricsNode = $("#tracking-config-metrics");
-  const roles = Object.fromEntries(Object.keys(METRIC_DEFINITIONS).map(metricId => [metricId,
-    config.requiredMetrics.includes(metricId) ? "required" : config.primaryMetrics.includes(metricId) ? "primary" : config.optionalMetrics.includes(metricId) ? "optional" : "none"]));
-  metricsNode.innerHTML = Object.entries(METRIC_DEFINITIONS).map(([metricId, definition]) => {
-    const units = definition.units;
-    const allowed = config.supportedUnits?.[metricId] || units;
-    return `<div class="tracking-config-metric-row"><strong>${escapeHTML(definition.label)}</strong><select class="field-select" data-config-role="${metricId}"><option value="none" ${roles[metricId]==="none"?"selected":""}>Not used</option><option value="primary" ${roles[metricId]==="primary"?"selected":""}>Primary</option><option value="optional" ${roles[metricId]==="optional"?"selected":""}>Optional</option><option value="required" ${roles[metricId]==="required"?"selected":""}>Required</option></select><div class="tracking-config-units">${units.map(unit=>`<label><input type="checkbox" data-config-unit="${metricId}" value="${escapeHTML(unit)}" ${allowed.includes(unit)?"checked":""}>${escapeHTML(unit)}</label>`).join("")}</div></div>`;
-  }).join("");
-  const refreshDefaultMetrics = () => {
-    const selectedRoles = Object.fromEntries($$("[data-config-role]", metricsNode).map(select => [select.dataset.configRole, select.value]));
-    const available = Object.entries(selectedRoles).filter(([, role]) => role !== "none").map(([id]) => id);
-    const current = $("#tracking-default-metric").value || config.defaultGraphMetric;
-    const next = available.includes(current) ? current : available[0];
-    $("#tracking-default-metric").innerHTML = available.map(metricId => `<option value="${metricId}" ${next === metricId ? "selected" : ""}>${escapeHTML(METRIC_DEFINITIONS[metricId].label)}</option>`).join("");
-  };
-  $("#tracking-default-metric").innerHTML = Object.entries(roles).filter(([, role]) => role !== "none").map(([metricId]) => `<option value="${metricId}" ${config.defaultGraphMetric === metricId ? "selected" : ""}>${escapeHTML(METRIC_DEFINITIONS[metricId].label)}</option>`).join("");
-  $$("[data-config-role]", metricsNode).forEach(select => select.addEventListener("change", refreshDefaultMetrics));
-  $("#tracking-supports-sets").checked = config.supportsSets;
-  $("#tracking-supports-intervals").checked = config.supportsIntervals;
-  $("#tracking-allow-additional").checked = config.allowAdditionalMetrics;
-}
-
-function openTrackingConfigurationEditor(exercise, builderExerciseId = null) {
-  const config = structuredClone(exercise.trackingConfig || configuredTrackingConfig(exercise));
-  trackingConfigTarget = { exerciseId: builderExerciseId ? (exercise.exerciseId || null) : (exercise.id || exercise.exerciseId || null), builderExerciseId, exerciseName: exercise.name, originalExercise: builderExerciseId ? null : exercise };
-  const dialog = ensureTrackingConfigDialog();
-  $("#tracking-config-title").textContent = `${exercise.name} tracking`;
-  $("#tracking-category").value = config.category;
-  renderTrackingConfigEditor(config);
-  $("#tracking-category").onchange = event => renderTrackingConfigEditor(createTrackingConfig(event.target.value));
-  dialog.dataset.originalConfig = JSON.stringify(config);
-  dialog.showModal();
-}
-
-async function saveTrackingConfiguration() {
-  const dialog = $("#tracking-config-dialog");
-  if (!trackingConfigTarget || !dialog) return;
-  const primaryMetrics = [];
-  const optionalMetrics = [];
-  const requiredMetrics = [];
-  $$("[data-config-role]", dialog).forEach(select => {
-    const metricId = select.dataset.configRole;
-    if (select.value === "primary") primaryMetrics.push(metricId);
-    if (select.value === "optional") optionalMetrics.push(metricId);
-    if (select.value === "required") { primaryMetrics.push(metricId); requiredMetrics.push(metricId); }
-  });
-  const available = [...primaryMetrics, ...optionalMetrics];
-  const nonRecordedPrimary = primaryMetrics.find(metricId => METRIC_DEFINITIONS[metricId]?.kind !== "recorded");
-  if (nonRecordedPrimary) {
-    showToast(`${METRIC_DEFINITIONS[nonRecordedPrimary].label} is calculated or aggregated. Keep it optional instead of making it a manual input.`);
-    return;
-  }
-  if (!available.length) { showToast("Select at least one tracking metric."); return; }
-  if (!available.includes($("#tracking-default-metric").value)) { showToast("Choose a default graph metric that is enabled above."); return; }
-  const supportedUnits = {};
-  $$("[data-config-unit]", dialog).forEach(box => {
-    if (!box.checked) return;
-    supportedUnits[box.dataset.configUnit] ||= [];
-    supportedUnits[box.dataset.configUnit].push(box.value);
-  });
-  for (const metricId of available) {
-    const canonical = METRIC_DEFINITIONS[metricId].canonicalUnit;
-    if (!supportedUnits[metricId]?.length) { showToast(`Choose at least one unit for ${METRIC_DEFINITIONS[metricId].label}.`); return; }
-  }
-  const config = createTrackingConfig($("#tracking-category").value, {
-    primaryMetrics, optionalMetrics, requiredMetrics, supportedUnits,
-    defaultGraphMetric: $("#tracking-default-metric").value,
-    supportsSets: $("#tracking-supports-sets").checked,
-    supportsIntervals: $("#tracking-supports-intervals").checked,
-    allowAdditionalMetrics: $("#tracking-allow-additional").checked
-  });
-  const target = trackingConfigTarget;
-  if (target.builderExerciseId && routineBuilderDraft) {
-    const draftExercise = routineBuilderDraft.exercises.find(item => item.id === target.builderExerciseId);
-    if (draftExercise) {
-      draftExercise.trackingConfig = config;
-      const previous = draftExercise.setConfigurations;
-      const count = config.supportsSets ? Math.max(1, previous.length) : Math.max(1, previous.length);
-      draftExercise.setConfigurations = Array.from({ length: count }, (_, index) => {
-        const current = previous[index] || previous.at(-1) || { id: createId(), metrics: {} };
-        const metrics = {};
-        for (const metricId of getInputMetrics(config)) {
-          if (current.metrics?.[metricId]) metrics[metricId] = current.metrics[metricId];
-          else if (config.primaryMetrics.includes(metricId)) {
-            metrics[metricId] = { value: metricId === "reps" ? 10 : 0, unit: canonicalMetricUnit(metricId), source: "recorded" };
-          }
-        }
-        return { ...current, metrics };
-      });
-    }
-  }
-  const saved = await store.update(state => {
-    if (target.exerciseId) {
-      state.settings.exerciseTrackingConfigs ||= {};
-      state.settings.exerciseTrackingConfigs[target.exerciseId] = config;
-    }
-  });
-  if (!saved) { showToast(saveFailureMessage("Exercise tracking configuration")); return; }
-  dialog.close();
-  if (currentRoute === "routine-builder") renderRoutineBuilder();
-  if (target.builderExerciseId && routineBuilderDraft) renderRoutineBuilder();
-  if (target.originalExercise && $("#exercise-detail-screen")) {
-    closeActiveExerciseDetails?.(false);
-    showExerciseDetails({ ...target.originalExercise, trackingConfig: config });
-  }
-  showToast("Exercise tracking configuration saved.");
-  trackingConfigTarget = null;
 }
 
 async function migrateLegacyFoodDates() {
@@ -1051,7 +773,7 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
   const now = new Date();
   const { sessions, dateAxis } = getHistoryChartView(history, period, now);
   const unit = currentWeightUnit();
-  const labels = { "1w": "1 week", "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", all: "all time" };
+  const labels = { "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", all: "all time" };
 
   if (!sessions.length) {
     const message = history.length
@@ -1117,19 +839,7 @@ function render() {
   if(currentRoute==="nutrition") renderNutrition();
   if(currentRoute==="progress") renderProgress();
   if(currentRoute==="goals") renderGoals();
-  if(currentRoute==="profile") {
-    const prefs = unitPreferences();
-    $("#unit-setting").value = prefs.weight;
-    $("#distance-unit-setting").value = prefs.distance;
-    $("#duration-unit-setting").value = prefs.duration;
-    $("#pace-unit-setting").value = prefs.pace;
-    $("#speed-unit-setting").value = prefs.speed;
-    if ($("#elevation-unit-setting")) $("#elevation-unit-setting").value = prefs.elevation;
-    const isMetric = prefs.weight === "kg" && prefs.distance === "km" && prefs.pace === "min/km" && prefs.speed === "km/h";
-    const isImperial = prefs.weight === "lb" && prefs.distance === "mi" && prefs.pace === "min/mi" && prefs.speed === "mph";
-    $("#unit-system-setting").value = isMetric ? "metric" : isImperial ? "imperial" : "custom";
-    updateDataIntegrityPanel();
-  }
+  if(currentRoute==="profile") { $("#unit-setting").value=store.state.settings.unit; updateDataIntegrityPanel(); }
 }
 
 async function startWorkout(starter=false, routine=null) {
@@ -1143,44 +853,34 @@ async function startWorkout(starter=false, routine=null) {
   showToast(saved ? "Workout started and saved." : saveFailureMessage("Workout"));
 }
 function createRoutineBuilderExercise(exercise) {
-  const config = configuredTrackingConfig(exercise);
-  const entryCount = config.supportsSets ? 3 : 1;
-  const defaultMetrics = Object.fromEntries(getInputMetrics(config).filter(metricId => config.primaryMetrics.includes(metricId)).map(metricId => {
-    const defaults = { weight: 0, reps: 10, distance: 0, duration: 0, pace: 0, speed: 0 };
-    return [metricId, { value: defaults[metricId] ?? 0, unit: canonicalMetricUnit(metricId), source: "recorded" }];
-  }));
   return {
-    id: createId(), exerciseId: exercise.id || exercise.exerciseId || null,
+    id: createId(),
     name: String(exercise.name || "").trim(),
     muscle: exercise.muscle || exercise.primaryMuscleLabels?.[0] || "General",
-    trackingConfig: config,
-    setConfigurations: Array.from({ length: entryCount }, () => ({ id: createId(), weight: 0, weightUnit: "kg", reps: 10, metrics: structuredClone(defaultMetrics) }))
+    trackingConfig: getExerciseTrackingConfig(exercise),
+    setConfigurations: Array.from({ length: 3 }, () => ({ id: createId(), weight: 0, weightUnit: "kg", reps: 10 }))
   };
 }
 
 function routineExerciseToBuilder(exercise) {
-  const config = recordTrackingConfig(exercise);
   const configuredSets = Array.isArray(exercise.setConfigurations) && exercise.setConfigurations.length
     ? exercise.setConfigurations
-    : Array.isArray(exercise.entries) && exercise.entries.length
-      ? exercise.entries
-      : Array.from({ length: Math.max(1, Math.min(30, Number(exercise.sets) || (config.supportsSets ? 3 : 1))) }, () => ({
-          weight: exercise.weight ?? 0, weightUnit: exercise.weightUnit || "kg", reps: exercise.reps ?? 10
-        }));
+    : Array.from({ length: Math.max(1, Math.min(30, Number(exercise.sets) || 3)) }, () => ({
+        weight: exercise.weight ?? 0,
+        weightUnit: exercise.weightUnit || "kg",
+        reps: exercise.reps ?? 10
+      }));
   return {
-    ...exercise,
-    id: exercise.id || createId(), exerciseId: exercise.exerciseId || exercise.sourceExerciseId || null,
-    name: exercise.name, muscle: exercise.muscle || "General", trackingConfig: config,
-    setConfigurations: configuredSets.map(set => {
-      const metrics = set.metrics && typeof set.metrics === "object" ? structuredClone(set.metrics) : {};
-      if (config.primaryMetrics.includes("weight") && !metrics.weight) {
-        const kg = set.weightUnit === "lb" ? toKilograms(Number(set.weight) || 0, "lb") : Number(set.weight) || 0;
-        metrics.weight = { value: kg, unit: "kg", source: "recorded" };
-      }
-      if (config.primaryMetrics.includes("reps") && !metrics.reps) metrics.reps = { value: Number(set.reps ?? 10), unit: "reps", source: "recorded" };
-      return { id: set.id || createId(), weight: set.weightUnit === "lb" ? toKilograms(Number(set.weight) || 0, "lb") : Number(set.weight) || 0,
-        weightUnit: "kg", reps: Number(set.reps ?? 10), metrics };
-    })
+    id: exercise.id || createId(),
+    name: exercise.name,
+    muscle: exercise.muscle || "General",
+    trackingConfig: getExerciseTrackingConfig(exercise),
+    setConfigurations: configuredSets.map(set => ({
+      id: set.id || createId(),
+      weight: set.weightUnit === "lb" ? toKilograms(Number(set.weight) || 0, "lb") : Number(set.weight) || 0,
+      weightUnit: "kg",
+      reps: Math.max(1, Number(set.reps) || 10)
+    }))
   };
 }
 
@@ -1198,36 +898,39 @@ function createRoutine(routine = null) {
 }
 
 function renderRoutineBuilder() {
-  if (!routineBuilderDraft) { navigate("workouts"); return; }
+  if (!routineBuilderDraft) {
+    navigate("workouts");
+    return;
+  }
   const draft = routineBuilderDraft;
   $("#routine-builder-title").textContent = editingRoutineId ? "Edit custom workout" : "Create custom workout";
   $("#routine-builder-name").value = draft.name;
   $("#routine-builder-notes").value = draft.notes;
+  const unit = currentWeightUnit();
   const count = draft.exercises.length;
-  $("#routine-builder-exercise-count").textContent = count ? `${count} ${count === 1 ? "exercise" : "exercises"} · ${draft.exercises.reduce((sum, exercise) => sum + exercise.setConfigurations.length, 0)} planned entries` : "Add exercises to build your workout.";
-  $("#routine-builder-exercise-list").innerHTML = count ? draft.exercises.map((exercise, exerciseIndex) => {
-    const config = exercise.trackingConfig || getExerciseTrackingConfig(exercise);
-    const metrics = getInputMetrics(config);
-    const builderEntryKind = config.supportsSets ? "set" : config.supportsIntervals ? "interval" : "entry";
-    const header = metrics.map(metricId => `<span>${escapeHTML(metricInputLabel(metricId, getMetricUnit(metricId, unitPreferences(), config.supportedUnits)).toUpperCase())}</span>`).join("");
-    const rows = exercise.setConfigurations.map((set,setIndex) => {
-      const fields = metrics.map(metricId => {
-        const unit = getMetricUnit(metricId, unitPreferences(), config.supportedUnits);
-        const saved = set.metrics?.[metricId];
-        let value = saved ? metricFromCanonical(metricId, saved.value, unit) : metricId === "weight" ? displayRecordWeight(set.weight, set.weightUnit) : metricId === "reps" ? set.reps : "";
-        const step = ["weight", "distance", "duration", "pace", "speed", "elevation", "power"].includes(metricId) ? "0.01" : "1";
-        return `<input class="set-input routine-config-input" type="number" min="0" step="${step}" inputmode="decimal" data-builder-metric="${escapeHTML(metricId)}" data-builder-field="${metricId === "weight" || metricId === "reps" ? metricId : ""}" data-builder-unit="${escapeHTML(unit)}" data-exercise-id="${escapeHTML(exercise.id)}" data-set-id="${escapeHTML(set.id)}" aria-label="${escapeHTML(exercise.name)} ${escapeHTML(metricInputLabel(metricId))} ${setIndex + 1}" value="${escapeHTML(value)}">`;
-      }).join("");
-      return `<div class="routine-set-row adaptive-routine-set-row" style="grid-template-columns:36px repeat(${metrics.length},minmax(0,1fr)) 36px"><span class="routine-set-number">${setIndex + 1}</span>${fields}<button class="builder-remove-set" type="button" data-action="builder-remove-set" data-exercise-id="${escapeHTML(exercise.id)}" data-set-id="${escapeHTML(set.id)}" aria-label="Remove entry ${setIndex + 1} from ${escapeHTML(exercise.name)}" ${exercise.setConfigurations.length === 1 ? "disabled" : ""}>×</button></div>`;
-    }).join("");
-    return `<article class="routine-builder-exercise-card" data-builder-exercise="${escapeHTML(exercise.id)}">
-      <header class="routine-builder-exercise-heading"><div class="routine-builder-exercise-title"><span class="routine-builder-exercise-number">${exerciseIndex + 1}</span><div><h3>${escapeHTML(exercise.name)}</h3><small>${escapeHTML(formatDisplayLabel(exercise.muscle || "General"))} · ${escapeHTML(config.category.replaceAll("_", " "))}</small></div></div>
-        <div class="routine-builder-card-actions"><button class="builder-icon-button" type="button" data-action="builder-configure-exercise" data-id="${escapeHTML(exercise.id)}" aria-label="Configure tracking for ${escapeHTML(exercise.name)}">⚙</button><button class="builder-icon-button" type="button" data-action="builder-move-exercise" data-id="${escapeHTML(exercise.id)}" data-direction="up" aria-label="Move ${escapeHTML(exercise.name)} up" ${exerciseIndex === 0 ? "disabled" : ""}>↑</button><button class="builder-icon-button" type="button" data-action="builder-move-exercise" data-id="${escapeHTML(exercise.id)}" data-direction="down" aria-label="Move ${escapeHTML(exercise.name)} down" ${exerciseIndex === count - 1 ? "disabled" : ""}>↓</button><button class="builder-icon-button builder-remove-button" type="button" data-action="builder-remove-exercise" data-id="${escapeHTML(exercise.id)}" aria-label="Remove ${escapeHTML(exercise.name)}">×</button></div>
+  $("#routine-builder-exercise-count").textContent = count ? `${count} ${count === 1 ? "exercise" : "exercises"} · ${draft.exercises.reduce((sum, exercise) => sum + exercise.setConfigurations.length, 0)} planned sets` : "Add exercises to build your workout.";
+  $("#routine-builder-exercise-list").innerHTML = count ? draft.exercises.map((exercise, exerciseIndex) => `
+    <article class="routine-builder-exercise-card" data-builder-exercise="${escapeHTML(exercise.id)}">
+      <header class="routine-builder-exercise-heading">
+        <div class="routine-builder-exercise-title"><span class="routine-builder-exercise-number">${exerciseIndex + 1}</span><div><h3>${escapeHTML(exercise.name)}</h3><small>${escapeHTML(formatDisplayLabel(exercise.muscle || "General"))}</small></div></div>
+        <div class="routine-builder-card-actions">
+          <button class="builder-icon-button" type="button" data-action="builder-move-exercise" data-id="${escapeHTML(exercise.id)}" data-direction="up" aria-label="Move ${escapeHTML(exercise.name)} up" ${exerciseIndex === 0 ? "disabled" : ""}>↑</button>
+          <button class="builder-icon-button" type="button" data-action="builder-move-exercise" data-id="${escapeHTML(exercise.id)}" data-direction="down" aria-label="Move ${escapeHTML(exercise.name)} down" ${exerciseIndex === count - 1 ? "disabled" : ""}>↓</button>
+          <button class="builder-icon-button builder-remove-button" type="button" data-action="builder-remove-exercise" data-id="${escapeHTML(exercise.id)}" aria-label="Remove ${escapeHTML(exercise.name)}">×</button>
+        </div>
       </header>
-      <div class="routine-set-table adaptive-routine-set-table"><div class="routine-set-header" style="grid-template-columns:36px repeat(${metrics.length},minmax(0,1fr)) 36px"><span>${builderEntryKind.toUpperCase()}</span>${header}<span></span></div>${rows}</div>
-      <div class="routine-builder-card-footer">${config.supportsSets || config.supportsIntervals ? `<button class="link-button" type="button" data-action="builder-add-set" data-id="${escapeHTML(exercise.id)}" ${exercise.setConfigurations.length >= 30 ? "disabled" : ""}>＋ Add ${config.supportsSets ? "set" : "interval"}</button>` : ""}<span>${exercise.setConfigurations.length} ${config.supportsSets ? "sets" : config.supportsIntervals ? "intervals" : "entries"}</span>${config.allowAdditionalMetrics ? `<label class="adaptive-add-metric"><span>Add metric</span><select class="field-select" data-builder-add-metric="${escapeHTML(exercise.id)}"><option value="">Choose metric…</option>${Object.entries(METRIC_DEFINITIONS).filter(([metricId, definition]) => definition.kind === "recorded" && !getInputMetrics(config).includes(metricId)).map(([metricId, definition]) => `<option value="${escapeHTML(metricId)}">${escapeHTML(definition.label)}</option>`).join("")}</select></label>` : ""}</div>
-    </article>`;
-  }).join("") : `<div class="routine-builder-empty"><strong>No exercises added yet</strong><p>Browse the exercise library and add the movements you want in this workout.</p><button class="button button-secondary" type="button" data-action="builder-add-exercise">＋ Browse exercise library</button></div>`;
+      <div class="routine-set-table">
+        <div class="routine-set-header"><span>SET</span><span>REPS</span><span>WEIGHT (${escapeHTML(unit)})</span><span></span></div>
+        ${exercise.setConfigurations.map((set, setIndex) => `
+          <div class="routine-set-row">
+            <span class="routine-set-number">${setIndex + 1}</span>
+            <input class="set-input routine-config-input" type="number" min="1" step="1" inputmode="numeric" data-builder-field="reps" data-exercise-id="${escapeHTML(exercise.id)}" data-set-id="${escapeHTML(set.id)}" aria-label="${escapeHTML(exercise.name)} set ${setIndex + 1} reps" value="${escapeHTML(set.reps)}">
+            <input class="set-input routine-config-input" type="number" min="0" step="0.5" inputmode="decimal" data-builder-field="weight" data-exercise-id="${escapeHTML(exercise.id)}" data-set-id="${escapeHTML(set.id)}" aria-label="${escapeHTML(exercise.name)} set ${setIndex + 1} weight in ${escapeHTML(unit)}" value="${escapeHTML(formatWeight(displayRecordWeight(set.weight, set.weightUnit)))}">
+            <button class="builder-remove-set" type="button" data-action="builder-remove-set" data-exercise-id="${escapeHTML(exercise.id)}" data-set-id="${escapeHTML(set.id)}" aria-label="Remove set ${setIndex + 1} from ${escapeHTML(exercise.name)}" ${exercise.setConfigurations.length === 1 ? "disabled" : ""}>×</button>
+          </div>`).join("")}
+      </div>
+      <div class="routine-builder-card-footer"><button class="link-button" type="button" data-action="builder-add-set" data-id="${escapeHTML(exercise.id)}" ${exercise.setConfigurations.length >= 30 ? "disabled" : ""}>＋ Add set</button><span>${exercise.setConfigurations.length} ${exercise.setConfigurations.length === 1 ? "set" : "sets"}</span></div>
+    </article>`).join("") : `<div class="routine-builder-empty"><strong>No exercises added yet</strong><p>Browse the exercise library and add the movements you want in this workout.</p><button class="button button-secondary" type="button" data-action="builder-add-exercise">＋ Browse exercise library</button></div>`;
 }
 
 async function saveRoutineBuilder() {
@@ -1244,34 +947,24 @@ async function saveRoutineBuilder() {
     return;
   }
   for (const exercise of draft.exercises) {
-    const config = exercise.trackingConfig || getExerciseTrackingConfig(exercise);
     if (!exercise.name || !exercise.setConfigurations.length || exercise.setConfigurations.some(set =>
-      config.requiredMetrics.some(metricId => {
-        const value = set.metrics?.[metricId]?.value ?? (metricId === "weight" ? set.weight : metricId === "reps" ? set.reps : undefined);
-        return !isValidRequiredMetricValue(metricId, value);
-      }))) {
-      showToast(`Check the required tracking values for ${exercise.name || "each exercise"}.`);
+      set.reps === "" || set.weight === "" || !Number.isFinite(Number(set.reps)) || Number(set.reps) < 1 || !Number.isFinite(Number(set.weight)) || Number(set.weight) < 0)) {
+      showToast(`Check the reps and weight values for ${exercise.name || "each exercise"}.`);
       return;
     }
   }
   const exercises = draft.exercises.map(exercise => {
-    const config = exercise.trackingConfig || getExerciseTrackingConfig(exercise);
     const setConfigurations = exercise.setConfigurations.map(set => ({
       id: set.id || createId(),
-      reps: Number(set.metrics?.reps?.value ?? set.reps ?? 0),
-      weight: Number(set.metrics?.weight?.value ?? set.weight ?? 0),
-      weightUnit: "kg",
-      metrics: Object.fromEntries(Object.entries(set.metrics || {}).filter(([, metric]) =>
-        metric && metric.value !== "" && metric.value !== undefined && Number.isFinite(Number(metric.value)))),
-      completed: false
+      reps: Number(set.reps),
+      weight: Number(set.weight),
+      weightUnit: "kg"
     }));
     return {
-      ...exercise,
       id: exercise.id,
-      exerciseId: exercise.exerciseId || null,
       name: exercise.name,
       muscle: exercise.muscle || "General",
-      trackingConfig: structuredClone(config),
+      trackingConfig: getExerciseTrackingConfig(exercise),
       sets: setConfigurations.length,
       reps: setConfigurations[0].reps,
       weight: setConfigurations[0].weight,
@@ -1279,9 +972,7 @@ async function saveRoutineBuilder() {
       setConfigurations
     };
   });
-  const priorRoutine = store.state.routines.find(item => item.id === draft.id) || {};
   const record = {
-    ...priorRoutine,
     id: draft.id,
     name,
     notes: draft.notes.trim(),
@@ -1408,18 +1099,6 @@ document.addEventListener("click",async event=>{
   const {action:kind,id,exerciseId,setId}=action.dataset;
   if(kind==="builder-cancel") { cancelRoutineBuilder(); return; }
   if(kind==="builder-save") { await saveRoutineBuilder(); return; }
-  if(kind==="builder-configure-exercise") {
-    const exercise = routineBuilderDraft?.exercises.find(item => item.id === id);
-    if (exercise) openTrackingConfigurationEditor(exercise, exercise.id);
-    return;
-  }
-  if(kind==="configure-exercise-tracking") {
-    const exercise = exerciseLibrary.find(item => item.id === id);
-    if (exercise) openTrackingConfigurationEditor({ ...exercise, trackingConfig: configuredTrackingConfig(exercise) });
-    return;
-  }
-  if(kind==="cancel-tracking-config") { $("#tracking-config-dialog")?.close(); trackingConfigTarget = null; return; }
-  if(kind==="save-tracking-config") { await saveTrackingConfiguration(); return; }
   if(kind==="edit-workout-note") { openWorkoutNoteEditor({ routineId: id }); return; }
   if(kind==="edit-active-workout-note") {
     const active = store.state.activeWorkout;
@@ -1430,25 +1109,6 @@ document.addEventListener("click",async event=>{
   if(kind==="clear-workout-note") { await saveWorkoutNote(true); return; }
   if(kind==="cancel-workout-note") { $("#workout-note-dialog")?.close(); return; }
   if(kind==="view-workout-history") { openWorkoutHistoryDetails(id); return; }
-  if(kind==="delete-history-entry") {
-    const workoutId = action.dataset.workoutId;
-    const exerciseIndex = Number(action.dataset.exerciseIndex);
-    const entryId = action.dataset.setId;
-    if (!confirm("Delete this historical exercise entry? This cannot be undone unless you restore a recovery copy.")) return;
-    const saved = await store.update(state => {
-      const workout = state.workouts.find(item => item.id === workoutId);
-      const exercise = workout?.exercises?.[exerciseIndex];
-      if (exercise) exercise.sets = exercise.sets.filter(item => String(item.id) !== String(entryId));
-      if (workout) {
-        workout.completedSets = workout.exercises.reduce((sum, item) => sum + item.sets.filter(set => set.completed).length, 0);
-        workout.totalSets = workout.exercises.reduce((sum, item) => sum + item.sets.length, 0);
-        workout.volume = trainingVolume(workout);
-      }
-    });
-    if (!saved) showToast(saveFailureMessage("Historical entry deletion"));
-    else { openWorkoutHistoryDetails(workoutId); refreshExerciseDetailsHistory(); if (currentRoute === "progress") renderProgress(); }
-    return;
-  }
   if(kind==="clear-history-session-note") {
     const field = $("#history-session-note");
     if (field) {
@@ -1471,7 +1131,7 @@ document.addEventListener("click",async event=>{
     const exercise = routineBuilderDraft?.exercises.find(item => item.id === id);
     if (exercise && exercise.setConfigurations.length < 30) {
       const last = exercise.setConfigurations.at(-1);
-      exercise.setConfigurations.push({ id: createId(), reps: Number(last?.reps) || 10, weight: Number(last?.weight) || 0, weightUnit: "kg", metrics: structuredClone(last?.metrics || {}) });
+      exercise.setConfigurations.push({ id: createId(), reps: Number(last?.reps) || 10, weight: Number(last?.weight) || 0, weightUnit: "kg" });
       renderRoutineBuilder();
     }
     return;
@@ -1527,41 +1187,9 @@ document.addEventListener("click",async event=>{
   if(kind==="finish-workout")await finishWorkout();
   if(kind==="discard-workout"&&confirm("Are you sure you want to discard this workout?")){await flushActiveSessionNoteSave();const saved=await store.update(s=>s.activeWorkout=null);navigate("workouts");showToast(saved?"Workout discarded.":saveFailureMessage("Workout discard"));}
   if(kind==="toggle-exercise"){await store.update(s=>s.activeWorkout.exercises.forEach(ex=>ex.expanded=ex.id===id?!ex.expanded:false));renderActiveWorkout();}
-  if(kind==="add-set"){
-    const exercise = store.state.activeWorkout?.exercises.find(item => item.id === exerciseId);
-    const config = recordTrackingConfig(exercise);
-    if (!exercise || (!config.supportsSets && !config.supportsIntervals) || exercise.sets.length >= 30) return;
-    const saved = await store.update(state => {
-      const target = state.activeWorkout?.exercises.find(item => item.id === exerciseId);
-      if (!target || target.sets.length >= 30) return;
-      const last = target.sets.at(-1);
-      const weight = last ? toKilograms(Number(last.weight) || 0, last.weightUnit === "kg" ? "kg" : last.weightUnit === "lb" ? "lb" : currentWeightUnit()) : 0;
-      target.sets.push({ id: createId(), weight, weightUnit: "kg", reps: last?.reps || 10, metrics: last?.metrics ? structuredClone(last.metrics) : {}, completed: false });
-    });
-    if (!saved) showToast(saveFailureMessage("Adding an exercise entry"));
-    renderActiveWorkout();
-  }
-  if(kind==="remove-set"){
-    const exercise = store.state.activeWorkout?.exercises.find(item => item.id === exerciseId);
-    if (!exercise || exercise.sets.length <= 1) { showToast("Keep at least one entry for this exercise."); return; }
-    await store.update(state=>{const ex=state.activeWorkout.exercises.find(e=>e.id===exerciseId);ex.sets=ex.sets.filter(set=>set.id!==setId);});
-    renderActiveWorkout();
-  }
-  if(kind==="toggle-set"){
-    const exercise = store.state.activeWorkout?.exercises.find(item => item.id === exerciseId);
-    const entry = exercise?.sets.find(item => item.id === setId);
-    const config = recordTrackingConfig(exercise);
-    if (entry && !entry.completed) {
-      const missing = config.requiredMetrics.filter(metricId => {
-        const value = entry.metrics?.[metricId]?.value ?? (metricId === "weight" ? entry.weight : metricId === "reps" ? entry.reps : undefined);
-        return !isValidRequiredMetricValue(metricId, value);
-      });
-      if (missing.length) { showToast(`Enter ${missing.map(id => METRIC_DEFINITIONS[id]?.label || id).join(" and ")} before completing this entry.`); return; }
-    }
-    const saved = await store.update(state=>{const set=state.activeWorkout.exercises.find(e=>e.id===exerciseId).sets.find(x=>x.id===setId);set.completed=!set.completed;});
-    if (!saved) showToast(saveFailureMessage("Entry completion"));
-    renderActiveWorkout();
-  }
+  if(kind==="add-set"){await store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);const last=ex.sets.at(-1);const weight=last?toKilograms(Number(last.weight)||0,last.weightUnit==="kg"?"kg":last.weightUnit==="lb"?"lb":currentWeightUnit()):0;ex.sets.push({id:createId(),weight,weightUnit:"kg",reps:last?.reps||10,completed:false});});renderActiveWorkout();}
+  if(kind==="remove-set"){await store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);ex.sets=ex.sets.filter(set=>set.id!==setId);});renderActiveWorkout();}
+  if(kind==="toggle-set"){await store.update(s=>{const set=s.activeWorkout.exercises.find(e=>e.id===exerciseId).sets.find(x=>x.id===setId);set.completed=!set.completed;});renderActiveWorkout();}
   if(kind==="remove-exercise"){if(confirm("Remove this exercise from the active workout?")){await store.update(s=>s.activeWorkout.exercises=s.activeWorkout.exercises.filter(ex=>ex.id!==id));renderActiveWorkout();}}
   if(kind==="update-goal"){const goal=store.state.goals.find(g=>g.id===id);openForm("GOAL CHECK-IN",`Update ${goal.name}`,"Save progress",[{name:"current",label:`Current progress (${goal.unit})`,type:"number",min:0,required:true}],async v=>{if(!Number.isFinite(+v.current)||+v.current<0)return false;const saved=await store.update(s=>s.goals.find(g=>g.id===id).current=+v.current);renderGoals();showToast(saved?"Goal progress updated.":saveFailureMessage("Goal progress"));return true;});$("#dialog-fields [name=current]").value=goal.current;}
   if(kind==="delete-goal"&&confirm("Delete this goal?")){await store.update(s=>s.goals=s.goals.filter(g=>g.id!==id));renderGoals();}
@@ -1581,23 +1209,32 @@ document.addEventListener("input", event => {
     queueHistorySessionNoteSave(target.value);
     return;
   }
-  const builderMetric = target.dataset.builderMetric;
+  const builderField = target.dataset.builderField;
   if (!routineBuilderDraft) return;
-  if (target.id === "routine-builder-name") { routineBuilderDraft.name = target.value; return; }
-  if (target.id === "routine-builder-notes") { routineBuilderDraft.notes = target.value; return; }
-  if (!builderMetric) return;
+  if (target.id === "routine-builder-name") {
+    routineBuilderDraft.name = target.value;
+    return;
+  }
+  if (target.id === "routine-builder-notes") {
+    routineBuilderDraft.notes = target.value;
+    return;
+  }
+  if (!builderField) return;
   const exercise = routineBuilderDraft.exercises.find(item => item.id === target.dataset.exerciseId);
   const set = exercise?.setConfigurations.find(item => item.id === target.dataset.setId);
   if (!set) return;
-  set.metrics ||= {};
-  const raw = target.value.trim();
-  if (!raw) { delete set.metrics[builderMetric]; return; }
-  const value = Number(raw);
-  if (!Number.isFinite(value) || value < 0) return;
-  const canonical = metricToCanonical(builderMetric, value, target.dataset.builderUnit || preferredMetricUnit(builderMetric));
-  set.metrics[builderMetric] = { value: canonical, unit: canonicalMetricUnit(builderMetric), source: "recorded" };
-  if (builderMetric === "weight") { set.weight = canonical; set.weightUnit = "kg"; }
-  if (builderMetric === "reps") set.reps = canonical;
+  if (target.value.trim() === "") {
+    set[builderField] = "";
+    return;
+  }
+  const value = Number(target.value);
+  if (!Number.isFinite(value)) return;
+  if (builderField === "weight") {
+    set.weight = storedWeight(value);
+    set.weightUnit = "kg";
+  } else {
+    set.reps = value;
+  }
 });
 
 document.addEventListener("change",async event=>{
@@ -1611,92 +1248,6 @@ document.addEventListener("change",async event=>{
     await flushHistorySessionNoteSave();
     return;
   }
-  const historyMetricField = event.target.dataset.historyMetricField;
-  if (historyMetricField) {
-    const raw = event.target.value.trim();
-    const number = Number(raw);
-    const { workoutId, exerciseIndex, setId, historyUnit } = event.target.dataset;
-    const currentWorkout = store.state.workouts.find(item => item.id === workoutId);
-    const currentExercise = currentWorkout?.exercises?.[Number(exerciseIndex)];
-    const config = recordTrackingConfig(currentExercise);
-    if (raw === "" && config.requiredMetrics.includes(historyMetricField)) {
-      showToast(`${METRIC_DEFINITIONS[historyMetricField]?.label || historyMetricField} is required for this exercise.`);
-      if (workoutId) openWorkoutHistoryDetails(workoutId);
-      return;
-    }
-    if (raw !== "" && !isValidRequiredMetricValue(historyMetricField, number)) {
-      showToast("Enter a valid value greater than zero for distance, duration, or reps; other metrics may be zero.");
-      if (workoutId) openWorkoutHistoryDetails(workoutId);
-      return;
-    }
-    const saved = await store.update(state => {
-      const workout = state.workouts.find(item => item.id === workoutId);
-      const exercise = workout?.exercises?.[Number(exerciseIndex)];
-      const set = exercise?.sets?.find(item => String(item.id) === String(setId));
-      if (!set) return;
-      set.metrics ||= {};
-      if (raw === "") {
-        delete set.metrics[historyMetricField];
-        if (historyMetricField === "weight") { delete set.weight; delete set.weightUnit; }
-        if (historyMetricField === "reps") delete set.reps;
-      } else {
-        const canonicalValue = metricToCanonical(historyMetricField, number, historyUnit || preferredMetricUnit(historyMetricField));
-        set.metrics[historyMetricField] = { value: canonicalValue, unit: canonicalMetricUnit(historyMetricField), source: "recorded" };
-        if (historyMetricField === "weight") { set.weight = canonicalValue; set.weightUnit = "kg"; }
-        if (historyMetricField === "reps") set.reps = canonicalValue;
-      }
-      if (workout) {
-        workout.completedSets = workout.exercises.reduce((sum, item) => sum + item.sets.filter(entry => entry.completed).length, 0);
-        workout.totalSets = workout.exercises.reduce((sum, item) => sum + item.sets.length, 0);
-        workout.volume = trainingVolume(workout);
-      }
-    });
-    if (!saved) showToast(saveFailureMessage("Historical metric update"));
-    else if (workoutId) {
-      openWorkoutHistoryDetails(workoutId);
-      refreshExerciseDetailsHistory();
-      if (currentRoute === "progress") renderProgress();
-      if (currentRoute === "workouts") renderWorkoutLanding();
-    }
-    return;
-  }
-  const metricField = event.target.dataset.metricField;
-  if (metricField) {
-    const { exerciseId, setId } = event.target.dataset;
-    const raw = event.target.value.trim();
-    const number = Number(raw);
-    const exercise = store.state.activeWorkout?.exercises.find(item => item.id === exerciseId);
-    const config = recordTrackingConfig(exercise);
-    if (raw === "" && config.requiredMetrics.includes(metricField)) {
-      showToast(`${METRIC_DEFINITIONS[metricField]?.label || metricField} is required for this exercise.`);
-      renderActiveWorkout();
-      return;
-    }
-    if (raw !== "" && (!Number.isFinite(number) || number < 0 || !isValidRequiredMetricValue(metricField, number))) {
-      showToast("Enter a valid value greater than zero for distance, duration, or reps; other metrics may be zero.");
-      renderActiveWorkout();
-      return;
-    }
-    const saved = await store.update(state => {
-      const set = state.activeWorkout?.exercises.find(ex => ex.id === exerciseId)?.sets.find(item => item.id === setId);
-      if (!set) return;
-      set.metrics ||= {};
-      if (raw === "") {
-        delete set.metrics[metricField];
-        if (metricField === "weight") { delete set.weight; delete set.weightUnit; }
-        if (metricField === "reps") delete set.reps;
-      } else {
-        const displayUnit = event.target.dataset.metricUnit || preferredMetricUnit(metricField);
-        const canonicalUnit = canonicalMetricUnit(metricField);
-        const canonicalValue = metricToCanonical(metricField, number, displayUnit);
-        set.metrics[metricField] = { value: canonicalValue, unit: canonicalUnit, source: "recorded" };
-        if (metricField === "weight") { set.weight = canonicalValue; set.weightUnit = "kg"; }
-        if (metricField === "reps") set.reps = canonicalValue;
-      }
-    });
-    if (!saved) showToast(saveFailureMessage("Metric change"));
-    return;
-  }
   const field=event.target.dataset.field;if(field){
     const {exerciseId,setId}=event.target.dataset;
     const number=Number(event.target.value);if(!Number.isFinite(number)||number<0){showToast("Enter a valid non-negative number.");renderActiveWorkout();return;}
@@ -1704,69 +1255,7 @@ document.addEventListener("change",async event=>{
     if(!saved)showToast(saveFailureMessage("Set change"));
     $("#session-meta").textContent=`${store.state.activeWorkout.exercises.length} exercises · ${totalCompletedSets(store.state.activeWorkout)}/${totalSets(store.state.activeWorkout)} sets complete`;
   }
-  const builderAddMetric = event.target.dataset.builderAddMetric;
-  if (builderAddMetric) {
-    const metricId = event.target.value;
-    if (!metricId) return;
-    const definition = METRIC_DEFINITIONS[metricId];
-    const exercise = routineBuilderDraft?.exercises.find(item => item.id === builderAddMetric);
-    if (!exercise || definition?.kind !== "recorded") { showToast("That metric cannot be added as a recorded input."); return; }
-    exercise.trackingConfig.optionalMetrics = [...new Set([...exercise.trackingConfig.optionalMetrics, metricId])];
-    exercise.trackingConfig.supportedUnits[metricId] ||= [...definition.units];
-    renderRoutineBuilder();
-    return;
-  }
-  const activeAddMetric = event.target.dataset.addExerciseMetric;
-  if (activeAddMetric) {
-    const metricId = event.target.value;
-    if (!metricId) return;
-    const definition = METRIC_DEFINITIONS[metricId];
-    const activeExercise = store.state.activeWorkout?.exercises.find(item => item.id === activeAddMetric);
-    const config = recordTrackingConfig(activeExercise);
-    if (!activeExercise || !config.allowAdditionalMetrics || definition?.kind !== "recorded") {
-      showToast("That metric cannot be added to this exercise.");
-      renderActiveWorkout();
-      return;
-    }
-    if (getInputMetrics(config).includes(metricId)) return;
-    config.optionalMetrics = [...config.optionalMetrics, metricId];
-    config.supportedUnits[metricId] ||= [...definition.units];
-    const exerciseKey = activeExercise.exerciseId || activeExercise.sourceExerciseId;
-    const saved = await store.update(state => {
-      const exercise = state.activeWorkout?.exercises.find(item => item.id === activeAddMetric);
-      if (!exercise) return;
-      exercise.trackingConfig = structuredClone(config);
-      if (exerciseKey) {
-        state.settings.exerciseTrackingConfigs ||= {};
-        state.settings.exerciseTrackingConfigs[exerciseKey] = structuredClone(config);
-      }
-    });
-    if (!saved) showToast(saveFailureMessage("Additional exercise metric"));
-    renderActiveWorkout();
-    return;
-  }
-  const preferenceFields = { "distance-unit-setting": "distance", "duration-unit-setting": "duration", "pace-unit-setting": "pace", "speed-unit-setting": "speed", "elevation-unit-setting": "elevation" };
-  if(event.target.id==="unit-setting"){
-    if(store.requiresWeightMigration){event.target.value=currentWeightUnit();showToast("Confirm the original units of existing weights before switching units.");return;}
-    const saved=await store.update(s=>{s.settings.unit=event.target.value;s.settings.unitPreferences ||= {};s.settings.unitPreferences.weight=event.target.value;});
-    if(!saved)showToast("Unit preference could not be saved.");
-    render();
-  }
-  if(preferenceFields[event.target.id]){
-    const key=preferenceFields[event.target.id];
-    const saved=await store.update(s=>{s.settings.unitPreferences ||= {};s.settings.unitPreferences[key]=event.target.value;});
-    if(!saved)showToast("Unit preference could not be saved.");
-    render();
-  }
-  if(event.target.id==="unit-system-setting"){
-    if(event.target.value === "custom") { render(); return; }
-    if(store.requiresWeightMigration){event.target.value=currentWeightUnit()==="kg"?"metric":"imperial";showToast("Confirm the original weight units before changing the measurement system.");return;}
-    const metric=event.target.value==="metric";
-    const preferences=metric?{weight:"kg",distance:"km",duration:"min",pace:"min/km",speed:"km/h",elevation:"m"}:{weight:"lb",distance:"mi",duration:"min",pace:"min/mi",speed:"mph",elevation:"ft"};
-    const saved=await store.update(s=>{s.settings.unit=preferences.weight;s.settings.unitPreferences={...s.settings.unitPreferences,...preferences};});
-    if(!saved)showToast("Unit preferences could not be saved.");
-    render();
-  }
+  if(event.target.id==="unit-setting"){if(store.requiresWeightMigration){event.target.value=currentWeightUnit();showToast("Confirm the original units of existing weights before switching units.");return;}const saved=await store.update(s=>s.settings.unit=event.target.value);if(!saved)showToast("Unit preference could not be saved.");renderActiveWorkout();}
 });
 window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)||"home"));
 document.addEventListener("visibilitychange", async () => {

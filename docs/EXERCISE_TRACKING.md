@@ -1,79 +1,51 @@
-# Adaptive exercise tracking — v0.12.16
+# Exercise tracking architecture
 
-## Purpose and application architecture
+## Scope in v0.12.13
 
-The tracking system supports exercises whose performance is not measured by weight and repetitions alone. The implementation remains a static HTML/CSS/vanilla-JavaScript PWA and uses the existing `hustle-fitness:data:v1` localStorage document. No backend or remote database is needed for the current application architecture.
+This release establishes the data and calculation foundation for adaptive exercise tracking. It deliberately keeps the existing workout logger and graph screens unchanged while preserving a path to replace the fixed Weight + Reps interface in later stages.
 
-The same registry and configuration model drives workout logging, saved templates, history, calculations, and graphs. UI logic does not infer tracking behavior by comparing exercise names. Each catalog exercise carries a `trackingConfig`; a user can override that configuration for an exercise from Exercise Details or while editing a workout template.
+The app remains a static HTML/CSS/vanilla-JavaScript PWA using the existing `hustle-fitness:data:v1` localStorage document. No backend, remote database, or destructive data migration was added.
 
-## Categories and defaults
+## Exercise-owned configuration
 
-- `strength`: weight and repetitions; volume and estimated one-rep max are available as calculated metrics.
-- `timed`: duration; accumulated duration and longest hold are available as calculated metrics.
-- `distance_time`: distance and duration; pace and speed are calculated when both source values are available.
-- `bodyweight`: repetitions; total repetitions and best set are available as calculated metrics.
-- `timed_repetition`: repetitions and duration; total repetitions, best set, and total duration are available as calculated metrics.
+Every row in `data/exercises.json` now carries a `trackingConfig` object. Its fields are:
 
-Each exercise configuration declares `category`, `format`, `primaryMetrics`, `optionalMetrics`, `requiredMetrics`, `supportedUnits`, `defaultGraphMetric`, `supportsSets`, `supportsIntervals`, and `allowAdditionalMetrics`. The registry is extensible and currently includes heart rate, calories, elevation, cadence, and power.
+- `version`: tracking configuration schema version.
+- `category`: `strength`, `timed`, `distance_time`, `bodyweight`, or `timed_repetition`.
+- `format`: preferred logging shape identifier.
+- `primaryMetrics`, `optionalMetrics`, and `requiredMetrics`: metric IDs from the shared registry.
+- `supportedUnits`: unit choices available for each configured metric.
+- `defaultGraphMetric`: initial analytics metric for the exercise.
+- `supportsSets` and `supportsIntervals`: supported recording structures.
+- `allowAdditionalMetrics`: permits future metric extensions.
 
-Catalog defaults use structured exercise metadata during data preparation. Reviewed exceptions use stable exercise IDs. Runtime code reads the saved configuration rather than branching on the exercise name.
+Default configs are created using structured source metadata such as category and equipment. A small set of reviewed catalog exceptions is assigned by stable source ID at data-preparation time. Runtime tracking logic reads the stored config and does not make decisions from exercise names.
 
-## Metric definitions and units
+## Metric registry and calculations
 
-`exercise-tracking.js` owns metric definitions, canonical units, supported display units, category presets, configuration validation, unit conversion, and reusable derived calculations. The currently configured unit families include:
+`exercise-tracking.js` is the shared domain module. It contains metric definitions and their canonical units, configuration creation/validation, supported unit conversions, metric-direction metadata, and derived calculations.
 
-| Metric family | Canonical storage | Display units |
-|---|---|---|
-| Weight | kg | kg, lb |
-| Distance | m | m, km, mi |
-| Duration | s | s, min, h |
-| Pace | sec/km | min/km, min/mi |
-| Speed | m/s | km/h, mph |
-| Elevation | m | m, ft |
-| Heart rate | bpm | bpm |
-| Calories | kcal | kcal |
-| Cadence | rpm | rpm |
-| Power | W | W |
+Current conversions include weight (kg/lb), distance (m/km/mi), duration (s/min/h), pace (min/km/min/mi), and speed (km/h/mph). The registry also contains extension points for heart rate, calories, elevation, cadence, and power.
 
-User preferences are saved under `settings.unitPreferences`; weight also remains synchronized with the pre-existing `settings.unit` field. Metric entries store values in canonical units when they are recorded. Display conversions happen at the view boundary, so changing preferences never rewrites historical workout entries.
+Derived values include:
 
-## Workout records and templates
+- Pace and speed from distance plus duration.
+- Strength total volume and Epley estimated one-rep max from completed weighted sets.
+- Total repetitions and best set.
+- Accumulated duration and longest hold.
 
-A workout exercise stores its identity, a point-in-time tracking configuration, and a list of sets/interval entries. Each entry can retain legacy `weight`, `weightUnit`, `reps`, and `completed` fields while new metric values are stored in a generic `metrics` map. This allows old strength workouts and new metric combinations to coexist.
+Calculated values are returned separately from recorded values with `source: "calculated"`. Missing source data does not produce fabricated derived metrics.
 
-Active workout logging renders the recorded primary and optional metrics from the exercise configuration. Users can add/remove sets or entries, mark them complete, and enter supported decimal values. Required metrics are validated before an entry can be marked complete. Optional recorded metrics can be cleared without changing other entries.
+## Storage compatibility
 
-The custom workout builder uses the same metric definitions and configurations. Saved templates retain exercise IDs, tracking configuration snapshots, and per-entry metric values. Editing a template rehydrates its entries; starting it creates a new session with the template's metrics and notes while keeping the session note independent.
+Legacy workout sets continue to use their original `weight`, `weightUnit`, `reps`, and `completed` fields. The loader does not rewrite localStorage during normalization. New optional exercise records may include `trackingConfig`, generic `entries`, or per-set `metrics`; the store validates these optional fields while continuing to accept legacy records that do not contain them.
 
-## Calculated metrics
+The existing weight preference remains in `settings.unit`. New non-weight preferences are initialized under `settings.unitPreferences` (`distance`, `duration`, `pace`, and `speed`). The settings interface for editing these preferences is part of a later implementation stage.
 
-`calculateDerivedMetrics` reads completed entries and returns derived values separately from recorded inputs:
+## Planned remaining stages
 
-- Pace: total elapsed seconds divided by total distance, expressed as seconds per kilometer internally.
-- Speed: total distance divided by total elapsed seconds, expressed as meters per second internally.
-- Strength volume: the sum of canonical weight multiplied by repetitions across completed weighted sets.
-- Estimated one-rep max: the highest available Epley estimate from completed weighted sets with positive weight and reps.
-- Total repetitions and best set: sum and maximum of completed repetition entries.
-- Total duration and longest hold: sum and maximum of completed duration entries.
+1. Dynamic workout logging with metric-specific fields, intervals, set/entry editing, and validation.
+2. Metric-aware exercise history and graph selection, including date ranges and improvement direction.
+3. User-facing unit preference controls and exercise configuration editing, with end-to-end compatibility checks and UI verification.
 
-Missing source data does not produce a derived value. Unit conversion is performed through canonical bases before aggregation.
-
-## Exercise history and analytics
-
-`exercise-analytics.js` adapts new metric maps and legacy records into chronological per-exercise sessions. It keeps raw stored workouts unchanged, produces canonical session values, and creates display values using the current unit preferences. The exercise details view exposes only the metrics enabled in that exercise's tracking configuration.
-
-The metric selector updates the graph, y-axis label, unit, session summaries, and history values. Selected metric preferences are saved under `settings.exerciseMetricSelections`. The shared chart renderer supports point selection, keyboard interaction, date-axis ticks, and the 1W / 1M / 3M / 6M / 1Y / All ranges. Entries without the selected metric remain visible in the history list and can still be opened; they are not fabricated into chart points.
-
-Historical records can be opened, individual entries edited, or entries deleted. Edits and deletions update the stored session and derived analytics on the next view render.
-
-## Local data compatibility and safety
-
-The storage key and local data schema version are unchanged. Loading legacy records does not automatically rewrite the localStorage document. Existing weight/repetition fields remain readable through the analytics adapter and old routine structures remain editable. New optional config and metric fields are validated by `store.js`; invalid configs are not accepted as active overrides. Existing store recovery, backup export, multi-tab conflict handling, and legacy weight migration remain in place.
-
-There is no destructive migration for this feature. Older entries without distance, duration, heart rate, or other new measurements remain visible as historical entries, but the app does not invent those unavailable values.
-
-## Verification
-
-The automated suite covers all five tracking categories and named representative catalog exercises: Barbell Bench Press, Barbell Squat, Barbell Deadlift, Plank, Running, Bicycling, Swimming, push-ups, pull-ups, and Rope Jumping. It also covers unit conversions, pace/speed, strength volume and estimated 1RM, repetitions, duration aggregates, template compatibility, metric-aware history, old localStorage preservation, build output, and service-worker inclusion.
-
-See `RELEASE-REPORT-v0.12.16.md` for the exact final commands and environment limitations.
+The v0.12.13 foundation is not the final adaptive tracking feature. The visible logger, history tables, and graphs still use their prior strength-oriented presentation until those later stages are implemented.

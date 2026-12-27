@@ -1,31 +1,13 @@
-## 0.12.16 — Adaptive tracking correctness and history isolation
-
-- Tightened average pace and speed calculations so every completed interval must provide both distance and duration; partial or mismatched source metrics no longer produce misleading calculated values.
-- Made exercise IDs authoritative when assembling exercise-specific history. Same-name exercise variants no longer merge when both records contain distinct IDs; legacy records without IDs continue to use name matching.
-- Added regression coverage for incomplete/mismatched distance-time intervals and same-name exercise ID separation.
-
-## 0.12.15 — Complete adaptive exercise tracking and analytics
-
-- Connected the exercise-owned tracking configurations to the active workout logger and saved-workout builder. Strength, timed, distance/time, bodyweight, and timed-repetition exercises use reusable metric definitions rather than a fixed Weight + Reps form.
-- Added configurable primary, optional, and required metric roles; supported units; default graph metrics; set/interval support; and per-exercise user overrides. Optional registered metrics such as heart rate, calories, elevation, cadence, and power can be enabled without adding category-specific interfaces.
-- Added exercise-specific chronological history, selectable metrics, current-range best/latest/average summaries, metric-aware entry editing/deletion, and shared line-chart updates with units and improvement-direction labels.
-- Added metric/imperial/custom preferences for weight, distance, duration, pace, speed, and elevation. Values are converted through canonical units for display without rewriting previously stored workout metrics.
-- Added calculations for distance/time pace and speed, strength volume, Epley estimated one-rep max, total repetitions, best set, accumulated duration, and longest hold.
-- Added a one-week filter alongside the existing 1M / 3M / 6M / 1Y / All ranges. The weekly date axis uses daily labels and keeps same-day sessions distinct.
-- Kept legacy weight/repetition records, existing workout templates, notes, instructions, progress-volume history, data recovery, and localStorage key compatible. Legacy entries with missing new metrics remain visible without fabricated values.
-- Added targeted regression tests for the ten named representative exercise cases, conversions/calculations, metric-aware history, saved-template compatibility, legacy localStorage preservation, PWA build output, and UI wiring.
-
-## 0.12.14 — Dynamic exercise logging
-
-- Connected the stored exercise tracking configuration to active workout logging, rendering metric-specific inputs for distance/time, timed, bodyweight, timed-repetition, and strength entries.
-- Preserved the familiar strength set logger and added entry/set completion, add/remove controls, required-field validation, and derived summaries for configured exercises.
-
-## 0.12.13 — Adaptive tracking data foundation
+## 0.12.13 — Adaptive exercise tracking foundation
 
 - Added a reusable metric registry and per-exercise tracking configuration schema for strength, timed, distance/time, bodyweight, and timed-repetition activities.
-- Added explicit tracking configurations for all 887 exercise catalog records, based on structured source metadata and reviewed stable-ID exceptions.
-- Added shared metric conversions and derived calculations, plus localStorage validation for optional tracking configuration and metric maps.
-- Preserved existing workout and routine records without reset or destructive migration.
+- Added explicit tracking configurations for all 887 exercise catalog records, using structured exercise metadata for defaults and stable source IDs for a small number of reviewed exceptions (including Plank, Burpees, Rope Jumping, Mountain Climbers, and Air Bike). Runtime tracking behavior consumes configuration data and does not branch on exercise names.
+- Added shared metric unit conversion for kg/lb, m/km/mi, seconds/minutes/hours, min/km/min/mi, and km/h/mph, plus registry entries for future heart rate, calories, elevation, cadence, and power metrics.
+- Added reusable derived calculations for running/cycling pace and speed, strength training volume and estimated one-rep max, total/best repetitions, and accumulated/longest duration.
+- Carried exercise tracking configurations through library selection, workout creation, and saved workout templates without changing the existing workout logging UI or legacy weight/repetition records.
+- Extended local data validation to preserve and validate optional tracking configurations and generic metric entries. Added default non-weight unit preferences without changing the existing weight preference.
+- Preserved all existing saved localStorage data and legacy record formats; no data reset or destructive migration was introduced.
+- Added dedicated regression coverage for configurations, conversions, derived calculations, compatibility, and storage round-trips.
 
 ## 0.12.12 — Retain Stairmaster, retire Step Mill
 

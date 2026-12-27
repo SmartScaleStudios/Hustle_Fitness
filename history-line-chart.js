@@ -16,7 +16,6 @@ function startOfLocalDay(date) {
 }
 
 function getDateTickGranularity(period, start, end) {
-  if (period === "1w") return "daily";
   if (period === "1m") return "weekly";
   if (period === "3m" || period === "6m") return "monthly";
   if (period === "1y") return "quarterly";
@@ -29,7 +28,7 @@ function getDateTickGranularity(period, start, end) {
 
 function firstDateTick(start, granularity, includeStartBoundary = false) {
   const day = startOfLocalDay(start);
-  if (granularity === "daily" || granularity === "weekly") return day;
+  if (granularity === "weekly") return day;
 
   if (granularity === "monthly") {
     const tick = new Date(day.getFullYear(), day.getMonth(), 1);
@@ -51,8 +50,7 @@ function firstDateTick(start, granularity, includeStartBoundary = false) {
 
 function advanceDateTick(date, granularity) {
   const next = new Date(date);
-  if (granularity === "daily") next.setDate(next.getDate() + 1);
-  else if (granularity === "weekly") next.setDate(next.getDate() + 7);
+  if (granularity === "weekly") next.setDate(next.getDate() + 7);
   else if (granularity === "monthly") next.setMonth(next.getMonth() + 1);
   else if (granularity === "quarterly") next.setMonth(next.getMonth() + 3);
   else next.setFullYear(next.getFullYear() + 1);
@@ -60,7 +58,7 @@ function advanceDateTick(date, granularity) {
 }
 
 function formatAdaptiveDateTick(date, granularity, start, end) {
-  if (granularity === "daily" || granularity === "weekly") {
+  if (granularity === "weekly") {
     return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   }
   if (granularity === "yearly") return String(date.getFullYear());
@@ -113,7 +111,7 @@ function buildAdaptiveDateTicks(dateAxis, chartWidth, plotLeft, plotRight) {
   ticks.forEach(item => {
     if (labelCounts.get(item.label) > 1) {
       item.label = item.date.toLocaleDateString(undefined, {
-        month: "short", day: ["daily", "weekly"].includes(granularity) ? "numeric" : undefined, year: "2-digit"
+        month: "short", day: granularity === "weekly" ? "numeric" : undefined, year: "2-digit"
       });
     }
   });

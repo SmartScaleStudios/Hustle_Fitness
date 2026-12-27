@@ -56,23 +56,6 @@ assert.equal(metadataA.category, "bodyweight");
 assert.equal(createDefaultTrackingConfig({ name: "Weighted Press", category: "strength", equipment: "barbell" }).category, "strength");
 assert.equal(createDefaultTrackingConfig({ name: "A cardio movement", category: "cardio", equipment: "machine" }).category, "distance_time");
 
-// New workout entries now follow each exercise's configuration while legacy
-// strength entries retain the original weight/repetition fields.
-const makeId = (() => { let id = 0; return () => `test-${++id}`; })();
-const runningExercise = createWorkoutExercise(find("Running, Treadmill"), makeId);
-assert.equal(runningExercise.sets.length, 1, "distance/time exercises start with one interval entry");
-assert.deepEqual(Object.keys(runningExercise.sets[0].metrics), ["distance", "duration"]);
-assert.equal(runningExercise.sets[0].metrics.distance.unit, "km");
-assert.equal(runningExercise.sets[0].metrics.duration.unit, "min");
-const plankExercise = createWorkoutExercise(find("Plank"), makeId);
-assert.equal(plankExercise.sets.length, 3, "timed exercises retain multiple set support");
-assert.deepEqual(Object.keys(plankExercise.sets[0].metrics), ["duration"]);
-const benchExercise = createWorkoutExercise(find("Bench Press - Powerlifting"), makeId);
-assert.equal(benchExercise.sets.length, 3);
-assert.equal(benchExercise.sets[0].weight, 0);
-assert.equal(benchExercise.sets[0].reps, 10);
-
-
 const customized = createTrackingConfig("distance_time", { defaultGraphMetric: "speed" });
 assert.equal(isValidTrackingConfig(customized), true);
 assert.deepEqual(getAvailableMetrics(customized), ["distance", "duration", "pace", "speed"]);

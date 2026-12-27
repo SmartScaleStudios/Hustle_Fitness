@@ -1,4 +1,4 @@
-import { getExerciseTrackingConfig, METRIC_DEFINITIONS } from "./exercise-tracking.js";
+import { getExerciseTrackingConfig } from "./exercise-tracking.js";
 
 /**
  * Workout domain operations.
@@ -36,23 +36,14 @@ export function createWorkoutExercise(exercise, idFactory = createId) {
   if (!exercise || typeof exercise.name !== "string" || !exercise.name.trim()) {
     throw new TypeError("A valid exercise with a name is required.");
   }
-  const trackingConfig = getExerciseTrackingConfig(exercise);
-  const initialMetrics = Object.fromEntries(trackingConfig.primaryMetrics.map(metricId => {
-    const unit = metricId === "weight" ? "kg" : metricId === "distance" ? "km" : metricId === "duration" ? "min" : METRIC_DEFINITIONS[metricId]?.canonicalUnit || metricId;
-    const value = metricId === "reps" ? 10 : metricId === "weight" ? 0 : 0;
-    return [metricId, { value, unit, source: "recorded" }];
-  }));
-  const entryCount = trackingConfig.supportsSets ? 3 : 1;
   return {
     id: idFactory(),
-    exerciseId: exercise.exerciseId || exercise.id || null,
     name: exercise.name,
     muscle: exercise.muscle || "General",
-    trackingConfig,
+    trackingConfig: getExerciseTrackingConfig(exercise),
     expanded: true,
-    sets: Array.from({ length: entryCount }, () => ({
-      id: idFactory(), weight: 0, weightUnit: "kg", reps: 10,
-      metrics: structuredClone(initialMetrics), completed: false
+    sets: Array.from({ length: 3 }, () => ({
+      id: idFactory(), weight: 0, weightUnit: "kg", reps: 10, completed: false
     }))
   };
 }
@@ -126,39 +117,22 @@ export function createWorkout(name = "Freestyle workout", exercises = []) {
   return { id: createId(), name, startedAt: now, pausedAt: null, pausedDurationMs: 0, status: "active",
     routineId: null, workoutNotes: "", sessionNote: "",
     exercises: exercises.map((exercise) => {
-      const trackingConfig = getExerciseTrackingConfig(exercise);
-      const sourceEntries = Array.isArray(exercise.setConfigurations) && exercise.setConfigurations.length
-        ? exercise.setConfigurations
-        : Array.isArray(exercise.entries) && exercise.entries.length
-          ? exercise.entries
-          : null;
-      // Preserve a legacy template's explicitly saved entry count even when its
-      // exercise is now configured for intervals rather than traditional sets.
-      const entryCount = Math.max(1, Math.min(30, Number(exercise.sets) || (trackingConfig.supportsSets ? 3 : 1)));
-      const configuredSets = sourceEntries
-        ? sourceEntries.map(set => {
-            const metrics = set.metrics && typeof set.metrics === "object" ? structuredClone(set.metrics) : {};
-            const weight = set.weightUnit === "lb" ? toKilograms(Number(set.weight) || 0, "lb") : Number(set.weight ?? 0);
-            const reps = Number(set.reps ?? 10);
-            if (trackingConfig.primaryMetrics.includes("weight") && !metrics.weight) metrics.weight = { value: weight, unit: "kg", source: "recorded" };
-            if (trackingConfig.primaryMetrics.includes("reps") && !metrics.reps) metrics.reps = { value: reps, unit: "reps", source: "recorded" };
-            return { id: set.id || createId(), weight, weightUnit: "kg", reps,
-              metrics, completed: false };
-          })
-        : Array.from({ length: entryCount }, () => {
-            const metrics = Object.fromEntries(trackingConfig.primaryMetrics.map(metricId => {
-              const units = { weight: "kg", reps: "reps", distance: "m", duration: "s", pace: "sec/km", speed: "m/s" };
-              const value = metricId === "reps" ? Number(exercise.reps ?? 10) : metricId === "weight" ? Number(exercise.weight ?? 0) : 0;
-              return [metricId, { value, unit: units[metricId] || METRIC_DEFINITIONS[metricId]?.canonicalUnit || metricId, source: "recorded" }];
-            }));
-            return { id: createId(), weight: Number(exercise.weight ?? 0), weightUnit: "kg", reps: Number(exercise.reps ?? 10), metrics, completed: false };
-          });
+      const configuredSets = Array.isArray(exercise.setConfigurations) && exercise.setConfigurations.length
+        ? exercise.setConfigurations.map(set => ({
+            id: createId(),
+            weight: set.weightUnit === "lb" ? toKilograms(Number(set.weight) || 0, "lb") : Number(set.weight ?? 0),
+            weightUnit: "kg",
+            reps: Number(set.reps ?? 10),
+            completed: false
+          }))
+        : Array.from({ length: exercise.sets || 3 }, () => ({
+            id: createId(), weight: Number(exercise.weight ?? 0), weightUnit: "kg", reps: exercise.reps ?? 10, completed: false
+          }));
       return {
         id: createId(),
-        exerciseId: exercise.exerciseId || exercise.id || null,
         name: exercise.name,
         muscle: exercise.muscle || "General",
-        trackingConfig,
+        trackingConfig: getExerciseTrackingConfig(exercise),
         sets: configuredSets
       };
     }) };
