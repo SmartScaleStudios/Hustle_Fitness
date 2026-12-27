@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.10 — Persistent workout template notes and independent session notes
+- Kept permanent workout notes on saved custom-workout templates and copied a note snapshot plus template ID into each started session.
+- Added workout-note visibility on saved workout cards and active sessions, plus direct add/edit/clear controls that update the template without changing completed history.
+- Added a distinct Today's Session Notes editor during workouts with debounced autosave, and retained each session's own note on its unique workout session ID.
+- Added workout-history details with the template-note snapshot, exercise/set details, and independently editable/clearable session notes; expanded workout history on demand so older sessions remain accessible.
+- Extended stored workout validation for optional template/session note fields while preserving compatibility with older workout records that do not contain them.
+- Added targeted tests for multiple performances of one routine, session note isolation, template-note snapshots, clear/edit behavior, store reload persistence, and legacy records.
+
 ## 0.12.9 — Restore Exercise Details How To instructions
 - Preserved exercise instruction steps as structured arrays from the catalog through the Exercise Details renderer instead of flattening and reparsing them through an escaped delimiter string.
 - Added one normalization path for catalog arrays and legacy strings, preserving each exercise's own steps and line breaks.

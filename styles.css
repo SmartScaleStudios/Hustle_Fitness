@@ -375,3 +375,45 @@ body.exercise-detail-open{overflow:hidden}
 .exercise-history-line-dates.is-adaptive time{position:absolute;top:0;transform:translateX(-50%);min-width:0;white-space:nowrap;overflow:visible;text-align:center;color:var(--muted);font-size:9px;font-variant-numeric:tabular-nums}
 .exercise-history-line-dates.is-adaptive time.tick-start{transform:translateX(0)}
 .exercise-history-line-dates.is-adaptive time.tick-end{transform:translateX(-100%)}
+
+/* Workout template notes and per-session notes remain visually distinct. */
+.workout-template-note,.workout-note-card,.workout-session-note-card,.history-note-block,.history-session-note-editor{margin-top:14px;padding:14px 15px;border:1px solid rgba(255,255,255,.075);border-radius:14px;background:rgba(255,255,255,.025)}
+.workout-template-note .eyebrow,.workout-note-card .eyebrow,.history-note-block .eyebrow{margin-bottom:5px}
+.workout-template-note p:last-child,.workout-note-card p:last-child,.history-note-block p:last-child{margin-bottom:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#d9dde1;font-size:13px;line-height:1.6}
+.workout-note-card{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:15px 0}
+.workout-note-card>div{min-width:0}
+.workout-note-add{margin:12px 0;padding:5px 0}
+.workout-session-note-card{margin:18px 0 20px;padding:17px}
+.workout-note-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.workout-note-heading h2,.workout-note-heading h3{margin:0 0 4px;font-size:17px}
+.workout-note-heading .eyebrow{margin-bottom:4px}
+.workout-note-heading .muted{margin:0;font-size:11px;line-height:1.45}
+.note-save-status{flex:0 0 auto;color:var(--muted);font-size:10px;text-align:right}
+.workout-session-note-input,.workout-note-editor{display:block;min-height:88px;resize:vertical;font:inherit;line-height:1.5}
+.workout-note-editor{margin-top:7px}
+.workout-history-row>div:first-child{min-width:0}
+.workout-history-actions{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+.workout-history-note-indicator{display:block;color:#f0a1a7!important;margin-top:3px}
+.workout-history-dialog{max-height:min(88vh,850px);overflow-y:auto}
+.workout-history-summary{margin:0 0 12px;color:var(--muted);font-size:12px}
+.history-note-block{margin:12px 0 18px}
+.history-exercises{margin:15px 0}
+.history-exercise{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
+.history-exercise h3{margin:0 0 8px;font-size:14px}
+.history-exercise ul{display:grid;gap:7px;margin:0;padding:0;list-style:none}
+.history-exercise li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:center;color:var(--muted);font-size:11px}
+.history-exercise li strong{color:var(--text);font-size:11px;text-align:left}
+.history-exercise li small{font-size:10px;text-align:right}
+.history-session-note-editor{margin-top:16px}
+.history-note-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.workout-note-dialog-actions{flex-wrap:wrap}
+@media(max-width:650px){
+  .workout-session-note-card{padding:14px}
+  .workout-note-heading{gap:7px}
+  .note-save-status{max-width:110px;font-size:9px}
+  .workout-history-row{align-items:flex-start;padding:13px}
+  .workout-history-actions{gap:8px;flex-direction:column;align-items:flex-end}
+  .history-exercise li{grid-template-columns:48px minmax(0,1fr);gap:5px}
+  .history-exercise li small{grid-column:2;text-align:left}
+  .workout-note-dialog-actions .button{flex:1;padding-inline:9px}
+}

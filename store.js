@@ -50,6 +50,9 @@ function validateWorkout(workout) {
   return isRecord(workout)
     && (workout.id === undefined || typeof workout.id === "string")
     && (workout.name === undefined || typeof workout.name === "string")
+    && (workout.routineId === undefined || workout.routineId === null || typeof workout.routineId === "string")
+    && (workout.workoutNotes === undefined || typeof workout.workoutNotes === "string")
+    && (workout.sessionNote === undefined || typeof workout.sessionNote === "string")
     && Array.isArray(workout.exercises)
     && workout.exercises.every(exercise => isRecord(exercise)
       && (exercise.name === undefined || typeof exercise.name === "string")
@@ -292,6 +295,16 @@ export class AppStore {
   }
 
   async update(mutator) {
+    if (!this.stageUpdate(mutator)) return false;
+    return this.save();
+  }
+
+  /**
+   * Stage a small, immediately-visible state change and mark it dirty without
+   * writing yet. Debounced editors use this so a rerender cannot discard the
+   * latest keystrokes; callers must follow with save() or update().
+   */
+  stageUpdate(mutator) {
     if (this.conflictDetected || this.recoveryRequired) {
       this.#emit("save-error", {
         error: this.storageError || new Error("Resolve the current data warning before making more changes."),
@@ -304,7 +317,7 @@ export class AppStore {
     mutator(draft);
     this.state = draft;
     this.dirty = true;
-    return this.save();
+    return true;
   }
 
   async retrySave() {

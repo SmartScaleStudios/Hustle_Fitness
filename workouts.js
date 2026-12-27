@@ -112,6 +112,7 @@ export const starterExercises = [
 export function createWorkout(name = "Freestyle workout", exercises = []) {
   const now = new Date().toISOString();
   return { id: createId(), name, startedAt: now, pausedAt: null, pausedDurationMs: 0, status: "active",
+    routineId: null, workoutNotes: "", sessionNote: "",
     exercises: exercises.map((exercise) => {
       const configuredSets = Array.isArray(exercise.setConfigurations) && exercise.setConfigurations.length
         ? exercise.setConfigurations.map(set => ({
@@ -127,6 +128,69 @@ export function createWorkout(name = "Freestyle workout", exercises = []) {
       return { id: createId(), name: exercise.name, muscle: exercise.muscle || "General", sets: configuredSets };
     }) };
 }
+
+/** Return the permanent note stored on a saved workout template. */
+export function getWorkoutTemplateNote(routine) {
+  return String(routine?.notes ?? routine?.description ?? "").trim();
+}
+
+/**
+ * Attach the source template and a point-in-time copy of its permanent note to
+ * a newly-created session. Session notes always start empty and remain scoped
+ * to the newly generated session ID.
+ */
+export function attachWorkoutTemplate(workout, routine = null) {
+  if (!workout || typeof workout !== "object" || typeof workout.id !== "string") {
+    throw new TypeError("A valid active workout is required.");
+  }
+  return {
+    ...workout,
+    routineId: typeof routine?.id === "string" ? routine.id : null,
+    workoutNotes: getWorkoutTemplateNote(routine),
+    sessionNote: ""
+  };
+}
+
+/** Update the saved template note and the currently active copy, if linked. */
+export function updateWorkoutTemplateNote(state, routineId, note) {
+  if (!state || !Array.isArray(state.routines) || typeof routineId !== "string") return false;
+  const routine = state.routines.find(item => item.id === routineId);
+  if (!routine) return false;
+  const value = String(note ?? "").trim();
+  routine.notes = value;
+  // Keep the legacy description alias synchronized for older readers.
+  routine.description = value;
+  if (state.activeWorkout?.routineId === routineId) state.activeWorkout.workoutNotes = value;
+  return true;
+}
+
+/** Update the permanent note from an active session, including its template. */
+export function updateActiveWorkoutTemplateNote(state, workoutId, note) {
+  const active = state?.activeWorkout;
+  if (!active || active.id !== workoutId) return false;
+  const value = String(note ?? "").trim();
+  const routine = typeof active.routineId === "string"
+    ? state.routines?.find(item => item.id === active.routineId)
+    : null;
+  if (routine) {
+    routine.notes = value;
+    routine.description = value;
+  }
+  active.workoutNotes = value;
+  return true;
+}
+
+/** Save a note against exactly one active or completed workout session ID. */
+export function updateWorkoutSessionNote(state, sessionId, note) {
+  if (!state || typeof sessionId !== "string" || !sessionId) return false;
+  const session = state.activeWorkout?.id === sessionId
+    ? state.activeWorkout
+    : state.workouts?.find(workout => workout.id === sessionId);
+  if (!session) return false;
+  session.sessionNote = String(note ?? "").trim();
+  return true;
+}
+
 export function elapsedSeconds(workout, now = Date.now()) {
   if (!workout) return 0;
   const start = new Date(workout.startedAt).getTime();

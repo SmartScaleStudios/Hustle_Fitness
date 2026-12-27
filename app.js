@@ -5,7 +5,7 @@ import { normalizeExerciseInstructions } from "./exercise-instructions.js";
 import { bindExerciseDetailTabs } from "./exercise-detail-tabs.js";
 import { renderHistoryLineChart } from "./history-line-chart.js";
 import { getHistoryChartView } from "./history-chart-range.js";
-import { createWorkout, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise, localDateKey, parseLocaleDateKey } from "./workouts.js";
+import { createWorkout, attachWorkoutTemplate, getWorkoutTemplateNote, updateWorkoutTemplateNote, updateActiveWorkoutTemplateNote, updateWorkoutSessionNote, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise, localDateKey, parseLocaleDateKey } from "./workouts.js";
 
 const store = new AppStore();
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -16,6 +16,11 @@ let toastTimer = null;
 let dialogSubmit = null;
 let editingRoutineId = null;
 let routineBuilderDraft = null;
+let workoutHistoryExpanded = false;
+let activeSessionNoteSaveTimer = null;
+let pendingActiveSessionNote = null;
+let historySessionNoteSaveTimer = null;
+let pendingHistorySessionNote = null;
 let goalFilter = "all";
 let libraryContext = "active";
 let libraryReturnRoute = "active";
@@ -134,6 +139,7 @@ updateSaveStatusFromStore();
 function navigate(route) {
   const valid = ["home","workouts","routine-builder","active","library","nutrition","progress","goals","profile"];
   if (!valid.includes(route)) route = "home";
+  if (currentRoute === "active" && route !== "active") void flushActiveSessionNoteSave();
   if (route === "library" && currentRoute !== "routine-builder") {
     libraryContext = "active";
     libraryReturnRoute = currentRoute === "active" ? "active" : "workouts";
@@ -220,12 +226,22 @@ function renderWorkoutLanding() {
   const active = store.state.activeWorkout;
   $("#active-resume").innerHTML = active ? `<div class="list-row"><div><strong>Workout in progress</strong><small>${escapeHTML(active.name)} · ${totalCompletedSets(active)}/${totalSets(active)} sets complete</small></div><button class="button button-primary button-small" data-action="resume-workout">Continue →</button></div>` : "";
   const routines = store.state.routines || [];
-  $("#routine-list").innerHTML = routines.length ? routines.map(routine => `<article class="routine-card routine-saved"><div><span class="tag">CUSTOM WORKOUT</span><h3>${escapeHTML(routine.name)}</h3><p class="muted">${routine.exercises.length} exercises · ${routine.exercises.reduce((n,e)=>n+(Array.isArray(e.setConfigurations)?e.setConfigurations.length:Number(e.sets)||0),0)} planned sets</p><small class="muted">${routine.exercises.map(e=>escapeHTML(e.name)).join(" · ")}</small></div><div class="routine-actions"><button class="button button-primary button-small" data-action="start-routine" data-id="${routine.id}">Start workout</button><button class="link-button" data-action="edit-routine" data-id="${routine.id}">Edit</button><button class="link-button" data-action="delete-routine" data-id="${routine.id}">Delete</button></div></article>`).join("") : empty("You haven't created a custom workout yet. Build your first routine and it will be saved here.");
-  const history = store.state.workouts.slice().sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt)).slice(0,6);
-  $("#history-list").innerHTML = history.length ? history.map(workoutRow).join("") : empty("No completed workouts yet. Start your first session.");
+  $("#routine-list").innerHTML = routines.length ? routines.map(routine => {
+    const workoutNote = getWorkoutTemplateNote(routine);
+    return `<article class="routine-card routine-saved"><div><span class="tag">CUSTOM WORKOUT</span><h3>${escapeHTML(routine.name)}</h3><p class="muted">${routine.exercises.length} exercises · ${routine.exercises.reduce((n,e)=>n+(Array.isArray(e.setConfigurations)?e.setConfigurations.length:Number(e.sets)||0),0)} planned sets</p><small class="muted">${routine.exercises.map(e=>escapeHTML(e.name)).join(" · ")}</small>${workoutNote ? `<div class="workout-template-note"><p class="eyebrow">WORKOUT NOTES</p><p>${escapeHTML(workoutNote)}</p></div>` : ""}</div><div class="routine-actions"><button class="button button-primary button-small" data-action="start-routine" data-id="${escapeHTML(routine.id)}">Start workout</button><button class="link-button" data-action="edit-workout-note" data-id="${escapeHTML(routine.id)}">${workoutNote ? "Edit notes" : "Add notes"}</button><button class="link-button" data-action="edit-routine" data-id="${escapeHTML(routine.id)}">Edit workout</button><button class="link-button" data-action="delete-routine" data-id="${escapeHTML(routine.id)}">Delete</button></div></article>`;
+  }).join("") : empty("You haven't created a custom workout yet. Build your first routine and it will be saved here.");
+  const history = store.state.workouts.slice().sort((a,b)=>new Date(b.completedAt)-new Date(a.completedAt));
+  const visibleHistory = workoutHistoryExpanded ? history : history.slice(0,6);
+  $("#history-list").innerHTML = visibleHistory.length ? visibleHistory.map(workoutRow).join("") : empty("No completed workouts yet. Start your first session.");
+  const historyToggle = $("#workout-history-toggle");
+  if (historyToggle) {
+    historyToggle.hidden = history.length <= 6;
+    historyToggle.textContent = workoutHistoryExpanded ? "Show recent" : `View all (${history.length})`;
+  }
 }
 function workoutRow(workout) {
-  return `<article class="list-row"><div><strong>${escapeHTML(workout.name)}</strong><small>${new Date(workout.completedAt).toLocaleDateString()} · ${workout.exercises.length} exercises · ${workout.completedSets||0} sets</small></div><span class="tag">${fmt(workout.durationSeconds/60)} MIN</span></article>`;
+  const sessionDate = new Date(workout.completedAt || workout.startedAt).toLocaleDateString();
+  return `<article class="list-row workout-history-row"><div><strong>${escapeHTML(workout.name)}</strong><small>${escapeHTML(sessionDate)} · ${workout.exercises.length} exercises · ${workout.completedSets||0} sets</small>${String(workout.sessionNote || "").trim() ? `<small class="workout-history-note-indicator">Session note saved</small>` : ""}</div><div class="workout-history-actions"><span class="tag">${fmt((workout.durationSeconds||0)/60)} MIN</span><button class="link-button" type="button" data-action="view-workout-history" data-id="${escapeHTML(workout.id || "")}" ${workout.id ? "" : "disabled"}>Details</button></div></article>`;
 }
 function empty(message) { return `<div class="empty-state">${escapeHTML(message)}</div>`; }
 function renderActiveWorkout() {
@@ -233,6 +249,12 @@ function renderActiveWorkout() {
   if (!workout) { $("#exercise-list").innerHTML = empty("There is no active workout. Start one from Workouts."); return; }
   $("#session-name").textContent = workout.name;
   $("#session-meta").textContent = `${workout.exercises.length} exercises · ${totalCompletedSets(workout)}/${totalSets(workout)} sets complete`;
+  const workoutNote = String(workout.workoutNotes || "").trim();
+  $("#active-workout-notes").innerHTML = workoutNote
+    ? `<section class="workout-note-card"><div><p class="eyebrow">WORKOUT NOTES</p><p>${escapeHTML(workoutNote)}</p></div><button class="link-button" type="button" data-action="edit-active-workout-note">Edit</button></section>`
+    : `<div class="workout-note-add"><button class="link-button" type="button" data-action="edit-active-workout-note">＋ Add workout note</button></div>`;
+  const sessionNote = $("#active-session-note");
+  if (sessionNote && document.activeElement !== sessionNote) sessionNote.value = String(workout.sessionNote || "");
   $("#exercise-list").innerHTML = workout.exercises.map((exercise,index) => `
     <article class="exercise-card ${exercise.expanded !== false ? "expanded" : ""}" data-exercise="${exercise.id}">
       <button class="exercise-head" data-action="toggle-exercise" data-id="${exercise.id}">
@@ -245,6 +267,159 @@ function renderActiveWorkout() {
     </article>`).join("");
   renderElapsed();
 }
+
+function openWorkoutNoteEditor({ routineId = null, workoutId = null } = {}) {
+  const dialog = $("#workout-note-dialog");
+  const field = $("#workout-note-editor-value");
+  if (!dialog || !field) return;
+  const routine = routineId ? store.state.routines.find(item => item.id === routineId) : null;
+  const active = workoutId ? store.state.activeWorkout : null;
+  if (routineId && !routine) {
+    showToast("That saved workout is no longer available.");
+    return;
+  }
+  if (workoutId && active?.id !== workoutId) {
+    showToast("That active workout is no longer available.");
+    return;
+  }
+  dialog.dataset.targetRoutineId = routine?.id || "";
+  dialog.dataset.targetWorkoutId = active?.id || "";
+  $("#workout-note-dialog-title").textContent = routine ? `${routine.name} notes` : "Workout Notes";
+  field.value = routine ? getWorkoutTemplateNote(routine) : String(active?.workoutNotes || "");
+  dialog.showModal();
+  field.focus();
+}
+
+async function saveWorkoutNote(clear = false) {
+  const dialog = $("#workout-note-dialog");
+  const field = $("#workout-note-editor-value");
+  const routineId = dialog?.dataset.targetRoutineId || null;
+  const workoutId = dialog?.dataset.targetWorkoutId || null;
+  if (!routineId && !workoutId) return false;
+  const note = clear ? "" : String(field?.value || "").slice(0, 1200).trim();
+  const saved = await store.update(state => {
+    if (routineId) {
+      if (!updateWorkoutTemplateNote(state, routineId, note) && workoutId) {
+        updateActiveWorkoutTemplateNote(state, workoutId, note);
+      }
+    } else {
+      updateActiveWorkoutTemplateNote(state, workoutId, note);
+    }
+  });
+  if (!saved) {
+    showToast(saveFailureMessage("Workout note"));
+    return false;
+  }
+  dialog.close();
+  if (currentRoute === "workouts") renderWorkoutLanding();
+  if (currentRoute === "active") renderActiveWorkout();
+  showToast(clear ? "Workout note cleared." : "Workout note saved.");
+  return true;
+}
+
+function queueActiveSessionNoteSave(note) {
+  const workoutId = store.state.activeWorkout?.id;
+  if (!workoutId) return;
+  const value = String(note ?? "").slice(0, 1200);
+  const staged = store.stageUpdate(state => updateWorkoutSessionNote(state, workoutId, value));
+  if (!staged) {
+    $("#active-session-note-status").textContent = "Could not save — resolve the data warning";
+    return;
+  }
+  pendingActiveSessionNote = { workoutId, note: value };
+  clearTimeout(activeSessionNoteSaveTimer);
+  const status = $("#active-session-note-status");
+  if (status) status.textContent = "Saving…";
+  activeSessionNoteSaveTimer = setTimeout(() => { void flushActiveSessionNoteSave(); }, 400);
+}
+
+async function flushActiveSessionNoteSave() {
+  clearTimeout(activeSessionNoteSaveTimer);
+  activeSessionNoteSaveTimer = null;
+  const pending = pendingActiveSessionNote;
+  pendingActiveSessionNote = null;
+  if (!pending) return true;
+  const saved = store.state.activeWorkout?.id === pending.workoutId ? await store.save() : true;
+  const status = $("#active-session-note-status");
+  if (status) status.textContent = saved ? "Saved automatically" : "Could not save — changes remain in this tab";
+  if (!saved) showToast(saveFailureMessage("Session note"));
+  return saved;
+}
+
+function openWorkoutHistoryDetails(workoutId) {
+  const workout = store.state.workouts.find(item => item.id === workoutId);
+  if (!workout) {
+    showToast("That workout history entry could not be found.");
+    return;
+  }
+  const dialog = $("#workout-history-dialog");
+  if (!dialog) return;
+  clearTimeout(historySessionNoteSaveTimer);
+  pendingHistorySessionNote = null;
+  dialog.dataset.workoutId = workout.id;
+  $("#workout-history-dialog-title").textContent = workout.name || "Workout details";
+  const completedAt = new Date(workout.completedAt || workout.startedAt);
+  const summary = `${completedAt.toLocaleDateString(undefined, { dateStyle: "long" })} · ${workout.exercises.length} exercises · ${workout.completedSets || 0} completed sets · ${fmt((workout.durationSeconds || 0) / 60)} min`;
+  const workoutNote = String(workout.workoutNotes || "").trim();
+  const exerciseDetails = workout.exercises.map(exercise => {
+    const sets = exercise.sets.map((set, index) => {
+      const weight = formatWeight(displayRecordWeight(set.weight, set.weightUnit));
+      return `<li><span>Set ${index + 1}</span><strong>${escapeHTML(weight)} ${escapeHTML(currentWeightUnit())} × ${escapeHTML(set.reps)} reps</strong><small>${set.completed ? "Completed" : "Not completed"}</small></li>`;
+    }).join("");
+    return `<article class="history-exercise"><h3>${escapeHTML(exercise.name)}</h3><ul>${sets}</ul></article>`;
+  }).join("");
+  $("#workout-history-dialog-content").innerHTML = `
+    <p class="workout-history-summary">${escapeHTML(summary)}</p>
+    ${workoutNote ? `<section class="history-note-block"><p class="eyebrow">WORKOUT NOTES</p><p>${escapeHTML(workoutNote)}</p></section>` : ""}
+    <section class="history-exercises"><p class="eyebrow">WORKOUT DETAILS</p>${exerciseDetails}</section>`;
+  const field = $("#history-session-note");
+  field.value = String(workout.sessionNote || "");
+  $("#history-session-note-status").textContent = "Saved automatically";
+  dialog.showModal();
+}
+
+function queueHistorySessionNoteSave(note) {
+  const workoutId = $("#workout-history-dialog")?.dataset.workoutId;
+  if (!workoutId) return;
+  const value = String(note ?? "").slice(0, 1200);
+  const staged = store.stageUpdate(state => updateWorkoutSessionNote(state, workoutId, value));
+  if (!staged) {
+    $("#history-session-note-status").textContent = "Could not save — resolve the data warning";
+    return;
+  }
+  pendingHistorySessionNote = { workoutId, note: value };
+  clearTimeout(historySessionNoteSaveTimer);
+  $("#history-session-note-status").textContent = "Saving…";
+  historySessionNoteSaveTimer = setTimeout(() => { void flushHistorySessionNoteSave(); }, 400);
+}
+
+async function flushHistorySessionNoteSave() {
+  clearTimeout(historySessionNoteSaveTimer);
+  historySessionNoteSaveTimer = null;
+  const pending = pendingHistorySessionNote;
+  pendingHistorySessionNote = null;
+  if (!pending) return true;
+  const saved = store.state.workouts.some(workout => workout.id === pending.workoutId) ? await store.save() : true;
+  const status = $("#history-session-note-status");
+  if (status) status.textContent = saved ? "Saved automatically" : "Could not save — changes remain in this tab";
+  if (!saved) showToast(saveFailureMessage("Session note"));
+  else {
+    if (currentRoute === "workouts") renderWorkoutLanding();
+    if (currentRoute === "progress") renderProgress();
+  }
+  return saved;
+}
+
+async function closeWorkoutHistoryDetails() {
+  await flushHistorySessionNoteSave();
+  const dialog = $("#workout-history-dialog");
+  if (dialog?.open) dialog.close();
+}
+
+$("#workout-history-dialog")?.addEventListener("cancel", event => {
+  event.preventDefault();
+  void closeWorkoutHistoryDetails();
+});
 function renderExerciseLibrary() {
   const backButton = $("#library-back-button");
   if (backButton) {
@@ -671,7 +846,7 @@ async function startWorkout(starter=false, routine=null) {
   const source = routine
     ? routine.exercises.map(ex => ({ ...ex, weight: ex.weightUnit === "kg" ? Number(ex.weight) : toKilograms(Number(ex.weight) || 0, ex.weightUnit === "lb" ? "lb" : currentWeightUnit()) }))
     : (starter ? starterExercises.map(ex => ({ ...ex, weight: toKilograms(ex.weight, "lb") })) : []);
-  const workout=createWorkout(routine?.name || (starter?"Strength foundation":"Freestyle workout"),source);
+  const workout=attachWorkoutTemplate(createWorkout(routine?.name || (starter?"Strength foundation":"Freestyle workout"),source), routine);
   const saved = await store.update(s=>{s.activeWorkout=workout;});
   navigate("active");
   showToast(saved ? "Workout started and saved." : saveFailureMessage("Workout"));
@@ -806,6 +981,7 @@ async function saveRoutineBuilder() {
     const index = state.routines.findIndex(item => item.id === record.id);
     if (index >= 0) state.routines[index] = record;
     else state.routines.unshift(record);
+    if (state.activeWorkout?.routineId === record.id) state.activeWorkout.workoutNotes = record.notes;
   });
   routineBuilderDraft = null;
   editingRoutineId = null;
@@ -870,6 +1046,7 @@ function addGoal(existing=null) {
   if(existing){const form=$("#dialog-fields");for(const [key,value] of Object.entries(existing)){const input=form.querySelector(`[name="${key}"]`);if(input)input.value=value??"";}}
 }
 async function finishWorkout() {
+  await flushActiveSessionNoteSave();
   const w=store.state.activeWorkout;if(!w)return;
   if(totalCompletedSets(w)===0&&!confirm("No sets are marked complete. Finish this workout anyway?"))return;
   if(totalCompletedSets(w)<totalSets(w)&&!confirm("Some sets are incomplete. Finish this workout anyway? Incomplete sets will remain incomplete."))return;
@@ -918,6 +1095,27 @@ document.addEventListener("click",async event=>{
   const {action:kind,id,exerciseId,setId}=action.dataset;
   if(kind==="builder-cancel") { cancelRoutineBuilder(); return; }
   if(kind==="builder-save") { await saveRoutineBuilder(); return; }
+  if(kind==="edit-workout-note") { openWorkoutNoteEditor({ routineId: id }); return; }
+  if(kind==="edit-active-workout-note") {
+    const active = store.state.activeWorkout;
+    if (active) openWorkoutNoteEditor({ routineId: active.routineId || null, workoutId: active.id });
+    return;
+  }
+  if(kind==="save-workout-note") { await saveWorkoutNote(false); return; }
+  if(kind==="clear-workout-note") { await saveWorkoutNote(true); return; }
+  if(kind==="cancel-workout-note") { $("#workout-note-dialog")?.close(); return; }
+  if(kind==="view-workout-history") { openWorkoutHistoryDetails(id); return; }
+  if(kind==="clear-history-session-note") {
+    const field = $("#history-session-note");
+    if (field) {
+      field.value = "";
+      queueHistorySessionNoteSave("");
+      await flushHistorySessionNoteSave();
+    }
+    return;
+  }
+  if(kind==="close-workout-history") { await closeWorkoutHistoryDetails(); return; }
+  if(kind==="toggle-workout-history") { workoutHistoryExpanded = !workoutHistoryExpanded; renderWorkoutLanding(); return; }
   if(kind==="builder-add-exercise") {
     libraryContext = "routine";
     libraryReturnRoute = "routine-builder";
@@ -983,7 +1181,7 @@ document.addEventListener("click",async event=>{
   if(kind==="add-goal")addGoal();
   if(kind==="edit-goal"){const goal=store.state.goals.find(g=>g.id===id);if(goal)addGoal(goal);}
   if(kind==="finish-workout")await finishWorkout();
-  if(kind==="discard-workout"&&confirm("Are you sure you want to discard this workout?")){const saved=await store.update(s=>s.activeWorkout=null);navigate("workouts");showToast(saved?"Workout discarded.":saveFailureMessage("Workout discard"));}
+  if(kind==="discard-workout"&&confirm("Are you sure you want to discard this workout?")){await flushActiveSessionNoteSave();const saved=await store.update(s=>s.activeWorkout=null);navigate("workouts");showToast(saved?"Workout discarded.":saveFailureMessage("Workout discard"));}
   if(kind==="toggle-exercise"){await store.update(s=>s.activeWorkout.exercises.forEach(ex=>ex.expanded=ex.id===id?!ex.expanded:false));renderActiveWorkout();}
   if(kind==="add-set"){await store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);const last=ex.sets.at(-1);const weight=last?toKilograms(Number(last.weight)||0,last.weightUnit==="kg"?"kg":last.weightUnit==="lb"?"lb":currentWeightUnit()):0;ex.sets.push({id:createId(),weight,weightUnit:"kg",reps:last?.reps||10,completed:false});});renderActiveWorkout();}
   if(kind==="remove-set"){await store.update(s=>{const ex=s.activeWorkout.exercises.find(e=>e.id===exerciseId);ex.sets=ex.sets.filter(set=>set.id!==setId);});renderActiveWorkout();}
@@ -999,6 +1197,14 @@ document.addEventListener("click",async event=>{
 });
 document.addEventListener("input", event => {
   const target = event.target;
+  if (target.id === "active-session-note") {
+    queueActiveSessionNoteSave(target.value);
+    return;
+  }
+  if (target.id === "history-session-note") {
+    queueHistorySessionNoteSave(target.value);
+    return;
+  }
   const builderField = target.dataset.builderField;
   if (!routineBuilderDraft) return;
   if (target.id === "routine-builder-name") {
@@ -1028,6 +1234,16 @@ document.addEventListener("input", event => {
 });
 
 document.addEventListener("change",async event=>{
+  if (event.target.id === "active-session-note") {
+    queueActiveSessionNoteSave(event.target.value);
+    await flushActiveSessionNoteSave();
+    return;
+  }
+  if (event.target.id === "history-session-note") {
+    queueHistorySessionNoteSave(event.target.value);
+    await flushHistorySessionNoteSave();
+    return;
+  }
   const field=event.target.dataset.field;if(field){
     const {exerciseId,setId}=event.target.dataset;
     const number=Number(event.target.value);if(!Number.isFinite(number)||number<0){showToast("Enter a valid non-negative number.");renderActiveWorkout();return;}
@@ -1038,8 +1254,28 @@ document.addEventListener("change",async event=>{
   if(event.target.id==="unit-setting"){if(store.requiresWeightMigration){event.target.value=currentWeightUnit();showToast("Confirm the original units of existing weights before switching units.");return;}const saved=await store.update(s=>s.settings.unit=event.target.value);if(!saved)showToast("Unit preference could not be saved.");renderActiveWorkout();}
 });
 window.addEventListener("hashchange",()=>navigate(location.hash.slice(1)||"home"));
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")void store.save();});
-window.addEventListener("beforeunload",()=>{void store.save();});
+document.addEventListener("visibilitychange", async () => {
+  if (document.visibilityState !== "hidden") return;
+  await flushActiveSessionNoteSave();
+  await flushHistorySessionNoteSave();
+  await store.save();
+});
+window.addEventListener("beforeunload",()=>{
+  // Flush any last keystrokes into the in-memory document before the existing
+  // final store save is queued by the browser's unload lifecycle.
+  clearTimeout(activeSessionNoteSaveTimer);
+  clearTimeout(historySessionNoteSaveTimer);
+  if (pendingActiveSessionNote && store.state.activeWorkout?.id === pendingActiveSessionNote.workoutId) {
+    store.state.activeWorkout.sessionNote = String(pendingActiveSessionNote.note).trim();
+    store.dirty = true;
+  }
+  if (pendingHistorySessionNote) {
+    if (updateWorkoutSessionNote(store.state, pendingHistorySessionNote.workoutId, pendingHistorySessionNote.note)) store.dirty = true;
+  }
+  pendingActiveSessionNote = null;
+  pendingHistorySessionNote = null;
+  void store.save();
+});
 
 // PWA updates: the service worker is deliberately served from the repository root.
 // This keeps its scope correct for both direct GitHub Pages publishing and the CI build.

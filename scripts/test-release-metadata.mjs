@@ -20,7 +20,7 @@ const [version, packageJson, lockJson, indexHtml, serviceWorker, readme, formatt
   readFile(new URL("../dist/exercise-detail-tabs.js", import.meta.url), "utf8")
 ]);
 
-const expected = "0.12.9"
+const expected = "0.12.10"
 assert.equal(version.trim(), expected, "VERSION must match the release");
 assert.equal(packageJson.version, expected, "package.json must match the release");
 assert.equal(lockJson.version, expected, "package-lock.json must match the release");
@@ -41,7 +41,7 @@ assert.match(instructionsModule, /export function normalizeExerciseInstructions/
 assert.ok(distInstructionsModule.length > 0, "production build must include exercise instruction normalization");
 assert.match(tabsModule, /export function bindExerciseDetailTabs/);
 assert.ok(distTabsModule.length > 0, "production build must include local exercise detail tabs");
-assert.match(indexHtml, /<strong>0\.12\.9<\/strong>/, "the root app must display the current release version");
+assert.match(indexHtml, /<strong>0\.12\.10<\/strong>/, "the root app must display the current release version");
 assert.match(await readFile(new URL("../dist/app.js", import.meta.url), "utf8"), /exercise-formatting\.js/, "the production app must import the formatting module");
 assert.match(await readFile(new URL("../dist/app.js", import.meta.url), "utf8"), /history-line-chart\.js/, "the production app must import the shared line chart module");
 assert.match(await readFile(new URL("../dist/app.js", import.meta.url), "utf8"), /history-chart-range\.js/, "the production app must import the shared relative-date range module");

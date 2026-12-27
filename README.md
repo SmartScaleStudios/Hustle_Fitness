@@ -1,11 +1,12 @@
-# Hustle Fitness — PWA v0.12.9
+# Hustle Fitness — PWA v0.12.10
 
 A mobile-first fitness Progressive Web App built with HTML, CSS, vanilla JavaScript modules, browser storage, and a static exercise catalog. This release consolidates the audited remediation batches while keeping the current dependency-free architecture.
 
 ## Included application areas
 
 - Home dashboard and navigation.
-- Workout sessions, starter workout, and a dedicated custom-workout builder with workout notes, library search, multiple exercise cards, reorder controls, per-set reps/weights, editing, and local workout history.
+- Workout sessions, starter workout, and a dedicated custom-workout builder with permanent template-level workout notes, per-session notes with autosave, library search, multiple exercise cards, reorder controls, per-set reps/weights, editing, and local workout history. Workout notes repeat with each template performance; each session note stays attached only to its own workout-session ID.
+- Workout history details for individual completed sessions, including the workout-note snapshot, exercise/set details, and the ability to edit or clear that session's note independently. The Workouts screen can expand beyond the six most recent sessions to access older history entries.
 - Exercise Library with 872 structurally complete candidate records (887 imported source records), lazy catalog loading, search, filters, paginated results, full-card tap targets, exercise details, and source-backed How To instructions.
 - Individual exercise history and the Progress dashboard use one shared responsive line-chart renderer, ensuring consistent SVG layout, point markers, hit targets, selected states, session details, and keyboard/touch interactions. Both charts use the same relative-date range calculation and adaptive calendar ticks (weekly for 1M, monthly for 3M/6M, quarterly for 1Y, and history-length-based monthly/quarterly/yearly ticks for All). Each chart retains its own metric (exercise top weight or overall training volume) and timeframe filters.
 - Food journal with decimal macro values and locale-independent local date keys. Unambiguous legacy date values are migrated while their original strings are retained.
@@ -17,7 +18,7 @@ The ZIP contains the complete source project, exercise data and provenance, docu
 
 ## Publish to your existing GitHub repository
 
-1. Extract this ZIP and open the `Hustle-Fitness-v0.12.9` folder.
+1. Extract this ZIP and open the `Hustle-Fitness-v0.12.10` folder.
 2. Upload the **contents inside that folder** to the root of your existing `Hustle_Fitness` repository, replacing files with the same names. Do not upload the outer folder as a nested directory.
 3. Preserve the included `.github/workflows/deploy.yml`. If your upload method omits hidden folders, keep the existing repository workflow or add the included workflow through GitHub's repository editor.
 4. In GitHub, set Pages to use **GitHub Actions** as its deployment source.
@@ -27,7 +28,7 @@ The workflow actions are pinned to reviewed full commit SHAs. The visible `deplo
 
 ## Verify the deployment
 
-After the Pages workflow succeeds, confirm the app displays **0.12.9** and these resources load:
+After the Pages workflow succeeds, confirm the app displays **0.12.10** and these resources load:
 
 - `https://smartscalestudios.github.io/Hustle_Fitness/`
 - `https://smartscalestudios.github.io/Hustle_Fitness/service-worker.js`
