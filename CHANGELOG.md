@@ -1,3 +1,10 @@
+## 0.12.19 — Optional exercise input fields and independent completion
+
+- Made active workout entry completion depend only on the user's completion checkbox, not on whether configured metrics are present or positive.
+- Preserved all recorded metric values when an entry is marked complete or incomplete, including zero values and partially filled metric combinations.
+- Added a reusable workout-domain completion toggle and regression tests covering strength, distance/time, weight/duration, reps/duration, partial, zero-valued, and empty entries.
+- Left exercise configurations, workout/template creation validation, input types, data schemas, and progress calculations unchanged.
+
 ## 0.12.18 — Leaner project package
 
 - Removed the generated `dist/` output from the source ZIP because it duplicates the app modules and exercise data and is recreated by `npm run build` and GitHub Actions.

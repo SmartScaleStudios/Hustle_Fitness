@@ -133,6 +133,19 @@ export function hasLegacySetValues(exercise) {
   return !sets.length && (exercise?.weight !== undefined || exercise?.reps !== undefined);
 }
 
+/**
+ * Toggle an exercise entry's completion state without validating or changing
+ * its recorded metrics. Completion is an explicit user decision; metric values
+ * (including zero or absent values) remain independent data.
+ */
+export function toggleSetCompletion(set) {
+  if (!set || typeof set !== "object" || Array.isArray(set)) {
+    throw new TypeError("A workout set entry is required.");
+  }
+  set.completed = set.completed !== true;
+  return set.completed;
+}
+
 export function createWorkout(name = "Freestyle workout", exercises = []) {
   const now = new Date().toISOString();
   return { id: createId(), name, startedAt: now, pausedAt: null, pausedDurationMs: 0, status: "active",
