@@ -252,6 +252,15 @@ export function renderHistoryLineChart(target, {
     return rows.map(row => `<div><span>${escapeHTML(row.label)}</span><strong>${escapeHTML(row.value)}</strong></div>`).join("");
   };
 
+  const updateIndicatorPosition = session => {
+    if (!session) return;
+    const indicator = svg?.querySelector("[data-line-indicator]");
+    const selectedPoint = points.find(point => String(point.session.id) === String(session.id));
+    if (!indicator || !selectedPoint) return;
+    indicator.setAttribute("x1", String(selectedPoint.x));
+    indicator.setAttribute("x2", String(selectedPoint.x));
+  };
+
   const updateLocalSelection = session => {
     if (!session) return;
     activeSession = session;
@@ -269,12 +278,7 @@ export function renderHistoryLineChart(target, {
       marker.classList.toggle("selected", isSelected);
       marker.setAttribute("r", isSelected ? "6" : "4.5");
     });
-    const indicator = svg?.querySelector("[data-line-indicator]");
-    const selectedPoint = points.find(point => String(point.session.id) === selectedId);
-    if (indicator && selectedPoint) {
-      indicator.setAttribute("x1", String(selectedPoint.x));
-      indicator.setAttribute("x2", String(selectedPoint.x));
-    }
+    updateIndicatorPosition(session);
     if (selectedDetailsElement) selectedDetailsElement.innerHTML = renderDetailRows(session);
   };
 
@@ -299,6 +303,11 @@ export function renderHistoryLineChart(target, {
       startY: event.clientY,
       didDrag: false
     };
+    // Position the guide from this pointer-down immediately. Otherwise the first
+    // frame can briefly show the previously selected point's X position until a
+    // drag event arrives. Selection itself remains committed by the normal click
+    // handler on tap, or by the drag handler once horizontal movement begins.
+    updateIndicatorPosition(point.session);
     // The guide is a temporary interaction aid: show it only while a pointer is
     // held over the plot. The selected marker and detail card remain persistent.
     svg?.querySelector("[data-line-indicator]")?.setAttribute("visibility", "visible");

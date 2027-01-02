@@ -160,11 +160,14 @@ const pointerEvent = (pointerId, clientX, clientY, target) => ({
 const svg = target.svg;
 svg.dispatch("pointerdown", pointerEvent(7, 200, 70, svg));
 assert.equal(svg.indicator.attributes.visibility, "visible", "pressing inside the chart should show the vertical guide");
+assert.equal(svg.indicator.attributes.x1, String(target.points[0].x), "the guide must immediately align with the nearest point under the initial press, before any drag movement");
+assert.equal(svg.indicator.attributes.x2, String(target.points[0].x), "both guide endpoints must use the initial press point");
 assert.equal(selectedIds.length, 2, "pointerdown alone should not commit a selection");
 svg.dispatch("pointermove", pointerEvent(7, 760, 70, svg));
 assert.equal(target.points[2].attributes["aria-pressed"], "true", "dragging should highlight the nearest point before release");
 assert.equal(target.visuals[2].selected, true, "the selected marker should receive its visual highlight during dragging");
-assert.equal(svg.indicator.attributes.x1, String(target.points[2].x), "the vertical indicator should track the selected dot");
+assert.equal(svg.indicator.attributes.x1, String(target.points[2].x), "the vertical indicator should track the selected dot during drag");
+assert.equal(svg.indicator.attributes.x2, String(target.points[2].x), "the vertical indicator should remain aligned at both endpoints during drag");
 assert.match(target.details.innerHTML, /180 lb/, "the displayed metric details should update continuously during drag");
 svg.dispatch("pointerup", pointerEvent(7, 760, 70, svg));
 // A tap (without horizontal movement) must not leave the temporary guide visible.
@@ -183,6 +186,25 @@ tapTarget.svg.dispatch("pointerdown", tapEvent);
 assert.equal(tapTarget.svg.indicator.attributes.visibility, "visible", "a pressed pointer should temporarily show the guide");
 tapTarget.svg.dispatch("pointerup", tapEvent);
 assert.equal(tapTarget.svg.indicator.attributes.visibility, "hidden", "a tap release must hide the guide");
+
+const directPointTarget = new FakeTarget(832);
+renderHistoryLineChart(directPointTarget, {
+  sessions,
+  selectedSessionId: "session-1",
+  axisTitle: "Weight (lb)",
+  ariaLabel: "Direct point press positioning",
+  pointDescription: session => `${session.chartValue} lb`,
+  selectedDetails: session => [{ label: "WEIGHT", value: `${session.chartValue} lb` }],
+  onSelect: () => {}
+});
+const secondPoint = directPointTarget.points[1];
+directPointTarget.svg.dispatch("pointerdown", {
+  pointerId: 12, pointerType: "touch", isPrimary: true, button: 0,
+  clientX: secondPoint.x, clientY: secondPoint.y, target: secondPoint
+});
+assert.equal(directPointTarget.svg.indicator.attributes.visibility, "visible", "pressing a non-selected data point should immediately show the guide");
+assert.equal(directPointTarget.svg.indicator.attributes.x1, String(secondPoint.x), "pressing directly on a dot should place the guide on that dot immediately");
+assert.equal(directPointTarget.svg.indicator.attributes.x2, String(secondPoint.x), "the full guide should align with a directly pressed dot");
 
 assert.deepEqual(selectedIds, ["session-1", "session-3", "session-3"], "the last dragged point should be committed once on release");
 assert.equal(target.points[2].attributes["aria-pressed"], "true", "the selected point should remain highlighted after release");

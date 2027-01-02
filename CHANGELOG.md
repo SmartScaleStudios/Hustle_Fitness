@@ -1,3 +1,9 @@
+## 0.12.23 — Align chart guide with initial pointer press
+
+- Position the temporary vertical progression-chart guide at the nearest data point immediately on pointer-down, before any drag movement occurs.
+- Keep tap selection, touch/mouse dragging, post-release guide hiding, selected-point details, and chart calculations unchanged.
+- Add regression coverage for an initial press near the first point and a direct press on a non-selected point.
+
 ## 0.12.22 — Hide inactive progression chart guide
 
 - The shared progression chart's vertical dotted guide now starts hidden and appears only while a pointer is held down over the plot.
