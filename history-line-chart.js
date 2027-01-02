@@ -218,14 +218,16 @@ export function renderHistoryLineChart(target, {
           <span>0</span>
         </div>
         <svg class="exercise-history-line-svg" viewBox="0 0 ${chartWidth} ${chartHeight}" role="group" aria-label="${escapeHTML(ariaLabel)}">
+          <rect class="exercise-history-line-interaction-surface" x="${plotLeft}" y="${plotTop}" width="${plotRight - plotLeft}" height="${plotBottom - plotTop}"/>
           <line x1="${plotLeft}" y1="${plotTop}" x2="${plotRight}" y2="${plotTop}" class="exercise-history-line-grid"/>
           <line x1="${plotLeft}" y1="${(plotTop + plotBottom) / 2}" x2="${plotRight}" y2="${(plotTop + plotBottom) / 2}" class="exercise-history-line-grid"/>
           <line x1="${plotLeft}" y1="${plotBottom}" x2="${plotRight}" y2="${plotBottom}" class="exercise-history-line-grid"/>
+          <line class="exercise-history-line-indicator" data-line-indicator x1="${selected.x}" y1="${plotTop}" x2="${selected.x}" y2="${plotBottom}" aria-hidden="true"/>
           <path d="${linePath}" class="exercise-history-line-path"/>
           ${points.map(({ session, x, y }) => {
             const isSelected = String(session.id) === String(selected.id);
             const description = pointDescription(session, fullDate, formatValue);
-            return `<circle class="exercise-history-line-point" cx="${x}" cy="${y}" r="13" data-line-session-id="${escapeHTML(session.id)}" role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${escapeHTML(description)}"><title>${escapeHTML(description)}</title></circle><circle class="exercise-history-line-point-visual ${isSelected ? "selected" : ""}" cx="${x}" cy="${y}" r="${isSelected ? 6 : 4.5}" aria-hidden="true"/>`;
+            return `<circle class="exercise-history-line-point" cx="${x}" cy="${y}" r="13" data-chart-x="${x}" data-line-session-id="${escapeHTML(session.id)}" role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${escapeHTML(description)}"><title>${escapeHTML(description)}</title></circle><circle class="exercise-history-line-point-visual ${isSelected ? "selected" : ""}" data-line-point-visual-id="${escapeHTML(session.id)}" cx="${x}" cy="${y}" r="${isSelected ? 6 : 4.5}" aria-hidden="true"/>`;
           }).join("")}
         </svg>
         ${dateLabelsMarkup}
@@ -236,7 +238,121 @@ export function renderHistoryLineChart(target, {
       ${detailRows.map(row => `<div><span>${escapeHTML(row.label)}</span><strong>${escapeHTML(row.value)}</strong></div>`).join("")}
     </div>`;
 
+  // Update selection in-place while dragging. Calling onSelect for every move would
+  // rebuild the SVG and interrupt pointer capture, so the app callback is committed
+  // once when the gesture ends.
+  const svg = target.querySelector(".exercise-history-line-svg");
+  const selectedDetailsElement = target.querySelector(".exercise-history-selected");
+  let activeSession = selected;
+  let suppressNextPointerClick = false;
+  let activePointer = null;
+
+  const renderDetailRows = session => {
+    const rows = typeof selectedDetails === "function" ? selectedDetails(session) : [];
+    return rows.map(row => `<div><span>${escapeHTML(row.label)}</span><strong>${escapeHTML(row.value)}</strong></div>`).join("");
+  };
+
+  const updateLocalSelection = session => {
+    if (!session) return;
+    activeSession = session;
+    const selectedId = String(session.id);
+    svg?.querySelectorAll("[data-line-session-id]").forEach(point => {
+      const isSelected = String(point.dataset.lineSessionId) === selectedId;
+      point.setAttribute("aria-pressed", String(isSelected));
+      const description = pointDescription(sessionById.get(String(point.dataset.lineSessionId)), fullDate, formatValue);
+      point.setAttribute("aria-label", description);
+      const title = point.querySelector("title");
+      if (title) title.textContent = description;
+    });
+    svg?.querySelectorAll("[data-line-point-visual-id]").forEach(marker => {
+      const isSelected = String(marker.dataset.linePointVisualId) === selectedId;
+      marker.classList.toggle("selected", isSelected);
+      marker.setAttribute("r", isSelected ? "6" : "4.5");
+    });
+    const indicator = svg?.querySelector("[data-line-indicator]");
+    const selectedPoint = points.find(point => String(point.session.id) === selectedId);
+    if (indicator && selectedPoint) {
+      indicator.setAttribute("x1", String(selectedPoint.x));
+      indicator.setAttribute("x2", String(selectedPoint.x));
+    }
+    if (selectedDetailsElement) selectedDetailsElement.innerHTML = renderDetailRows(session);
+  };
+
+  const pointForPointer = (event, allowOutsideY = false) => {
+    const rect = svg?.getBoundingClientRect?.();
+    if (!rect || !rect.width || !rect.height) return null;
+    const chartX = ((event.clientX - rect.left) / rect.width) * chartWidth;
+    const chartY = ((event.clientY - rect.top) / rect.height) * chartHeight;
+    if (!allowOutsideY && (chartX < plotLeft || chartX > plotRight || chartY < plotTop || chartY > plotBottom)) return null;
+    const clampedX = Math.max(plotLeft, Math.min(plotRight, chartX));
+    return points.reduce((nearest, point) =>
+      !nearest || Math.abs(point.x - clampedX) < Math.abs(nearest.x - clampedX) ? point : nearest, null);
+  };
+
+  const beginPointer = event => {
+    if (event.isPrimary === false || (event.button != null && event.button !== 0)) return;
+    const point = pointForPointer(event);
+    if (!point) return;
+    activePointer = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      didDrag: false
+    };
+    // Capture on the original target so a simple tap on a dot still produces its
+    // normal click. Once movement starts, pointer events remain routed to the chart.
+    try { event.target?.setPointerCapture?.(event.pointerId); } catch { /* capture is optional */ }
+  };
+
+  const movePointer = event => {
+    if (!activePointer || (activePointer.id != null && event.pointerId !== activePointer.id)) return;
+    const horizontalMovement = Math.abs(event.clientX - activePointer.startX);
+    const verticalMovement = Math.abs(event.clientY - activePointer.startY);
+    // Prefer true horizontal gestures. This leaves vertical finger movement to
+    // the browser's pan-y behavior so the page can still scroll over the chart.
+    if (horizontalMovement >= 5 && horizontalMovement > verticalMovement * 1.15) {
+      activePointer.didDrag = true;
+    }
+    if (!activePointer.didDrag) return;
+    const point = pointForPointer(event, true);
+    if (!point) return;
+    if (String(point.session.id) !== String(activeSession.id)) updateLocalSelection(point.session);
+  };
+
+  const finishPointer = (event, cancelled = false) => {
+    if (!activePointer || (activePointer.id != null && event.pointerId !== activePointer.id)) return;
+    if (!cancelled && activePointer.didDrag) movePointer(event);
+    const gesture = activePointer;
+    activePointer = null;
+    if (gesture.didDrag) {
+      if (!cancelled) {
+        suppressNextPointerClick = true;
+        // A pointer-generated click follows pointerup. Suppress only that click so
+        // dragging does not trigger a second render; keyboard clicks remain untouched.
+        setTimeout(() => { suppressNextPointerClick = false; }, 0);
+      }
+      onSelect?.(activeSession.id);
+    }
+    if (!cancelled) {
+      try { event.target?.releasePointerCapture?.(event.pointerId); } catch { /* already released */ }
+    }
+  };
+
+  if (svg) {
+    svg.addEventListener("pointerdown", beginPointer);
+    svg.addEventListener("pointermove", movePointer);
+    svg.addEventListener("pointerup", event => finishPointer(event));
+    svg.addEventListener("pointercancel", event => finishPointer(event, true));
+    svg.addEventListener("click", event => {
+      if (!suppressNextPointerClick) return;
+      event.preventDefault();
+      event.stopPropagation();
+      suppressNextPointerClick = false;
+    }, true);
+  }
+
   // Use the same large transparent hit target and direct handlers in both charts.
+  const sessionById = new Map(validSessions.map(session => [String(session.id), session]));
   target.querySelectorAll("[data-line-session-id]").forEach(point => {
     const selectPoint = event => {
       event.preventDefault();

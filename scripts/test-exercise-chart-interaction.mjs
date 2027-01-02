@@ -15,10 +15,17 @@ assert.match(exerciseChart, /getHistoryChartView\(performance\.sessions, period,
 assert.match(progressChart, /getHistoryChartView\(history, period, now\)/, "Progress must use the same relative-date filter calculation");
 assert.match(exerciseChart, /restorePointFocus,\s*dateAxis\s*\}/, "Exercise Details must pass the shared date domain to the shared chart renderer");
 assert.match(progressChart, /restorePointFocus,\s*dateAxis\s*\}/, "Progress must pass the same date domain to the shared chart renderer");
-assert.match(renderer, /r="13" data-line-session-id=/, "all charts must use the same large point hit areas");
+assert.match(renderer, /r="13" data-chart-x="[^"]+" data-line-session-id=/, "all charts must use the same large point hit areas");
 assert.match(renderer, /role="button" tabindex="0" aria-pressed=/, "all graph points must be keyboard-focusable controls");
 assert.match(renderer, /point\.addEventListener\("click"/);
 assert.match(renderer, /point\.addEventListener\("keydown"/);
+assert.match(renderer, /addEventListener\("pointerdown"/);
+assert.match(renderer, /addEventListener\("pointermove"/);
+assert.match(renderer, /addEventListener\("pointerup"/);
+assert.match(renderer, /data-line-indicator/, "the selected point must have a matching vertical indicator");
+assert.match(renderer, /exercise-history-line-interaction-surface/, "the full plot area must be touchable, including blank space between points");
+assert.match(styles, /\.exercise-history-line-interaction-surface\{fill:transparent;pointer-events:all\}/, "the transparent plot surface must receive pointer input without changing the chart appearance");
+assert.match(styles, /\.exercise-history-line-svg\{[^}]*touch-action:pan-y/, "vertical page scrolling must remain available from within the chart");
 assert.match(renderer, /onSelect\?\.\(point\.dataset\.lineSessionId\)/, "both graphs must use the same selection callback path");
 assert.match(renderer, /exercise-history-line-point-visual \$\{isSelected \? "selected" : ""\}/, "both graphs must use the same selected marker");
 assert.match(styles, /\.exercise-history-line-chart-scroll\{[^}]*overflow:hidden/, "shared graph frame must fit the available width without a horizontal scrollbar");

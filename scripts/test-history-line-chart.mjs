@@ -2,14 +2,67 @@ import assert from "node:assert/strict";
 import { renderHistoryLineChart } from "../history-line-chart.js";
 
 class FakePoint {
-  constructor(id, selected) {
+  constructor(id, selected, x, y, description) {
     this.dataset = { lineSessionId: id };
     this.selected = selected;
+    this.x = Number(x);
+    this.y = Number(y);
+    this.attributes = { "aria-pressed": String(selected), "aria-label": description };
     this.listeners = new Map();
     this.focused = false;
+    this.title = { textContent: description };
   }
   addEventListener(type, callback) { this.listeners.set(type, callback); }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  querySelector(selector) { return selector === "title" ? this.title : null; }
+  setPointerCapture(pointerId) { this.capturedPointerId = pointerId; }
+  releasePointerCapture(pointerId) { this.releasedPointerId = pointerId; }
   focus(options) { this.focused = true; this.focusOptions = options; }
+}
+
+class FakeVisual {
+  constructor(id, x, y, radius, selected) {
+    this.dataset = { linePointVisualId: id };
+    this.attributes = { r: String(radius) };
+    this.selected = selected;
+    this.classList = { toggle: (name, force) => { if (name === "selected") this.selected = force; } };
+  }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+}
+
+class FakeIndicator {
+  constructor(x) { this.attributes = { x1: String(x), x2: String(x) }; }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+}
+
+class FakeSvg {
+  constructor(width, height, points, visuals, indicator) {
+    this.width = width;
+    this.height = height;
+    this.points = points;
+    this.visuals = visuals;
+    this.indicator = indicator;
+    this.listeners = new Map();
+  }
+  addEventListener(type, callback, options) { this.listeners.set(type, { callback, options }); }
+  querySelectorAll(selector) {
+    if (selector === "[data-line-session-id]") return this.points;
+    if (selector === "[data-line-point-visual-id]") return this.visuals;
+    return [];
+  }
+  querySelector(selector) { return selector === "[data-line-indicator]" ? this.indicator : null; }
+  getBoundingClientRect() { return { left: 0, top: 0, width: this.width, height: this.height, bottom: this.height }; }
+  setPointerCapture(pointerId) { this.capturedPointerId = pointerId; }
+  releasePointerCapture(pointerId) { this.releasedPointerId = pointerId; }
+  dispatch(type, event) {
+    const listener = this.listeners.get(type);
+    assert.ok(listener, `expected ${type} listener to be registered`);
+    listener.callback(event);
+  }
+}
+
+class FakeDetails {
+  constructor(html) { this.innerHTML = html; }
 }
 
 class FakeTarget {
@@ -17,20 +70,33 @@ class FakeTarget {
     this.clientWidth = width;
     this.parentElement = { clientWidth: width };
     this.points = [];
+    this.visuals = [];
     this.html = "";
+    this.svg = null;
+    this.details = new FakeDetails("");
   }
   set innerHTML(html) {
     this.html = html;
-    this.points = [...html.matchAll(/data-line-session-id="([^"]+)" role="button" tabindex="0" aria-pressed="(true|false)"/g)]
-      .map((match) => new FakePoint(match[1], match[2] === "true"));
+    const pointPattern = /<circle class="exercise-history-line-point" cx="([0-9.]+)" cy="([0-9.]+)" r="13" data-chart-x="([0-9.]+)" data-line-session-id="([^"]+)" role="button" tabindex="0" aria-pressed="(true|false)" aria-label="([^"]*)"><title>(.*?)<\/title><\/circle>/g;
+    this.points = [...html.matchAll(pointPattern)].map(match => new FakePoint(match[4], match[5] === "true", match[1], match[2], match[6]));
+    const visualPattern = /<circle class="exercise-history-line-point-visual ([^"]*)" data-line-point-visual-id="([^"]+)" cx="([0-9.]+)" cy="([0-9.]+)" r="([0-9.]+)"/g;
+    this.visuals = [...html.matchAll(visualPattern)].map(match => new FakeVisual(match[2], match[3], match[4], match[5], match[1].includes("selected")));
+    const indicatorMatch = html.match(/data-line-indicator x1="([0-9.]+)"/);
+    const indicator = new FakeIndicator(indicatorMatch?.[1] || 0);
+    const viewBoxMatch = html.match(/<svg class="exercise-history-line-svg" viewBox="0 0 ([0-9.]+) ([0-9.]+)"/);
+    this.svg = new FakeSvg(Number(viewBoxMatch?.[1] || width), Number(viewBoxMatch?.[2] || 180), this.points, this.visuals, indicator);
+    const detailMatch = html.match(/<div class="exercise-history-selected" aria-live="polite">([\s\S]*?)<\/div>/);
+    this.details = new FakeDetails(detailMatch?.[1] || "");
   }
   querySelectorAll(selector) {
     assert.equal(selector, "[data-line-session-id]");
     return this.points;
   }
   querySelector(selector) {
-    assert.equal(selector, '[data-line-session-id][aria-pressed="true"]');
-    return this.points.find(point => point.selected) || null;
+    if (selector === ".exercise-history-line-svg") return this.svg;
+    if (selector === ".exercise-history-selected") return this.details;
+    if (selector === '[data-line-session-id][aria-pressed="true"]') return this.points.find(point => point.attributes["aria-pressed"] === "true") || null;
+    throw new Error(`Unexpected selector: ${selector}`);
   }
 }
 
@@ -82,6 +148,96 @@ target.points[2].listeners.get("keydown")({
   stopPropagation() { stopped = true; }
 });
 assert.deepEqual(selectedIds, ["session-1", "session-3"], "keyboard activation should use the same selection callback");
+
+// Touch drag starts anywhere inside the plot, updates selection/details live,
+// follows the dot with a vertical indicator, and commits once on release.
+const pointerEvent = (pointerId, clientX, clientY, target) => ({
+  pointerId, pointerType: "touch", isPrimary: true, button: 0,
+  clientX, clientY, target,
+  preventDefault() {}, stopPropagation() {}
+});
+const svg = target.svg;
+svg.dispatch("pointerdown", pointerEvent(7, 200, 70, svg));
+assert.equal(selectedIds.length, 2, "pointerdown alone should not commit a selection");
+svg.dispatch("pointermove", pointerEvent(7, 760, 70, svg));
+assert.equal(target.points[2].attributes["aria-pressed"], "true", "dragging should highlight the nearest point before release");
+assert.equal(target.visuals[2].selected, true, "the selected marker should receive its visual highlight during dragging");
+assert.equal(svg.indicator.attributes.x1, String(target.points[2].x), "the vertical indicator should track the selected dot");
+assert.match(target.details.innerHTML, /180 lb/, "the displayed metric details should update continuously during drag");
+svg.dispatch("pointerup", pointerEvent(7, 760, 70, svg));
+assert.deepEqual(selectedIds, ["session-1", "session-3", "session-3"], "the last dragged point should be committed once on release");
+assert.equal(target.points[2].attributes["aria-pressed"], "true", "the selected point should remain highlighted after release");
+let dragClickPrevented = false;
+let dragClickStopped = false;
+svg.listeners.get("click").callback({
+  preventDefault() { dragClickPrevented = true; },
+  stopPropagation() { dragClickStopped = true; }
+});
+assert.equal(dragClickPrevented, true, "the synthetic click after a drag should be suppressed");
+assert.equal(dragClickStopped, true, "a drag should not trigger a second point-click selection");
+
+// Desktop mouse dragging uses the same nearest-point behavior.
+const mouseTarget = new FakeTarget(832);
+const mouseSelections = [];
+renderHistoryLineChart(mouseTarget, {
+  sessions,
+  selectedSessionId: "session-1",
+  axisTitle: "Weight (lb)",
+  ariaLabel: "Desktop progression chart",
+  pointDescription: session => `${session.date.toDateString()}: ${session.chartValue} lb`,
+  selectedDetails: session => [{ label: "WEIGHT", value: `${session.chartValue} lb` }],
+  onSelect: id => mouseSelections.push(id)
+});
+const mouseEvent = (pointerId, clientX, clientY) => ({
+  pointerId, pointerType: "mouse", isPrimary: true, button: 0,
+  clientX, clientY, target: mouseTarget.svg,
+  preventDefault() {}, stopPropagation() {}
+});
+mouseTarget.svg.dispatch("pointerdown", mouseEvent(3, 60, 70));
+mouseTarget.svg.dispatch("pointermove", mouseEvent(3, 420, 70));
+assert.equal(mouseTarget.points[1].attributes["aria-pressed"], "true", "mouse dragging should select the closest horizontal point");
+mouseTarget.svg.dispatch("pointerup", mouseEvent(3, 420, 70));
+assert.deepEqual(mouseSelections, ["session-2"], "desktop mouse drag should commit its final selection");
+
+// A gesture that begins outside the plot must not capture or block normal scrolling.
+const outsideTarget = new FakeTarget(832);
+renderHistoryLineChart(outsideTarget, {
+  sessions,
+  selectedSessionId: "session-1",
+  axisTitle: "Weight (lb)",
+  ariaLabel: "Outside plot guard",
+  pointDescription: session => String(session.chartValue),
+  selectedDetails: () => [],
+  onSelect() {}
+});
+outsideTarget.svg.dispatch("pointerdown", {
+  pointerId: 1, pointerType: "touch", isPrimary: true, button: 0,
+  clientX: 60, clientY: 4, target: outsideTarget.svg
+});
+assert.equal(outsideTarget.svg.capturedPointerId, undefined, "a touch beginning outside the plot should not capture the pointer");
+
+// Predominantly vertical finger movement must not become a chart drag, allowing
+// the browser's pan-y gesture to scroll the surrounding page.
+const scrollTarget = new FakeTarget(832);
+const scrollSelections = [];
+renderHistoryLineChart(scrollTarget, {
+  sessions,
+  selectedSessionId: "session-1",
+  axisTitle: "Weight (lb)",
+  ariaLabel: "Vertical scroll behavior",
+  pointDescription: session => String(session.chartValue),
+  selectedDetails: () => [],
+  onSelect: id => scrollSelections.push(id)
+});
+const scrollEvent = (pointerId, clientX, clientY) => ({
+  pointerId, pointerType: "touch", isPrimary: true, button: 0,
+  clientX, clientY, target: scrollTarget.svg
+});
+scrollTarget.svg.dispatch("pointerdown", scrollEvent(9, 100, 70));
+scrollTarget.svg.dispatch("pointermove", scrollEvent(9, 104, 135));
+scrollTarget.svg.dispatch("pointercancel", scrollEvent(9, 104, 135));
+assert.deepEqual(scrollSelections, [], "a vertical scroll gesture must not select a different chart point");
+assert.equal(scrollTarget.points[0].attributes["aria-pressed"], "true", "vertical scrolling should leave the selected chart point unchanged");
 
 // A single session remains centered, with a valid line and selectable point.
 const onePointTarget = new FakeTarget(360);

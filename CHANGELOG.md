@@ -1,3 +1,11 @@
+## 0.12.21 — Touch-and-drag progression chart interaction
+
+- Added shared pointer-based horizontal scrubbing to the main Progress chart and individual Exercise Details charts.
+- Users can start a drag anywhere inside the chart plot area; the nearest point by horizontal position is selected continuously while moving.
+- The selected marker, vertical indicator line, date, and metric detail update during the gesture. The final selection is committed when the pointer is released.
+- Preserved existing point taps and keyboard activation. Horizontal gesture recognition is separated from vertical movement, and `touch-action: pan-y` keeps normal mobile page scrolling available.
+- Added regression coverage for touch dragging, desktop mouse dragging, live detail/marker/indicator updates, final selection retention, outside-plot gestures, vertical scrolling, and shared-chart parity.
+
 ## 0.12.20 — One progression point per calendar day
 
 - Added one shared daily aggregation step for the Progress dashboard and individual exercise progression charts.
