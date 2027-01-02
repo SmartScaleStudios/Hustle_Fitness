@@ -3,7 +3,7 @@
 ## GitHub Pages (current static deployment)
 
 - `index.html` and `service-worker.js` are at the site root so the worker scope matches the published application path.
-- `npm run build` copies 12 public app files and the complete `data/` directory into `dist/`.
+- `npm run build` copies the public app modules and the complete `data/` directory into `dist/`. The generated directory is not stored in the source ZIP; it is recreated for every build and by GitHub Actions before deployment.
 - The GitHub Actions workflow builds `dist/`, uploads it as the Pages artifact, and deploys it.
 - Workflow actions are pinned to reviewed full commit SHAs. Refresh those pins through a documented review process rather than switching back to movable tags.
 - Set repository **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.

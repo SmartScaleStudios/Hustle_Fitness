@@ -20,7 +20,7 @@ const [version, packageJson, lockJson, indexHtml, serviceWorker, readme, formatt
   readFile(new URL("../dist/exercise-detail-tabs.js", import.meta.url), "utf8")
 ]);
 
-const expected = "0.12.17"
+const expected = "0.12.18"
 assert.equal(version.trim(), expected, "VERSION must match the release");
 assert.equal(packageJson.version, expected, "package.json must match the release");
 assert.equal(lockJson.version, expected, "package-lock.json must match the release");

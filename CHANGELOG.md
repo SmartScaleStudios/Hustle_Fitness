@@ -1,3 +1,9 @@
+## 0.12.18 — Leaner project package
+
+- Removed the generated `dist/` output from the source ZIP because it duplicates the app modules and exercise data and is recreated by `npm run build` and GitHub Actions.
+- Removed the redundant root-level deployment workflow reference; the authoritative `.github/workflows/deploy.yml` remains included.
+- Preserved all application source, exercise records, data provenance, docs, regression tests, configuration, icons, and the working custom-workout start fix. No runtime feature code or localStorage schema was changed.
+
 ## 0.12.17 — Custom workout start fix
 
 - Fixed starting saved custom workouts when their planned `sets` field is a numeric count.
