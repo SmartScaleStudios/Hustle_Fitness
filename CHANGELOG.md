@@ -1,3 +1,10 @@
+## 0.12.20 — One progression point per calendar day
+
+- Added one shared daily aggregation step for the Progress dashboard and individual exercise progression charts.
+- Weight and other peak metrics now show the highest value recorded on each calendar day; additive metrics retain the daily total across workouts.
+- Kept each exercise's history scoped to that exercise, and kept chart aggregation separate from saved workout records.
+- Added regression tests for repeated same-day entries, daily maximum selection, additive metric totals, separate dates, chronological ordering, and source-record immutability.
+
 ## 0.12.19 — Optional exercise input fields and independent completion
 
 - Made active workout entry completion depend only on the user's completion checkbox, not on whether configured metrics are present or positive.

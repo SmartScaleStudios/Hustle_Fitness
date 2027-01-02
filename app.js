@@ -6,6 +6,7 @@ import { getExerciseTrackingConfig, createTrackingConfig, getAvailableMetrics, M
 import { bindExerciseDetailTabs } from "./exercise-detail-tabs.js";
 import { renderHistoryLineChart } from "./history-line-chart.js";
 import { getHistoryChartView } from "./history-chart-range.js";
+import { aggregateDailyProgression } from "./progression-history.js";
 import { createWorkout, attachWorkoutTemplate, getWorkoutTemplateNote, updateWorkoutTemplateNote, updateActiveWorkoutTemplateNote, updateWorkoutSessionNote, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise, localDateKey, parseLocaleDateKey, hasLegacySetValues, toggleSetCompletion } from "./workouts.js";
 
 const store = new AppStore();
@@ -246,8 +247,7 @@ function buildExerciseMetricHistory(workouts, exerciseName, metricId) {
       : Math.max(...values);
     sessions.push({ id: String(workout.id || `workout-${timestamp}-${workoutIndex}`), timestamp, date: new Date(timestamp), value: aggregate });
   });
-  sessions.sort((a, b) => a.timestamp - b.timestamp);
-  return { metricId, sessions };
+  return { metricId, sessions: aggregateDailyProgression(sessions, metricId, "value") };
 }
 
 function workoutMetricValue(workout, metricId) {
@@ -879,7 +879,7 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
   const metricId = progressGraphMetric;
   const unit = metricUnit(metricId);
 
-  const history = store.state.workouts
+  const history = aggregateDailyProgression(store.state.workouts
     .map(workout => {
       const timestamp = new Date(workout.completedAt).getTime();
       return {
@@ -890,8 +890,7 @@ function renderProgressChart(period = "6m", selectedSessionId = null, restorePoi
         metricValue: workoutMetricValue(workout, metricId)
       };
     })
-    .filter(session => session.id && Number.isFinite(session.timestamp) && Number.isFinite(session.metricValue))
-    .sort((a, b) => a.timestamp - b.timestamp);
+    .filter(session => session.id && Number.isFinite(session.timestamp) && Number.isFinite(session.metricValue)), metricId, "metricValue");
   const now = new Date();
   const { sessions, dateAxis } = getHistoryChartView(history, period, now);
   const labels = { "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", all: "all time" };
