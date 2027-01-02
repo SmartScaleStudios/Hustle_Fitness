@@ -1,3 +1,10 @@
+## 0.12.17 — Custom workout start fix
+
+- Fixed starting saved custom workouts when their planned `sets` field is a numeric count.
+- Made legacy set detection safely distinguish set arrays from numeric template counts.
+- Preserved support for older templates with exercise-level weight/repetition targets and newer metric-based templates.
+- Added regression coverage for legacy strength, per-set strength, distance/time, and timed template records.
+
 ## 0.12.14 — Adaptive exercise tracking
 
 - Replaced per-record tracking exceptions with a reusable characteristics-based classifier for the full catalog and future exercises.

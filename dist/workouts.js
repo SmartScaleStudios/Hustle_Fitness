@@ -121,6 +121,18 @@ export const starterExercises = [
   { name: "Lat Pulldown", muscle: "Back", sets: 3, weight: 80, reps: 10 },
   { name: "Goblet Squat", muscle: "Legs", sets: 3, weight: 35, reps: 12 }
 ];
+/** Detect pre-metric strength set records without confusing a template's numeric set count with an array. */
+export function hasLegacySetValues(exercise) {
+  const sets = Array.isArray(exercise?.sets)
+    ? exercise.sets
+    : Array.isArray(exercise?.setConfigurations)
+      ? exercise.setConfigurations
+      : [];
+  if (sets.some(set => set && !set.metrics && (set.weight !== undefined || set.reps !== undefined))) return true;
+  // Older saved templates stored one shared target on the exercise itself.
+  return !sets.length && (exercise?.weight !== undefined || exercise?.reps !== undefined);
+}
+
 export function createWorkout(name = "Freestyle workout", exercises = []) {
   const now = new Date().toISOString();
   return { id: createId(), name, startedAt: now, pausedAt: null, pausedDurationMs: 0, status: "active",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { AppStore } from "../store.js";
-import { createWorkout } from "../workouts.js";
+import { createWorkout, hasLegacySetValues } from "../workouts.js";
 
 const read = name => readFile(new URL(`../${name}`, import.meta.url), "utf8");
 const [app, html, css, historyChart] = await Promise.all([read("app.js"), read("index.html"), read("styles.css"), read("history-line-chart.js")]);
@@ -64,6 +64,13 @@ assert.equal(reloaded.state.routines[0].notes, routine.notes);
 assert.deepEqual(reloaded.state.routines[0].exercises[0].setConfigurations.map(set => [set.reps, set.weight]), [
   [12, 43.0912], [10, 52.1631], [8, 61.2349]
 ]);
+
+// Saved templates store `sets` as a numeric planned-set count. Starting one must
+// not treat that number as an array (the previous implementation threw on .some()).
+assert.equal(hasLegacySetValues(reloaded.state.routines[0].exercises[0]), true);
+assert.equal(hasLegacySetValues(reloaded.state.routines[1].exercises[0]), true);
+assert.equal(hasLegacySetValues({ name: "Running", sets: 1, trackingConfig: { category: "distance_time" }, setConfigurations: [{ id: "run-set", metrics: { distance: { value: 500, unit: "m" }, duration: { value: 120, unit: "s" } } }] }), false);
+assert.equal(hasLegacySetValues({ name: "Plank", sets: 3, trackingConfig: { category: "timed" }, setConfigurations: [{ id: "hold", metrics: { duration: { value: 60, unit: "s" } } }] }), false);
 
 // Starting the saved routine creates active workout sets with the same individual targets.
 const started = createWorkout(routine.name, reloaded.state.routines[0].exercises);

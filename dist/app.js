@@ -6,7 +6,7 @@ import { getExerciseTrackingConfig, createTrackingConfig, getAvailableMetrics, M
 import { bindExerciseDetailTabs } from "./exercise-detail-tabs.js";
 import { renderHistoryLineChart } from "./history-line-chart.js";
 import { getHistoryChartView } from "./history-chart-range.js";
-import { createWorkout, attachWorkoutTemplate, getWorkoutTemplateNote, updateWorkoutTemplateNote, updateActiveWorkoutTemplateNote, updateWorkoutSessionNote, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise, localDateKey, parseLocaleDateKey } from "./workouts.js";
+import { createWorkout, attachWorkoutTemplate, getWorkoutTemplateNote, updateWorkoutTemplateNote, updateActiveWorkoutTemplateNote, updateWorkoutSessionNote, starterExercises, elapsedSeconds, totalCompletedSets, totalSets, trainingVolume, completeWorkout, buildExercisePerformance, toKilograms, fromKilograms, createId, createWorkoutExercise, localDateKey, parseLocaleDateKey, hasLegacySetValues } from "./workouts.js";
 
 const store = new AppStore();
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -108,9 +108,6 @@ function metricUnit(metricId) {
 }
 function metricStoredValue(metricId, value, unit = metricUnit(metricId)) {
   return convertMetricValue(metricId, Number(value) || 0, unit, METRIC_DEFINITIONS[metricId].canonicalUnit);
-}
-function hasLegacySetValues(exercise) {
-  return (exercise?.sets || exercise?.setConfigurations || []).some(set => set && !set.metrics && (set.weight !== undefined || set.reps !== undefined));
 }
 function recordedMetricIds(exercise) {
   if (hasLegacySetValues(exercise) && (!exercise?.trackingConfig || exercise.trackingConfig.category !== "strength")) return ["weight", "reps"];
