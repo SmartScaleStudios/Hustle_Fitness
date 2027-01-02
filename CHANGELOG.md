@@ -1,3 +1,10 @@
+## 0.12.22 — Hide inactive progression chart guide
+
+- The shared progression chart's vertical dotted guide now starts hidden and appears only while a pointer is held down over the plot.
+- The guide is hidden immediately on pointer release or cancellation, while the selected data point and its date/value details remain visible.
+- Preserved tap selection, horizontal touch/mouse dragging, the selected-point highlight, daily chart aggregation, chart calculations, and mobile vertical scrolling.
+- Added regression tests for initial hidden state, pressed state, tap release, drag release, and touch cancellation during vertical scrolling.
+
 ## 0.12.21 — Touch-and-drag progression chart interaction
 
 - Added shared pointer-based horizontal scrubbing to the main Progress chart and individual Exercise Details charts.

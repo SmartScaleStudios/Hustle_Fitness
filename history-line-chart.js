@@ -222,7 +222,7 @@ export function renderHistoryLineChart(target, {
           <line x1="${plotLeft}" y1="${plotTop}" x2="${plotRight}" y2="${plotTop}" class="exercise-history-line-grid"/>
           <line x1="${plotLeft}" y1="${(plotTop + plotBottom) / 2}" x2="${plotRight}" y2="${(plotTop + plotBottom) / 2}" class="exercise-history-line-grid"/>
           <line x1="${plotLeft}" y1="${plotBottom}" x2="${plotRight}" y2="${plotBottom}" class="exercise-history-line-grid"/>
-          <line class="exercise-history-line-indicator" data-line-indicator x1="${selected.x}" y1="${plotTop}" x2="${selected.x}" y2="${plotBottom}" aria-hidden="true"/>
+          <line class="exercise-history-line-indicator" data-line-indicator visibility="hidden" x1="${selected.x}" y1="${plotTop}" x2="${selected.x}" y2="${plotBottom}" aria-hidden="true"/>
           <path d="${linePath}" class="exercise-history-line-path"/>
           ${points.map(({ session, x, y }) => {
             const isSelected = String(session.id) === String(selected.id);
@@ -299,6 +299,9 @@ export function renderHistoryLineChart(target, {
       startY: event.clientY,
       didDrag: false
     };
+    // The guide is a temporary interaction aid: show it only while a pointer is
+    // held over the plot. The selected marker and detail card remain persistent.
+    svg?.querySelector("[data-line-indicator]")?.setAttribute("visibility", "visible");
     // Capture on the original target so a simple tap on a dot still produces its
     // normal click. Once movement starts, pointer events remain routed to the chart.
     try { event.target?.setPointerCapture?.(event.pointerId); } catch { /* capture is optional */ }
@@ -324,6 +327,9 @@ export function renderHistoryLineChart(target, {
     if (!cancelled && activePointer.didDrag) movePointer(event);
     const gesture = activePointer;
     activePointer = null;
+    // Hide the guide on release/cancel without changing the selected dot or its
+    // displayed details, which intentionally remain selected after the gesture.
+    svg?.querySelector("[data-line-indicator]")?.setAttribute("visibility", "hidden");
     if (gesture.didDrag) {
       if (!cancelled) {
         suppressNextPointerClick = true;

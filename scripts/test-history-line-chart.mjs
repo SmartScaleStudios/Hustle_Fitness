@@ -31,7 +31,7 @@ class FakeVisual {
 }
 
 class FakeIndicator {
-  constructor(x) { this.attributes = { x1: String(x), x2: String(x) }; }
+  constructor(x, visibility = "hidden") { this.attributes = { x1: String(x), x2: String(x), visibility }; }
   setAttribute(name, value) { this.attributes[name] = String(value); }
 }
 
@@ -81,8 +81,8 @@ class FakeTarget {
     this.points = [...html.matchAll(pointPattern)].map(match => new FakePoint(match[4], match[5] === "true", match[1], match[2], match[6]));
     const visualPattern = /<circle class="exercise-history-line-point-visual ([^"]*)" data-line-point-visual-id="([^"]+)" cx="([0-9.]+)" cy="([0-9.]+)" r="([0-9.]+)"/g;
     this.visuals = [...html.matchAll(visualPattern)].map(match => new FakeVisual(match[2], match[3], match[4], match[5], match[1].includes("selected")));
-    const indicatorMatch = html.match(/data-line-indicator x1="([0-9.]+)"/);
-    const indicator = new FakeIndicator(indicatorMatch?.[1] || 0);
+    const indicatorMatch = html.match(/data-line-indicator visibility="(hidden|visible)" x1="([0-9.]+)"/);
+    const indicator = new FakeIndicator(indicatorMatch?.[2] || 0, indicatorMatch?.[1] || "hidden");
     const viewBoxMatch = html.match(/<svg class="exercise-history-line-svg" viewBox="0 0 ([0-9.]+) ([0-9.]+)"/);
     this.svg = new FakeSvg(Number(viewBoxMatch?.[1] || width), Number(viewBoxMatch?.[2] || 180), this.points, this.visuals, indicator);
     const detailMatch = html.match(/<div class="exercise-history-selected" aria-live="polite">([\s\S]*?)<\/div>/);
@@ -127,6 +127,7 @@ assert.equal((target.html.match(/data-line-session-id=/g) || []).length, 3, "eve
 assert.match(target.html, /exercise-history-line-path/);
 assert.match(target.html, /exercise-history-line-point-visual selected/);
 assert.match(target.html, /exercise-history-selected/);
+assert.equal(target.svg.indicator.attributes.visibility, "hidden", "the vertical guide must start hidden when no pointer is active");
 assert.doesNotMatch(target.html, /overflow-x|scrollbar/);
 assert.equal(target.points.length, 3);
 assert.equal(target.points[1].focused, true, "the selected point should regain focus after rendering");
@@ -158,6 +159,7 @@ const pointerEvent = (pointerId, clientX, clientY, target) => ({
 });
 const svg = target.svg;
 svg.dispatch("pointerdown", pointerEvent(7, 200, 70, svg));
+assert.equal(svg.indicator.attributes.visibility, "visible", "pressing inside the chart should show the vertical guide");
 assert.equal(selectedIds.length, 2, "pointerdown alone should not commit a selection");
 svg.dispatch("pointermove", pointerEvent(7, 760, 70, svg));
 assert.equal(target.points[2].attributes["aria-pressed"], "true", "dragging should highlight the nearest point before release");
@@ -165,8 +167,27 @@ assert.equal(target.visuals[2].selected, true, "the selected marker should recei
 assert.equal(svg.indicator.attributes.x1, String(target.points[2].x), "the vertical indicator should track the selected dot");
 assert.match(target.details.innerHTML, /180 lb/, "the displayed metric details should update continuously during drag");
 svg.dispatch("pointerup", pointerEvent(7, 760, 70, svg));
+// A tap (without horizontal movement) must not leave the temporary guide visible.
+const tapTarget = new FakeTarget(832);
+renderHistoryLineChart(tapTarget, {
+  sessions,
+  selectedSessionId: "session-1",
+  axisTitle: "Weight (lb)",
+  ariaLabel: "Tap selection chart",
+  pointDescription: session => `${session.chartValue} lb`,
+  selectedDetails: session => [{ label: "WEIGHT", value: `${session.chartValue} lb` }],
+  onSelect: () => {}
+});
+const tapEvent = { pointerId: 11, pointerType: "touch", isPrimary: true, button: 0, clientX: 180, clientY: 70, target: tapTarget.svg };
+tapTarget.svg.dispatch("pointerdown", tapEvent);
+assert.equal(tapTarget.svg.indicator.attributes.visibility, "visible", "a pressed pointer should temporarily show the guide");
+tapTarget.svg.dispatch("pointerup", tapEvent);
+assert.equal(tapTarget.svg.indicator.attributes.visibility, "hidden", "a tap release must hide the guide");
+
 assert.deepEqual(selectedIds, ["session-1", "session-3", "session-3"], "the last dragged point should be committed once on release");
 assert.equal(target.points[2].attributes["aria-pressed"], "true", "the selected point should remain highlighted after release");
+assert.equal(svg.indicator.attributes.visibility, "hidden", "the vertical guide must hide after release while the selected point remains highlighted");
+assert.match(target.details.innerHTML, /180 lb/, "the selected metric details must remain visible after release");
 let dragClickPrevented = false;
 let dragClickStopped = false;
 svg.listeners.get("click").callback({
@@ -234,8 +255,10 @@ const scrollEvent = (pointerId, clientX, clientY) => ({
   clientX, clientY, target: scrollTarget.svg
 });
 scrollTarget.svg.dispatch("pointerdown", scrollEvent(9, 100, 70));
+assert.equal(scrollTarget.svg.indicator.attributes.visibility, "visible", "the guide should show while the touch pointer is held");
 scrollTarget.svg.dispatch("pointermove", scrollEvent(9, 104, 135));
 scrollTarget.svg.dispatch("pointercancel", scrollEvent(9, 104, 135));
+assert.equal(scrollTarget.svg.indicator.attributes.visibility, "hidden", "the guide must also hide when a touch gesture is cancelled for scrolling");
 assert.deepEqual(scrollSelections, [], "a vertical scroll gesture must not select a different chart point");
 assert.equal(scrollTarget.points[0].attributes["aria-pressed"], "true", "vertical scrolling should leave the selected chart point unchanged");
 
